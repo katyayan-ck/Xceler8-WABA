@@ -1,0 +1,140 @@
+<?php
+
+/*
+| Utilities / platform admin screens (Settings, Tasks, Tickets, Approvals, Templates, Comms, imports): user-facing
+| wording by key. Controllers call __('utils.flash.key').
+*/
+
+return [
+
+    // Flash messages shown on admin screens (to-do W6): wording lives here, controllers call __('utils.flash.key').
+    'flash' => [
+        'insurance_import_done' => 'Insurance import completed. Imported: :imported, skipped: :skipped.',
+        'finance_import_done' => 'Finance import completed. Imported: :imported, skipped: :skipped.',
+        'rto_import_done' => 'RTO import completed. Imported / updated: :imported, skipped: :skipped.',
+        'remark_posted' => 'Remark posted.',
+        'remark_updated' => 'Remark updated.',
+        'remark_removed' => 'Remark removed.',
+        'conversation_followed' => 'You follow this conversation.',
+        'conversation_unfollowed' => 'You no longer follow this conversation.',
+        'document_saved' => 'Document saved.',
+        'document_deleted' => 'Document deleted.',
+        'added_to_cart' => 'Added to cart.',
+        'removed_from_cart' => 'Removed from cart.',
+        'pack_saved' => 'Pack saved.',
+        'pack_renamed' => 'Pack renamed.',
+        'pack_deleted' => 'Pack deleted.',
+        'technical_error' => 'A technical error stopped this action (reference :ref). Please try again, or quote the reference to IT support.',
+        'settings_section_saved' => 'Settings saved (:count changed). They apply everywhere straight away.',
+        'settings_nothing_changed' => 'Nothing changed.',
+        'drafts_imported' => ':count draft(s) imported.',
+        'import_errors' => 'Errors: :errors',
+        'power_sheet_applied' => 'Power sheet applied.',
+        'power_sheet_dry_run' => 'Dry run complete — nothing written.',
+        'power_sheet_nothing_applied' => 'Nothing applied — fix the errors.',
+        'queued_again' => 'Queued again as #:id.',
+        'rejected_rows' => 'Rejected rows: :rows',
+        'import_failed' => 'Import failed: :message',
+        'draft_v_saved' => 'Draft v:version saved.',
+        'file_not_template_export' => 'The file is not a template export.',
+        'follow_up_saved' => 'Follow-up saved.',
+        'import_completed' => 'Import Completed → :summary',
+        'key_value_created_successfully' => 'Key Value created successfully!',
+        'key_value_updated_successfully' => 'Key Value updated successfully!',
+        'keyword_created_successfully' => 'Keyword created successfully!',
+        'keyword_updated_successfully' => 'Keyword updated successfully!',
+        'left_unchanged' => ':key left unchanged.',
+        'reset' => ':key reset.',
+        'rule_removed_open_requests_keep_their' => 'Rule #:id removed (open requests keep their snapshot).',
+        'rule_saved' => 'Rule #:rule saved.',
+        'saved' => ':key saved.',
+        'sheet_empty' => 'Sheet is empty.',
+        'task_created' => 'Task created.',
+        'task_deleted' => 'Task deleted.',
+        'task_updated' => 'Task updated.',
+        'ticket_moved' => 'Ticket moved to :status.',
+        'ticket_opened' => 'Ticket :number opened.',
+        'ticket_updated' => 'Ticket updated.',
+        'topic_saved' => 'Topic saved.',
+        'updated' => ':key updated.',
+    ],
+
+    // F1 help pane and Help centre (DEC-094, W16b).
+    'help' => [
+        'title' => 'Help',
+        'centre' => 'Help centre',
+        'missing' => 'Help for this screen has not been written yet. Use "Still need help?" if you are stuck.',
+        'search' => 'Search help',
+        'no_results' => 'No help article matches.',
+        'updated' => 'Updated :date',
+        'open_full' => 'Open as a page',
+        'take_tour' => 'Take the tour',
+        'coverage' => 'Screens with their own help: :covered of :total',
+        'none_yet' => 'No help articles have been written yet.',
+        'shortcut' => 'Press F1 (or ?) on any screen for its help.',
+        'close' => 'Close help',
+        'usage_title' => 'Help usage — last :days days',
+        'new' => 'help updated since you last read it',
+        'tour_next' => 'Next',
+        'tour_prev' => 'Back',
+        'tour_done' => 'Done',
+        'tour_empty' => 'None of the tour steps are on this page right now.',
+    ],
+
+    // "Still need help?" support requests (DEC-094, W16e).
+    'support' => [
+        'still_need_help' => 'Still need help?',
+        'title' => 'Support request',
+        'my_requests' => 'My support tickets',
+        'new_ticket' => 'New support ticket',
+        'no_tickets' => 'You have not raised any support tickets yet.',
+        'created' => 'Support ticket :number created.',
+        'pane_disabled' => 'Support requests from the help pane are switched off. Raise a ticket from My Account → My support tickets.',
+        'what' => 'What do you need?',
+        'categories' => [
+            'SUP_HOWTO' => 'How do I…?',
+            'SUP_NOT_WORKING' => 'Something is not working',
+            'SUP_WRONG_DATA' => 'Wrong data',
+            'SUP_ACCESS' => 'Access or permission',
+            'SUP_SUGGESTION' => 'Suggestion',
+        ],
+        'urgent' => 'Urgent — I cannot work',
+        'subject' => 'Subject',
+        'description' => 'Describe the problem',
+        'diagnostics' => 'Attach diagnostics (this page, your recent actions and errors — never what you typed)',
+        'screenshot' => 'Include this screenshot',
+        'screenshot_failed' => 'A screenshot of this page could not be taken; the rest of the diagnostics will still be sent.',
+        'send' => 'Send',
+        'cancel' => 'Cancel',
+        'sending' => 'Sending…',
+        'sent' => 'Support request :number sent. You can follow it under My Account → My support tickets.',
+        'failed' => 'The request could not be sent. Please try again.',
+        'invalid_category' => 'Choose what you need.',
+        'owner_notification' => 'New support request :number',
+        'not_executive' => 'Only support executives can be assigned.',
+        'bundle_gone' => 'The diagnostics were deleted after the retention period.',
+        'download_zip' => 'Download zip',
+        'diagnostics_heading' => 'Diagnostics',   // BUG-241: was a second 'diagnostics' key that overwrote the pane's checkbox label
+        'team_only' => 'Visible to the support team only — not to the person who sent the request.',
+        'no_diagnostics' => 'The request was sent without diagnostics.',
+        'diagnostics_title' => 'Diagnostics — :number',
+    ],
+
+    // "Coming soon" page for menu items whose screen is not built yet (DEC-095 #8, D13).
+    'coming_soon' => [
+        'title' => 'Coming soon',
+        'this_screen' => 'This screen',
+        'text' => ':feature is not available yet. It is planned for a later release.',
+        'back' => 'Back to the dashboard',
+    ],
+
+    // Hourly health alerts (DEC-114, to-do 3.6 O5) — sent to holders of the `monitor.alert_permission` permission.
+    'monitor' => [
+        'title' => 'System health: :problem',
+        'failed_jobs' => ':count background job(s) failed in the last hour (:total in total). Check the queue worker log.',
+        'queue_backlog' => ':count job(s) are waiting; the oldest has waited :minutes min. Is the queue worker running?',
+        'disk_low' => 'Only :percent% of the disk is free (:gb GB). Clear old logs / exports or add space.',
+        'log_errors' => ':count errors were logged in the last hour. Check storage/logs.',
+    ],
+
+];

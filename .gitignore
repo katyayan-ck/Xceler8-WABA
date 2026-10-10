@@ -1,0 +1,57 @@
+# Dependencies and builds
+/vendor
+/node_modules
+/public/build
+/public/hot
+/public/storage
+npm-debug.log
+yarn-error.log
+
+# Environment and secrets
+.env
+.env.backup
+.env.production
+auth.json
+gscreds.json
+/storage/*.key
+
+# Database dumps and data files (shared privately, never committed)
+*.sql
+!/database/schema/*.sql
+*.sql.gz
+*.sql.zip
+/database/dumps/
+/_import/
+/storage/*.xlsx
+/storage/*.csv
+/*.xlsx
+/*.csv
+
+# Runtime files
+/storage/pail
+/storage/basset
+/storage/media-library
+/storage/framework/lsp-*.php
+/public/Uploads
+/public/_preview
+*.log
+.phpunit.result.cache
+/.phpunit.cache
+/test-results
+/playwright-report
+
+# Editors and local tools
+.DS_Store
+Thumbs.db
+.phpactor.json
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+/.claude
+/.ai
+/_backup
+/scripts
+Homestead.json
+Homestead.yaml

@@ -1,0 +1,8 @@
+{
+    "components/ui/select.blade.php": {
+        "list-box": 1
+    },
+    "components/ui/upload.blade.php": {
+        "file-input": 1
+    }
+}

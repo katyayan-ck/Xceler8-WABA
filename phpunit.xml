@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+
+    <!-- The full admin-screen sweep (tests/Feature/Admin/AdminScreenSmokeTest.php) takes minutes;
+         run it on demand with the "smoke" group option of php artisan test. -->
+    <groups>
+        <exclude>
+            <group>smoke</group>
+        </exclude>
+    </groups>
+
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+
+    <php>
+        <!-- BUG-240: never read the app's cached config / routes / events (bootstrap/cache) — these files never exist,
+             so tests always build their config from this file, even when the local app runs on `config:cache` -->
+        <env name="APP_CONFIG_CACHE" value="bootstrap/cache/testing-config-never-cached.php" force="true"/>
+        <env name="APP_ROUTES_CACHE" value="bootstrap/cache/testing-routes-never-cached.php" force="true"/>
+        <env name="APP_EVENTS_CACHE" value="bootstrap/cache/testing-events-never-cached.php" force="true"/>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_URL" value="http://localhost"/>
+        <env name="APP_KEY" value="base64:KWrAyT/gvMpLC2UYmT9YKIl79kjg+gCoF8cwi6m0zJc="/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="DB_CONNECTION" value="mysql"/>
+        <env name="DB_HOST" value="127.0.0.1"/>
+        <env name="DB_PORT" value="3306"/>
+        <!-- A second copy of the database dump (see README "Running the tests"); never the working database. -->
+        <env name="DB_DATABASE" value="xlrm_waba_testing"/>
+        <env name="DB_USERNAME" value="root"/>
+        <env name="DB_PASSWORD" value=""/>
+    </php>
+</phpunit>
