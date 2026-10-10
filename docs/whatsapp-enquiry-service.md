@@ -52,7 +52,8 @@ How these behave:
   - from a queued job, pass no user.
 - **Errors:** an unknown id / name throws `Illuminate\Database\Eloquent\ModelNotFoundException`.
 - **Big audiences:** for chunked reading use `EnquiryAudienceService::eachForSaved()` (`enquiry-audience.md`).
-- **Opt-outs:** check consent / STOP (`xlr8_comm_suppression`) through the comms services before sending.
+- **Opt-outs:** saved-filter contacts include customers who opted out (owner decision, 10-10-2026). Check consent /
+  STOP (`xlr8_comm_suppression`) through the comms services before sending.
 
 ## Rules every function follows
 - **Validation:** invalid input throws `Illuminate\Validation\ValidationException`; `$e->errors()` is `field => messages`.

@@ -168,8 +168,8 @@ app(EnquiryFilterService::class)->update($filter, ['filters' => $audience->norma
 
 ## Notes and limits
 - **Consent / opt-outs:** rows are enquiries, not consents. Before sending WhatsApp messages, check
-  `xlr8_comm_consent` / `xlr8_comm_suppression` through the comms services. Customers who replied STOP must be skipped
-  (open question for the owner: should the audience drop them itself?).
+  `xlr8_comm_consent` / `xlr8_comm_suppression` through the comms services. The audience itself does **not** drop
+  customers who opted out (owner decision, 10-10-2026): the sending module must skip customers who replied STOP.
 - **Duplicates:** one customer can have several enquiries, so the same mobile can appear in several rows. De-duplicate
   by `customer_mobile` before sending.
 - **State:** derived from the enquiry's pincode. An enquiry with a missing or unknown pincode has no state and never
