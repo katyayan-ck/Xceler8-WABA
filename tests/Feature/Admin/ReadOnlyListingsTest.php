@@ -16,8 +16,8 @@ class ReadOnlyListingsTest extends TestCase
 
     private const LISTS = [
         'org/branch', 'org/location', 'org/department', 'org/division', 'org/designation', 'org/user',
-        'vehicle/segment', 'vehicle/sub-segment', 'vehicle/model', 'vehicle/variant',
-        'sales/enquiry/whatsapp-campaign', 'sales/enquiry-filter',
+        'vehicle/sub-segment', 'vehicle/model', 'vehicle/variant',
+        'sales/enquiry-filter',   // the three Sales → Enquiry lists keep the main app's toolbar (owner 16-11): DemoEnquiryScreensTest
     ];
 
     public function test_every_listing_renders_without_export_or_actions(): void

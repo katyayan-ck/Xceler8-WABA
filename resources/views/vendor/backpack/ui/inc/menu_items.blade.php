@@ -69,12 +69,21 @@
 </x-backpack::menu-dropdown>
 
 @if ($u && ($u->can('sls.enqr.vw') || $u->can('sls.wcmp.mg') || $u->can('sls.wcmp.broadcast')))
-    {{-- owner 10-10: Sales → Enquiry = WhatsApp Campaign Enquiries, then the Enquiry Filter; no enquiry add / edit screens --}}
+    {{-- owner 10-10 / 16-11: Sales → Enquiry = the main app's WhatsApp Campaign, Unassigned Quick and Unassigned Long
+         lists (demo data, DemoEnquiryListService), then the Enquiry Filter; no enquiry add / edit screens --}}
+    @php($enqCounts = app(\App\Services\Sales\Enquiry\Demo\DemoEnquiryListService::class)->counts())
     <x-backpack::menu-dropdown title="Sales" icon="la la-chart-line">
-        <x-backpack::menu-dropdown title="Enquiry" icon="la la-question-circle" nested="true">
-            <a class="dropdown-item d-flex align-items-center justify-content-between" href="{{ route('sales.enquiry.whatsapp-campaign') }}">
-                <span><i class="la la-whatsapp me-2"></i>WhatsApp Campaign Enquiries</span>
-            </a>
+        <x-backpack::menu-dropdown title="Enquiries" icon="la la-question-circle" nested="true">
+            @foreach ([
+                ['whatsapp', 'sales.enquiry.whatsapp-campaign', 'la-whatsapp', 'WhatsApp Campaign Enquiries'],
+                ['unassigned_quick', 'sales.enquiry.unassigned-quick', 'la-user-times', 'Unassigned Quick Enquiries'],
+                ['unassigned_long', 'sales.enquiry.unassigned-long', 'la-user-times', 'Unassigned Long Enquiries'],
+            ] as [$enqList, $enqRoute, $enqIcon, $enqLabel])
+                <a class="dropdown-item d-flex align-items-center justify-content-between" href="{{ route($enqRoute) }}">
+                    <span><i class="la {{ $enqIcon }} me-2"></i>{{ $enqLabel }}</span>
+                    <span class="badge bg-primary-lt ms-2">{{ number_format($enqCounts[$enqList] ?? 0) }}</span>
+                </a>
+            @endforeach
             <a class="dropdown-item d-flex align-items-center justify-content-between" href="{{ route('sales.enquiry-filter.index') }}">
                 <span><i class="la la-filter me-2"></i>Enquiry Filter</span>
             </a>

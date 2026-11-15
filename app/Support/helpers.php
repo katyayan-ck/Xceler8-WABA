@@ -11,6 +11,7 @@
 
 use App\Services\DateFormatService;
 use App\Services\Platform\Settings\SettingsService;
+use App\Services\Vehicle\SegmentService;
 
 if (! function_exists('site_date')) {
     /**
@@ -81,5 +82,16 @@ if (! function_exists('feature')) {
     function feature(string $key, bool $default = false): bool
     {
         return app(SettingsService::class)->flag($key, $default);
+    }
+}
+
+if (! function_exists('waba_id')) {
+    /**
+     * The WhatsApp phone number id of a segment's team (DEC-270): waba_id('PV', 'SLS') — team SLS / SRV / INS; null when
+     * not set — alias of SegmentService::wabaId().
+     */
+    function waba_id(?string $segmentCode, string $team): ?string
+    {
+        return app(SegmentService::class)->wabaId($segmentCode, $team);
     }
 }

@@ -24,7 +24,12 @@
 
             // ...getCols(['description']),
 
+            ...getCols(['sales_waba_id', 'service_waba_id', 'insurance_waba_id']),   // DEC-270
+
             ...getCols(['is_active']),
+
+            // owner 16-11: Edit (the WhatsApp number IDs)
+            ...getCols(['action']).map(col => ({ ...col, pinned: 'right', sortable: false, filter: false, cellRenderer: 'htmlRenderer' })),
 
         ];
 
@@ -50,7 +55,7 @@
             onGridReady: params => {
                 gridApi = params.api;
 
-                const defaultFields = ['serial_no', 'code', 'name', 'is_active'];
+                const defaultFields = ['serial_no', 'code', 'name', 'sales_waba_id', 'service_waba_id', 'insurance_waba_id', 'is_active', 'action'];
 
                 const allCols = gridApi.getAllGridColumns().map(col => col.getColId());
 
@@ -71,6 +76,7 @@
             const allFlatColumns = [
                 ...getCols(['serial_no', 'code', 'name']),
                 // ...getCols(['description']),
+                ...getCols(['sales_waba_id', 'service_waba_id', 'insurance_waba_id']),
                 ...getCols(['is_active'])
             ];
 
@@ -152,7 +158,7 @@
 
 
             document.getElementById('btnDefaultHeaders').addEventListener('click', () => {
-                const defaultFields = ['serial_no', 'code', 'name', 'brand', 'is_active'];
+                const defaultFields = ['serial_no', 'code', 'name', 'brand', 'sales_waba_id', 'service_waba_id', 'insurance_waba_id', 'is_active', 'action'];
                 const allCols = [];
                 gridApi.getAllGridColumns().forEach(col => allCols.push(col.getColId()));
                 gridApi.setColumnsVisible(allCols, false);

@@ -13,7 +13,7 @@ Every function works on **WhatsApp campaign enquiries only**:
 | | |
 |---|---|
 | Service | `app/Services/Sales/Enquiry/WhatsappEnquiryService.php` |
-| Listing | `/admin/sales/enquiry/whatsapp-campaign`: a plain paginated grid (`WhatsappEnquiryController`) |
+| Listing | `/admin/sales/enquiry/whatsapp-campaign`: the main app's list screen; your pushed enquiries on top of the demo rows ([demo-enquiry-screens.md](demo-enquiry-screens.md)) |
 | Models | `App\Models\CRM\Enquiry`, `EnquiryFollowup` (FSC / CRM follow-ups), `CreFollowup` (CRE follow-ups) |
 | Tests | `tests/Feature/Sales/WhatsappEnquiryServiceTest.php` |
 | Reading audiences for a campaign | `enquiry-audience.md` (`EnquiryAudienceService`) |
@@ -74,6 +74,7 @@ How these behave:
 | `wapp_campaign_name` | **required** | ≤ 150 |
 | `wapp_campaign_date` | **required** | date |
 | `name` | optional | customer name |
+| `wapp_campaign_id` | optional | the WhatsApp campaign's id (letters, digits, `. _ : - /`, ≤ 50); required by `createCampaignEnquiry()` |
 | `wapp_campaign_segment`, `wapp_campaign_model` | optional | the campaign's segment / model |
 | `alternate_mobile`, `email`, `gender` | optional | |
 | `zipcode`, `vpo`, `tehsil`, `district`, `city`, `territory` | optional | the address; State is derived from `zipcode` in audiences |
@@ -88,6 +89,18 @@ Forced on create:
 - `is_active` = 1.
 
 ## Functions
+
+### `createCampaignEnquiry(string $campaignId, string $mobile, string $name, array $optional = [], ?User $actor = null): Enquiry`
+The short way to push an enquiry from a campaign reply. **Required:** the campaign id (letters, digits and `. _ : - /`, max 50; stored in `wapp_campaign_id`), the customer mobile (10 digits; `+91`, `91`, a leading `0`, spaces and dashes are removed) and the customer name (max 100). **Everything else is optional** in `$optional`: any field of the table above, or these short names: `segment`, `model`, `variant`, `color` / `colour` (the codes), `campaign_name`, `campaign_date`, `campaign_segment`, `campaign_model`, `pincode`. **Defaults:** Lead Date & Time and campaign date = now; campaign name = the campaign id. It then works exactly like `create()` (same validation, origin WHATSAPP, timeline entry) and the enquiry appears at the top of *WhatsApp Campaign Enquiries*. Missing or invalid values throw `ValidationException` with the keys `wapp_campaign_id`, `mobile`, `name` or the optional field.
+
+```php
+$e = $enquiries->createCampaignEnquiry('CMP-2026-118', '+91 98765 43210', 'Ravi Kumar');   // the minimum
+$e = $enquiries->createCampaignEnquiry('CMP-2026-118', '9876543210', 'Ravi Kumar', [
+    'segment' => 'PV', 'model' => 'MDL1', 'variant' => 'VAR1', 'color' => 'WH',
+    'campaign_name' => 'Diwali PV', 'campaign_date' => '2026-11-01', 'pincode' => '334001', 'email' => 'ravi@example.com',
+]);
+$e->id;               // the new enquiry; XENQ-{id} is its reference
+```
 
 ### `create(array $data, ?User $actor = null): Enquiry`
 Creates a WhatsApp campaign enquiry from the fields above.
@@ -189,6 +202,19 @@ if (! $enquiries->isWhatsapp($e)) {
 **7. Your own list of campaign enquiries**
 ```php
 $page = $enquiries->whatsappList(offset: 0, limit: 100);   // ['rows' => [...], 'total' => 240]
+```
+
+**8. Which WhatsApp number to send from**
+
+Each vehicle segment stores the WhatsApp Business phone number ID of its Sales, Service and Insurance CRM teams
+(`xlr8_vehicle_segment.sales_waba_id` / `service_waba_id` / `insurance_waba_id`, letters and digits, max 15). They are
+set on Vehicles → Segments: the row's Edit icon (needs `veh.seg.ed`) changes only these three IDs. Ask for one by segment code and team:
+```php
+waba_id('PV', 'SLS');                  // '109876543210123', the Sales number of segment PV
+waba_id($enquiry->segment_code, 'ins'); // team is SLS, SRV or INS, any case
+waba_id('PV', 'SRV');                  // null: no number set (or unknown segment): do not send
+waba_id('PV', 'HR');                   // throws InvalidArgumentException: unknown team
+// same as app(\App\Services\Vehicle\SegmentService::class)->wabaId('PV', 'SLS')
 ```
 
 ## Data notes

@@ -55,3 +55,6 @@ Thumbs.db
 /scripts
 Homestead.json
 Homestead.yaml
+
+# per-machine test logins written by `php artisan waba:test-users` (never commit)
+*.local.md

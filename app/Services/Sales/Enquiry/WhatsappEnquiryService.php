@@ -29,6 +29,7 @@ use Illuminate\Validation\ValidationException;
  * (field => messages); every write is recorded on the enquiry's timeline (Chat). The actor defaults to the signed-in admin.
  *
  *   $enquiries = app(WhatsappEnquiryService::class);
+ *   $e = $enquiries->createCampaignEnquiry('CMP-2026-118', '9876543210', 'Ravi Kumar', ['segment' => 'PV']);   // DEC-271: the short form
  *   $e = $enquiries->create(['mobile' => '9876543210', 'lead_datetime' => '2026-10-10 11:30', 'wapp_campaign_name' => 'Diwali PV', 'wapp_campaign_date' => '2026-10-08']);
  *   $enquiries->assign($e, WhatsappEnquiryService::ROLE_CRE, 'EMP0042');           // FSC / CRE / CRM; null unassigns
  *   $enquiries->addFollowUp($e, WhatsappEnquiryService::ROLE_FSC, ['remarks' => 'Called', 'next_followup_date' => '2026-10-12']);
@@ -54,6 +55,18 @@ class WhatsappEnquiryService
 
     /** Date inputs stored as `Y-m-d H:i:s`. */
     private const DATE_FIELDS = ['wapp_campaign_date', 'lead_datetime'];
+
+    /**
+     * Short names createCampaignEnquiry() accepts for enquiry fields (DEC-271): short name => field.
+     *
+     * @var array<string, string>
+     */
+    public const CAMPAIGN_ALIASES = [
+        'campaign_name' => 'wapp_campaign_name', 'campaign_date' => 'wapp_campaign_date',
+        'campaign_segment' => 'wapp_campaign_segment', 'campaign_model' => 'wapp_campaign_model',
+        'segment' => 'segment_code', 'model' => 'model_code', 'variant' => 'variant_code', 'color' => 'color_code',
+        'colour' => 'color_code', 'pincode' => 'zipcode',
+    ];
 
     public function __construct(
         private readonly EnquiryReferenceService $references,
@@ -100,6 +113,60 @@ class WhatsappEnquiryService
 
             return $enquiry;
         });
+    }
+
+    /**
+     * Push a new WhatsApp campaign enquiry with only what a campaign reply gives (DEC-271): the campaign id, the
+     * customer's mobile and name. Everything else is optional in `$optional` — any field create() accepts, or the
+     * short names in CAMPAIGN_ALIASES (`segment`, `model`, `variant`, `color`, `campaign_name`, `campaign_date`,
+     * `pincode` …). Defaults: Lead Date & Time and campaign date = now; campaign name = the campaign id. The mobile
+     * may carry +91 / 0 / spaces (stored as 10 digits). Lands in "WhatsApp Campaign Enquiries" like create().
+     *
+     *   $e = app(WhatsappEnquiryService::class)->createCampaignEnquiry('CMP-2026-118', '+91 98765 43210', 'Ravi Kumar',
+     *       ['segment' => 'PV', 'model' => 'MDL1', 'campaign_name' => 'Diwali PV', 'pincode' => '334001']);
+     *
+     * @param  array<string, mixed>  $optional
+     *
+     * @throws ValidationException missing / invalid campaign id, mobile or name, or an invalid optional field
+     */
+    public function createCampaignEnquiry(string $campaignId, string $mobile, string $name, array $optional = [], ?User $actor = null): Enquiry
+    {
+        $required = Validator::make(
+            ['wapp_campaign_id' => trim($campaignId), 'mobile' => self::normaliseMobile($mobile), 'name' => trim($name)],
+            ['wapp_campaign_id' => 'required|string|max:50|regex:/^[A-Za-z0-9._:\-\/]+$/', 'mobile' => 'required|digits:10', 'name' => 'required|string|max:100'],
+            [],
+            ['wapp_campaign_id' => 'campaign id', 'mobile' => 'customer mobile', 'name' => 'customer name'],
+        )->validate();
+
+        $data = [];
+        foreach ($optional as $key => $value) {
+            $data[self::CAMPAIGN_ALIASES[$key] ?? $key] = $value;
+        }
+        if (isset($data['alternate_mobile']) && is_string($data['alternate_mobile']) && $data['alternate_mobile'] !== '') {
+            $data['alternate_mobile'] = self::normaliseMobile($data['alternate_mobile']);
+        }
+        $now = Carbon::now()->format('Y-m-d H:i:s');
+        $data = $required + array_filter($data, fn ($v) => $v !== null && $v !== '') + [
+            'lead_datetime' => $now,
+            'wapp_campaign_date' => $now,
+            'wapp_campaign_name' => $required['wapp_campaign_id'],
+        ];
+
+        return $this->create($data, $actor);
+    }
+
+    /** A mobile as 10 digits: spaces, dashes, +91, 91 or a leading 0 removed ('+91 98765-43210' → '9876543210'). */
+    public static function normaliseMobile(string $mobile): string
+    {
+        $digits = preg_replace('/\D+/', '', $mobile) ?? '';
+        if (strlen($digits) === 12 && str_starts_with($digits, '91')) {
+            return substr($digits, 2);
+        }
+        if (strlen($digits) === 11 && str_starts_with($digits, '0')) {
+            return substr($digits, 1);
+        }
+
+        return $digits;
     }
 
     /**
@@ -287,7 +354,9 @@ class WhatsappEnquiryService
 
         return [
             'mobile' => $req.'|digits:10', 'lead_datetime' => $req.'|date', 'wapp_campaign_name' => $req.'|string|max:150',
-            'wapp_campaign_date' => $req.'|date', 'name' => 'nullable|string|max:100', 'wapp_campaign_segment' => 'nullable|string|max:50', 'wapp_campaign_model' => 'nullable|string|max:150',
+            'wapp_campaign_date' => $req.'|date', 'name' => 'nullable|string|max:100',
+            'wapp_campaign_id' => 'nullable|string|max:50|regex:/^[A-Za-z0-9._:\-\/]+$/', /* DEC-271 */
+            'wapp_campaign_segment' => 'nullable|string|max:50', 'wapp_campaign_model' => 'nullable|string|max:150',
             'enquiry_type' => 'nullable|string|max:50', 'sub_source' => 'nullable|string|max:100',
             'alternate_mobile' => 'nullable|digits:10', 'email' => 'nullable|email|max:150', 'gender' => 'nullable|string|max:20',
             'zipcode' => 'nullable|string|max:10', 'vpo' => 'nullable|string|max:150', 'tehsil' => 'nullable|string|max:100',
@@ -328,6 +397,7 @@ class WhatsappEnquiryService
                 'enquiry_id' => (int) $e->id,
                 'enquiry_no' => $this->references->toReference((int) $e->id),
                 'lead_datetime' => $created ? Carbon::parse($created)->format('Y-m-d H:i') : null,
+                'campaign_id' => (string) $e->getAttribute('wapp_campaign_id'),   // DEC-271
                 'campaign_name' => (string) $e->getAttribute('wapp_campaign_name'),
                 'campaign_date' => $e->getAttribute('wapp_campaign_date') ? Carbon::parse($e->getAttribute('wapp_campaign_date'))->toDateString() : null,
                 'campaign_segment' => (string) $e->getAttribute('wapp_campaign_segment'),

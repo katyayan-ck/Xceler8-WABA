@@ -49,6 +49,15 @@ return [
         'CALL' => 29, 'MODERATE' => 30, 'BROADCAST' => 31, 'RECORDING_DOWNLOAD' => 32, 'SMS_RAW' => 33, 'WA_INBOX' => 34,
         'EXEC' => 35, 'DESK' => 36, 'ACTIVATE' => 37, 'LOGIN' => 38, 'LOGOUT' => 39, 'OTP' => 40, 'LIST' => 41,
         'SEARCH' => 42, 'DOWNLOAD' => 43, 'SYNC' => 44,
+        // copied from the main app 16-11 with its numbers (its permission set is used here since then)
+        'APPROVE' => 45, 'MENU_VW' => 46, 'HYPERLOCAL_VW' => 47, 'REFERENCE_VW' => 48, 'VIRTUAL_VW' => 49, 'WAPP_VW' => 50,
+        'QUIK_VW' => 51, 'LONG_VW' => 52, 'EXCHANGE_VW' => 53, 'FINANCE_VW' => 54, 'INSURANCE_VW' => 55, 'FINANCE_RETAIL_VW' => 56,
+        'FINANCE_PAYOUT_VW' => 57, 'REFUND_REQUEST_VW' => 58, 'REFUNDED_VW' => 59, 'REFUND_REJECT_VW' => 60, 'RECO_VW' => 61, 'ADM_VW' => 62,
+        'SLS_VW' => 63, 'SERVICE_VW' => 64, 'SPARE_VW' => 65, 'SVC_VW' => 66, 'JV_VW' => 67, 'RCPT_VW' => 68,
+        'PRCL_VW' => 69, 'PEND_VW' => 70, 'ALRT_VW' => 71, 'CNCN_INT_VW' => 72, 'CNCN_ITLO_VW' => 73, 'CNCN_VW' => 74,
+        'FDBK_VW' => 75, 'OUTS_VW' => 76, 'VRFN_VW' => 77, 'ASSIGNED_LONG_VW' => 78, 'ASSIGNED_QUICK_VW' => 79, 'UNASSIGNED_LONG_VW' => 80,
+        'UNASSIGNED_QUICK_VW' => 81, 'BKNG_VW' => 82, 'ENQ_VW' => 83, 'BKNG_PAYOUT_VW' => 84, 'BKNG_RETAIL_VW' => 85, 'BCNL_REFUNDED_VW' => 86,
+        'BCNL_REJECTED_VW' => 87, 'BCNL_REQUESTED_VW' => 88, 'CREC_REFUNDED_VW' => 89, 'CREC_REJECTED_VW' => 90, 'CREC_REQUESTED_VW' => 91, 'FLDR' => 92,
     ],
 
     /** result digit => [name, HTTP status, API status] — `status` is Success / Failed / Timeout (DEC-097) */

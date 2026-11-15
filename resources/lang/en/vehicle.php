@@ -24,6 +24,10 @@ return [
         'name' => 'Name',
         'description' => 'Description',
         'is_active' => 'Active Status',
+        // DEC-270 WhatsApp phone number ids per team
+        'sales_waba_id' => 'Sales WhatsApp ID',
+        'service_waba_id' => 'Service WhatsApp ID',
+        'insurance_waba_id' => 'Insurance WhatsApp ID',
         'segment_code' => 'Segment',
         'sub_segment_code' => 'Sub-Segment',
         'sub_segment_id' => 'Sub-Segment',

@@ -15,6 +15,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $code
  * @property string|null $name
  * @property string|null $description
+ * @property string|null $sales_waba_id WhatsApp phone number id of the Sales team (DEC-270)
+ * @property string|null $service_waba_id WhatsApp phone number id of the Service team (DEC-270)
+ * @property string|null $insurance_waba_id WhatsApp phone number id of the Insurance team (DEC-270)
  * @property bool $is_active
  */
 class Segment extends BaseModel implements Auditable
@@ -30,6 +33,9 @@ class Segment extends BaseModel implements Auditable
         'code',
         'name',
         'description',
+        'sales_waba_id',
+        'service_waba_id',
+        'insurance_waba_id',
         'is_active',
         'created_by',
         'updated_by',

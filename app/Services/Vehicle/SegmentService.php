@@ -22,15 +22,60 @@ final class SegmentService extends EntityService
         return Segment::class;
     }
 
-    /** Field definitions of a vehicle segment (DEC-050): code (max 5), name, description, active flag. */
+    /**
+     * WhatsApp team code => segment column holding that team's WhatsApp phone number id (DEC-270).
+     *
+     * @var array<string, string>
+     */
+    public const WABA_COLUMNS = [
+        'SLS' => 'sales_waba_id',
+        'SRV' => 'service_waba_id',
+        'INS' => 'insurance_waba_id',
+    ];
+
+    /** Field definitions of a vehicle segment (DEC-050): code (max 5), name, the three WhatsApp ids (DEC-270), active flag. */
     public function fields(): array
     {
         return [
             // max 5: variants store segment_code in varchar(5).
             Field::code('code', 5)->label(__('vehicle.fields.code'))->required()->unique()->immutable(),
             Field::name('name')->label(__('vehicle.fields.name'))->required(),
+            self::wabaField('sales_waba_id'),
+            self::wabaField('service_waba_id'),
+            self::wabaField('insurance_waba_id'),
             Field::flag('is_active')->label(__('vehicle.fields.is_active')),
         ];
+    }
+
+    /**
+     * The WhatsApp phone number id a segment's team sends from (DEC-270), or null when the segment is unknown or the
+     * id is not set. Inactive segments still answer: old enquiries keep their segment.
+     *
+     * @param  string  $team  SLS (Sales), SRV (Service) or INS (Insurance), any case
+     *
+     * @throws \InvalidArgumentException for any other team code
+     */
+    public function wabaId(?string $segmentCode, string $team): ?string
+    {
+        $column = self::WABA_COLUMNS[strtoupper(trim($team))]
+            ?? throw new \InvalidArgumentException("Unknown WhatsApp team '{$team}': use SLS, SRV or INS.");
+        $code = strtoupper(trim((string) $segmentCode));
+        if ($code === '') {
+            return null;
+        }
+        $id = Segment::where('code', $code)->value($column);
+
+        return $id === null || $id === '' ? null : (string) $id;
+    }
+
+    /** One WhatsApp phone number id column (DEC-270): letters and digits only, max 15, blank = not set. */
+    private static function wabaField(string $name): Field
+    {
+        return Field::make($name)
+            ->format('Letters and digits, max 15')
+            ->transform('trim')
+            ->rules('string', 'max:15', 'regex:/^[A-Za-z0-9]+$/')
+            ->label(__('vehicle.fields.'.$name));
     }
 
     /** DEC-089: every segment has a sub-segment with the same code and name (skipped if that code is already taken). */

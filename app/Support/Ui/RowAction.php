@@ -43,6 +43,8 @@ final class RowAction
         'save' => ['la-save', 'primary'],
         'sign_out' => ['la-sign-out-alt', 'danger'],
         'make_primary' => ['la-star', 'success'],
+        'quote' => ['la-file-signature', 'indigo'],   // workflow step: make a quotation from an enquiry
+        'book' => ['la-book-medical', 'indigo'],   // workflow step: convert to a booking
     ];
 
     /**

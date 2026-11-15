@@ -258,13 +258,18 @@ class EnquiryAudienceService
         }
         $counts = array_fill_keys($keys, []);
         $select = [];
+        $aliases = [];
         foreach (array_values($exprs) as $i => $expr) {
             $select[] = "{$expr} AS f{$i}";
+            $aliases[] = "f{$i}";
         }
         $query = $this->query($filters)->toBase();
+        // Group by the select aliases, not the raw expressions: under ONLY_FULL_GROUP_BY, MySQL
+        // does not always match COALESCE(NULLIF(col, ''), ...) in SELECT against the same text
+        // in GROUP BY and rejects the query (error 1055).
         $rows = $exprs === []
             ? collect([(object) ['n' => $query->count()]])
-            : $query->selectRaw(implode(', ', $select).', COUNT(*) AS n')->groupByRaw(implode(', ', array_values($exprs)))->get();
+            : $query->selectRaw(implode(', ', $select).', COUNT(*) AS n')->groupByRaw(implode(', ', $aliases))->get();
 
         $states = in_array('state', $keys, true) ? $this->pincodeStates() : [];
         $total = 0;

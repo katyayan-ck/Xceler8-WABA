@@ -34,6 +34,8 @@ return [
         'save' => ['label' => 'Save', 'tip' => 'Save — keep the changes in this row'],
         'make_primary' => ['label' => 'Make primary', 'tip' => 'Make primary — use this one as the main one'],
         'sign_out' => ['label' => 'Sign out', 'tip' => 'Sign out — end the session on that browser or device'],
+        'quote' => ['label' => 'Quotation', 'tip' => 'Quotation — make (or open) the quotation for this enquiry'],
+        'book' => ['label' => 'Book', 'tip' => 'Book — convert to a booking'],
     ],
 
     // Screen-specific tooltips that keep the registry's icon (DEC-118)

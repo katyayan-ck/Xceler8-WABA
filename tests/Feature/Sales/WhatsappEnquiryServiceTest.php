@@ -8,7 +8,9 @@ use App\Models\CRM\Enquiry;
 use App\Models\CRM\EnquiryFollowup;
 use App\Models\User;
 use App\Services\OrgService;
+use App\Services\Sales\Enquiry\EnquiryFilterService;
 use App\Services\Sales\Enquiry\WhatsappEnquiryService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -169,7 +171,7 @@ class WhatsappEnquiryServiceTest extends TestCase
         $this->assertSame($e->id, $this->enquiries->find('XENQ-'.$e->id)?->id);
 
         $this->actingAs($this->superAdminUser(), 'backpack')->get(route('sales.enquiry.whatsapp-campaign'))->assertOk()->assertSee('WhatsApp Campaign Enquiries');
-        $this->postJson(route('sales.enquiry.whatsapp-campaign.data'), ['offset' => 0, 'limit' => 50])->assertOk()->assertJsonStructure(['rows', 'total']);
+        $this->postJson(route('sales.enquiry.grid-data'), ['list_type' => 'whatsapp', 'startRow' => 0, 'endRow' => 50])->assertOk()->assertJsonStructure(['rows', 'lastRow']);
     }
 
     public function test_saved_filters_give_name_and_mobile_contacts_as_json(): void
@@ -177,7 +179,7 @@ class WhatsappEnquiryServiceTest extends TestCase
         foreach ([['ZQ One', '9811100001', 'ZQ-AUD-D1'], ['ZQ One Again', '9811100001', 'ZQ-AUD-D1'], ['ZQ Two', '9811100002', 'ZQ-AUD-D1'], ['ZQ Other', '9811100003', 'ZQ-AUD-D2']] as [$name, $mobile, $district]) {
             $this->enquiries->create($this->payload(['name' => $name, 'mobile' => $mobile, 'district' => $district]));
         }
-        app(\App\Services\Sales\Enquiry\EnquiryFilterService::class)->create(['name' => 'ZQ audience', 'filters' => ['district' => ['ZQ-AUD-D1']], 'is_active' => true]);
+        app(EnquiryFilterService::class)->create(['name' => 'ZQ audience', 'filters' => ['district' => ['ZQ-AUD-D1']], 'is_active' => true]);
 
         $this->assertContains('ZQ audience', array_column(json_decode($this->enquiries->savedFiltersJson(), true), 'name'));
 
@@ -188,8 +190,34 @@ class WhatsappEnquiryServiceTest extends TestCase
         $this->assertSame(3, $this->enquiries->audienceForSavedFilter('ZQ audience')['count'], 'the full audience keeps every enquiry');
 
         $nobody = User::create(['username' => 'wa_none_'.uniqid(), 'password' => bcrypt('x'), 'user_type' => 'Emp', 'is_active' => 1]);
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         $this->enquiries->contactsForSavedFilter('ZQ audience', as: $nobody);
+    }
+
+    public function test_create_campaign_enquiry_needs_only_campaign_id_mobile_and_name(): void
+    {
+        $e = $this->enquiries->createCampaignEnquiry('ZQ-CMP-118', '+91 98765-43210', 'ZQ Ravi Kumar', ['segment' => 'ZQS', 'pincode' => '500101', 'campaign_model' => 'ZQ Model']);
+
+        $this->assertSame(['9876543210', 'ZQ Ravi Kumar', 'ZQ-CMP-118', 'ZQ-CMP-118', 'WHATSAPP', 'ZQS', '500101', 'ZQ Model'], [
+            $e->mobile, $e->name, $e->wapp_campaign_id, $e->wapp_campaign_name, $e->current_origin, $e->segment_code, $e->zipcode, $e->wapp_campaign_model,
+        ]);
+        $this->assertNotNull($e->lead_datetime);
+        $this->assertNotNull($e->wapp_campaign_date);
+        $row = collect($this->enquiries->whatsappList(0, 500)['rows'])->firstWhere('enquiry_id', $e->id);
+        $this->assertSame('ZQ-CMP-118', $row['campaign_id']);
+
+        $named = $this->enquiries->createCampaignEnquiry('ZQ-CMP-119', '09876543211', 'ZQ Asha', ['campaign_name' => 'ZQ Festive', 'campaign_date' => '2026-11-01']);
+        $this->assertSame(['9876543211', 'ZQ Festive'], [$named->mobile, $named->wapp_campaign_name]);
+    }
+
+    public function test_create_campaign_enquiry_rejects_missing_required_values(): void
+    {
+        try {
+            $this->enquiries->createCampaignEnquiry(' ', '12345', '');
+            $this->fail('accepted blank values');
+        } catch (ValidationException $e) {
+            $this->assertEqualsCanonicalizing(['wapp_campaign_id', 'mobile', 'name'], array_keys($e->errors()));
+        }
     }
 
     private function superAdminUser(): User
