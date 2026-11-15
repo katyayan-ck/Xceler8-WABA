@@ -113,6 +113,8 @@ menu and screens as that team would:
 | `waba-test-insurance` | Insurance (Insurance Manager) | no: that designation has no enquiry rights |
 | `waba-test-ceo` | CEO | yes |
 
+- The logins and passwords of the shared minimal dump (including `SUP001`) are listed in
+  [docs/whatsapp-integration-dev-guide.md](docs/whatsapp-integration-dev-guide.md#6-test-logins).
 - The passwords are random and new on every run. They are written to **`TEST-ACCOUNTS.local.md`** in the project
   folder, which git ignores. `--password=…` gives every account the same password.
 - Real employees' accounts are never changed.

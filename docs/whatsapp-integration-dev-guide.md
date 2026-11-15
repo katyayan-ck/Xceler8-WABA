@@ -302,20 +302,28 @@ php artisan waba:test-users --password=Secret123  # one password for all
 php artisan waba:test-users --disable             # switch them off after testing
 ```
 
-| Username | Team (designation) | Sales → Enquiries screens |
-|---|---|---|
-| `waba-test-sales` | Sales (Sales Manager) | yes |
-| `waba-test-fsc` | FSC, field sales consultant (Sales Consultant) | yes |
-| `waba-test-crm` | CRM (Customer Relationship Manager) | yes |
-| `waba-test-cre` | CRM (Customer Relationship Executive) | yes |
-| `waba-test-insurance` | Insurance (Insurance Manager) | no: that designation has no enquiry rights |
-| `waba-test-ceo` | CEO | yes |
+### Logins in the minimal database (`xlrm_waba.sql.zip` of 16-11-2026)
 
-- Each account holds only its team's designation, so the menu shows what that team would see.
-- Passwords go to `TEST-ACCOUNTS.local.md` in the project folder. Git ignores it (`*.local.md`); keep it private and
-  delete it once the testers have their logins.
-- The superadmin `SUP001` is also in the minimal database (its password is shared separately). `php artisan waba:admin`
-  still creates your own superadmin.
+Sign in at `{APP_URL}/admin`.
+
+| Username | Password | Team (designation) | Sales → Enquiries screens |
+|---|---|---|---|
+| `SUP001` | `N6e0SAkPw8U5zA` | Superadmin: every screen and action | yes |
+| `waba-test-sales` | `PTyXarOEgklC1w` | Sales (Sales Manager) | yes |
+| `waba-test-fsc` | `xJGlCLe3SQ4pWU` | FSC, field sales consultant (Sales Consultant) | yes |
+| `waba-test-crm` | `rltkGAxmhQvW6n` | CRM (Customer Relationship Manager) | yes |
+| `waba-test-cre` | `GKN3vChCmCbNJh` | CRM (Customer Relationship Executive) | yes |
+| `waba-test-insurance` | `gjy7JATzimPIpQ` | Insurance (Insurance Manager) | no: that designation has no enquiry rights |
+| `waba-test-ceo` | `vlgFC4R5FF0nZc` | CEO | yes |
+
+These are **test accounts for test databases only**. Before any database with real data goes live, change them:
+`php artisan waba:test-users` (new random passwords for the six test logins, written to the git-ignored
+`TEST-ACCOUNTS.local.md`), `php artisan waba:test-users --disable` (switch them off), and
+`php artisan waba:admin --username=SUP001` (new superadmin password). After a reset, the passwords above no longer work.
+
+- Each test account holds only its team's designation, so the menu shows what that team would see.
+- Only the superadmin can open every screen, including the segments' Edit icon (`veh.seg.ed`).
+- `php artisan waba:admin` also creates a superadmin of your own (`waba-admin` by default).
 - To give a test login more rights: `php artisan tinker` →
   `Spatie\Permission\Models\Role::findByName('Insurance Manager')->givePermissionTo('sls.enqr.vw')`, then
   `php artisan permission:cache-reset`.
