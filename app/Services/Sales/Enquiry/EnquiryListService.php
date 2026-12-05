@@ -297,8 +297,8 @@ class EnquiryListService
         $query = match ($listType) {
             'duplicate' => tap($query, function ($q) {
                 $tableName = $q->getModel()->getTable();
-                // Adding uppercase variations just in case the DB stores them differently
-                $excludedStages = ['Lost', 'Dropped', 'Delivered', 'LOST', 'DROPPED', 'DELIVERED'];
+                // DEC-356: the one "open enquiry" rule (WhatsappEnquiryService::openForMobile); upper-case variants as stored by old rows
+                $excludedStages = [...WhatsappEnquiryService::OPEN_EXCLUDED_STAGES, ...array_map('strtoupper', WhatsappEnquiryService::OPEN_EXCLUDED_STAGES)];
 
                 // Subquery: Find mobile & segment_code combinations that exist > 1 time in open stages
                 $duplicatesSub = Enquiry::query()->withoutGlobalScopes()->toBase()   // BT-026 (DEC-093): same SQL as DB::table

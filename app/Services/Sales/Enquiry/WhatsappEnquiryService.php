@@ -9,6 +9,7 @@ use App\Models\CRM\CreFollowup;
 use App\Models\CRM\Enquiry;
 use App\Models\CRM\EnquiryFollowup;
 use App\Models\User;
+use App\Models\Waba\WabaConversation;
 use App\Services\EnquiryReferenceService;
 use App\Services\OrgService;
 use App\Services\Platform\Chat\ChatService;
@@ -51,6 +52,9 @@ class WhatsappEnquiryService
 
     /** Stages that close an enquiry as lost and need a lost reason (owner 09-10). */
     public const LOST_STAGES = ['Lost', 'Dropped'];
+
+    /** Stages after which an enquiry is no longer open (DEC-356; the Duplicate enquiries list uses the same rule). */
+    public const OPEN_EXCLUDED_STAGES = ['Lost', 'Dropped', 'Delivered'];
 
     /** The origin of every enquiry this service handles (DEC-128). */
     public const ORIGIN = 'WHATSAPP';
@@ -182,6 +186,66 @@ class WhatsappEnquiryService
         $mobile = self::normaliseMobile($mobile);
 
         return $mobile === '' ? null : Enquiry::withoutGlobalScopes()->whereNull('deleted_at')->where('mobile', $mobile)->orderByDesc('id')->first();
+    }
+
+    /**
+     * Does this mobile have an open enquiry in any segment, and an active WhatsApp conversation? (DEC-356, WhatsApp
+     * meeting 05-12: the direct function the WhatsApp module calls before it opens or links an enquiry.)
+     *
+     * - Open = active (`is_active` 1) and the stage is not one of `OPEN_EXCLUDED_STAGES` (Lost / Dropped / Delivered),
+     *   so a booked enquiry is still open. Outside the user's data scope on purpose, like `existingForMobile()`.
+     * - One row per segment: the newest open enquiry of that segment; owners are employee codes.
+     * - Conversation: the newest WhatsApp conversation of the number (any account) and whether its 24-hour window is open.
+     *
+     *   $check = app(WhatsappEnquiryService::class)->openForMobile('+91 98765 43210');
+     *   if ($check['has_open']) { $ref = $check['enquiries'][0]['ref']; }   // e.g. 'XENQ-1042'
+     *
+     * @return array{mobile: string, has_open: bool,
+     *     enquiries: list<array{ref: string, id: int, segment_code: ?string, stage: ?string, consultant_code: ?string,
+     *         cre_code: ?string, crm_code: ?string, created_at: ?string}>,
+     *     conversation: array{code: string, account_code: string, last_inbound_at: ?string, window_open: bool,
+     *         window_ends_at: ?string, enquiry_ref: ?string}|null}
+     */
+    public function openForMobile(string $mobile): array
+    {
+        $mobile = self::normaliseMobile($mobile);
+        if ($mobile === '') {
+            return ['mobile' => '', 'has_open' => false, 'enquiries' => [], 'conversation' => null];
+        }
+
+        $excluded = array_map('strtolower', self::OPEN_EXCLUDED_STAGES);
+        $enquiries = Enquiry::withoutGlobalScopes()->whereNull('deleted_at')->where('mobile', $mobile)->where('is_active', 1)
+            ->where(fn (Builder $q) => $q->whereNull('stage')->orWhereRaw('LOWER(stage) NOT IN ('.implode(',', array_fill(0, count($excluded), '?')).')', $excluded))
+            ->orderByDesc('id')
+            ->get(['id', 'segment_code', 'stage', 'x8_sc_code', 'assigned_cre_code', 'assigned_crm_code', 'created_at'])
+            ->unique(fn (Enquiry $e) => (string) $e->getAttribute('segment_code'))
+            ->map(fn (Enquiry $e) => [
+                'ref' => $this->references->toReference((int) $e->id),
+                'id' => (int) $e->id,
+                'segment_code' => $e->getAttribute('segment_code') ?: null,
+                'stage' => $e->getAttribute('stage') ?: null,
+                'consultant_code' => $e->getAttribute('x8_sc_code') ?: null,
+                'cre_code' => $e->getAttribute('assigned_cre_code') ?: null,
+                'crm_code' => $e->getAttribute('assigned_crm_code') ?: null,
+                'created_at' => $e->getAttribute('created_at')?->format('Y-m-d H:i:s'),
+            ])->values()->all();
+
+        $conversation = WabaConversation::query()->whereIn('phone', ['91'.$mobile, $mobile])
+            ->orderByDesc('last_message_at')->orderByDesc('id')->first();
+
+        return [
+            'mobile' => $mobile,
+            'has_open' => $enquiries !== [],
+            'enquiries' => $enquiries,
+            'conversation' => $conversation === null ? null : [
+                'code' => (string) $conversation->code,
+                'account_code' => (string) $conversation->account_code,
+                'last_inbound_at' => $conversation->last_inbound_at?->format('Y-m-d H:i:s'),
+                'window_open' => $conversation->windowOpen(),
+                'window_ends_at' => $conversation->windowEndsAt()?->format('Y-m-d H:i:s'),
+                'enquiry_ref' => $conversation->enquiry_ref ?: null,
+            ],
+        ];
     }
 
     /** A mobile as 10 digits: spaces, dashes, +91, 91 or a leading 0 removed ('+91 98765-43210' → '9876543210'). */

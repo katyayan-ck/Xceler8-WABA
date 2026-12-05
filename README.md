@@ -36,6 +36,9 @@ included in this module.
 - The real enquiry screens and data replace the demo rows: master enquiry list, saved filters (campaign audiences),
   WhatsApp campaign enquiries, unassigned lists, exchange / finance interest lists.
 - `WhatsappEnquiryService` keeps `createCampaignEnquiry()`, `forSaved()` audiences and `waba_id($segment, $team)`.
+- **Open enquiry of a mobile** (meeting 05-12): `app(WhatsappEnquiryService::class)->openForMobile('+91 98765 43210')`
+  returns `has_open`, the open enquiry of each segment (active, not Lost / Dropped / Delivered — a booked one is open)
+  and the number's newest conversation with `window_open`. Also on `WabaEnquiryLinkService::openForMobile()`.
 - Conversations follow the enquiry's team: the owner (consultant / CRE / CRM), everyone above them, and the creator.
 - A floating chat window (WhatsApp + internal tabs) on the enquiry pages.
 

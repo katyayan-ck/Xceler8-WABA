@@ -62,6 +62,19 @@ class WabaEnquiryLinkService
         return $this->enquiries->existingForMobile($phone);
     }
 
+    /**
+     * Open enquiries of a mobile in every segment and its active WhatsApp conversation (DEC-356) —
+     * `WhatsappEnquiryService::openForMobile()`, same answer.
+     *
+     *   app(WabaEnquiryLinkService::class)->openForMobile('9876543210')['has_open'];
+     *
+     * @return array<string, mixed>
+     */
+    public function openForMobile(string $phone): array
+    {
+        return $this->enquiries->openForMobile($phone);
+    }
+
     /** Link (or re-check) one conversation. */
     private function link(WabaConversation $conversation, ?WabaMessage $message): WabaConversation
     {
