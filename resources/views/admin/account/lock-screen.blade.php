@@ -5,7 +5,7 @@
 <div class="page page-center">
     <div class="container container-tight py-4">
         <div class="text-center mb-4">
-            <img src="{{ site_logo_url() }}" alt="{{ backpack_theme_config('project_name') }}" class="xl-site-logo xl-site-logo-lg" style="height:56px;width:auto;max-width:260px">
+            <img src="{{ site_logo_url() }}" alt="{{ backpack_theme_config('project_name') }}" class="xl-site-logo xl-site-logo-lg">
         </div>
         <form class="card card-md" method="POST" action="{{ route('admin.session.unlock') }}" autocomplete="off">
             @csrf

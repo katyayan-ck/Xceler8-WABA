@@ -41,7 +41,7 @@ final class ErrorRef
      * ("Receipt amount exceeds the balance") are shown as they are; technical failures (SQL, PHP errors) are logged with
      * the reference and replaced by `utils.flash.technical_error`, so a screen never shows SQL, file paths or customer data.
      *
-     *   Alert::error(__('sales.flash.enquiry_save_failed', ['message' => ErrorRef::userMessage($e)]))->flash();
+     *   Alert::error(__('accounts.flash.error_creating_receipt', ['message' => ErrorRef::userMessage($e)]))->flash();
      */
     public static function userMessage(Throwable $e): string
     {

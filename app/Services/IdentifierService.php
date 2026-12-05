@@ -4,7 +4,7 @@ namespace App\Services;
 
 /**
  * SSOT for normalizing the business identifiers catalogued in
- * the 2026-09-22 ("Identifier Validation/Generation
+ * docs/changelog.md (2026-09-22) ("Identifier Validation/Generation
  * Duplication" investigation). Format VALIDATION lives in App\Rules\*
  * (one ValidationRule class per identifier); this service only normalizes
  * raw input into the canonical storage shape - it never rejects input,
@@ -21,7 +21,7 @@ class IdentifierService
      *
      * This is the single correct implementation - it previously existed
      * independently (and divergently) in PersonService, StandaloneUsersImport,
-     * EmployeeRowDTO, EmployeeSheetImport and UsersImportSheet. The last two
+     * the old employee row DTO, EmployeeSheetImport and UsersImportSheet. The last two
      * used ltrim($v, '91')/ltrim($v, '+91'), which treats the second argument
      * as a character mask, not a prefix - it strips any leading run of the
      * characters '9'/'1'/'+' regardless of whether they represent a real

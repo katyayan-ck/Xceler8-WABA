@@ -2,13 +2,14 @@
 
 namespace App\Services\Platform\Comms;
 
-use App\Models\Comms\WaMessage;
-use App\Models\Comms\WaThread;
 use App\Models\User;
 use App\Models\Utilities\CommHistory\CommSubscription;
 use App\Models\Utilities\CommHistory\CommThread;
 use App\Models\Utilities\Noty\Alert;
 use App\Models\Utilities\Noty\Notification;
+use App\Models\Waba\WabaConversation;
+use App\Models\Waba\WabaMessage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -17,11 +18,12 @@ use Illuminate\Support\Collection;
  * tabs. Only the signed-in user's own items are read, so every user may open it.
  *
  *   Inbox:  notifications, alerts, messages (kind M), chat (remarks by others on records the user follows),
- *           WhatsApp (messages in threads assigned to the user).
- *   Outbox: WhatsApp sent by the user, messages, chat remarks.
+ *           WhatsApp (customer messages in the WABA conversations the user wrote in, DEC-292).
+ *   Outbox: WhatsApp sent by the user (WABA messages `sent_by` = the user's username), messages, chat remarks.
  * Mail, SMS and calls are not shown — the system does not manage them as conversations (owner 04-10).
  *
- * Counts (`counts()`): inbox = unread notifications / alerts / messages / WhatsApp; outbox = failed WhatsApp sends;
+ * Counts (`counts()`): inbox = unread notifications / alerts / messages / WhatsApp (unread messages of the user's
+ * conversations); outbox = failed WhatsApp sends;
  * totals per box and overall (user avatar badge).
  *
  * Every row is normalised to {when, party, subject, preview, status, unread}.
@@ -69,10 +71,10 @@ class MyCommunicationsService
             'alerts' => $unread(Alert::query()),
             'messages' => $unread(Notification::query()->where('kind', 'M')),
             'chat' => 0,
-            'whatsapp' => $this->waInbox($userId)->whereNull('read_at')->count(),
+            'whatsapp' => (int) WabaConversation::query()->whereIn('code', $this->waConversations($userId))->sum('unread_count'),
         ];
         $outbox = [
-            'whatsapp' => WaMessage::query()->where('direction', 'OUT')->where('actor_id', $userId)->where('status', 'FAILED')->count(),
+            'whatsapp' => $this->waSent($userId)->where('status', 'FAILED')->count(),
             'messages' => 0,
             'chat' => 0,
         ];
@@ -96,8 +98,8 @@ class MyCommunicationsService
                 ->whereIn('comm_master_id', CommSubscription::query()->where('user_id', $userId)->select('comm_master_id'))
                 ->latest('id')->paginate(self::PER_PAGE),
             'outbox.chat' => CommThread::query()->where('kind', 'REMARK')->where('actor_id', $userId)->latest('id')->paginate(self::PER_PAGE),
-            'inbox.whatsapp' => $this->waInbox($userId)->latest('id')->paginate(self::PER_PAGE),
-            'outbox.whatsapp' => WaMessage::query()->where('direction', 'OUT')->where('actor_id', $userId)->latest('id')->paginate(self::PER_PAGE),
+            'inbox.whatsapp' => WabaMessage::query()->with('conversation')->where('direction', 'IN')->whereIn('conversation_code', $this->waConversations($userId))->latest('id')->paginate(self::PER_PAGE),
+            'outbox.whatsapp' => $this->waSent($userId)->with('conversation')->latest('id')->paginate(self::PER_PAGE),
             default => new LengthAwarePaginator([], 0, self::PER_PAGE),
         };
 
@@ -107,11 +109,24 @@ class MyCommunicationsService
         return $paginator;
     }
 
-    /** WhatsApp messages received in threads assigned to the user. */
-    private function waInbox(int $userId)
+    /**
+     * WhatsApp messages the user sent (WABA messages carry the username, DEC-291).
+     *
+     * @return Builder<WabaMessage>
+     */
+    private function waSent(int $userId): Builder
     {
-        return WaMessage::query()->where('direction', 'IN')
-            ->whereIn('thread_id', WaThread::query()->where('assigned_to', $userId)->select('id'));
+        return WabaMessage::query()->where('direction', 'OUT')->where('sent_by', (string) User::query()->whereKey($userId)->value('username'));
+    }
+
+    /**
+     * The WABA conversations the user wrote in.
+     *
+     * @return Builder<WabaMessage>
+     */
+    private function waConversations(int $userId): Builder
+    {
+        return $this->waSent($userId)->select('conversation_code')->distinct();
     }
 
     /**
@@ -152,11 +167,11 @@ class MyCommunicationsService
                 'when' => $row->created_at, 'party' => $name($row->actor_id), 'subject' => (string) ($row->title ?? 'Remark'),
                 'preview' => (string) $row->body, 'status' => $row->is_internal ? 'Internal' : '', 'unread' => false],
             $key === 'inbox.whatsapp' => [
-                'when' => $row->created_at, 'party' => (string) ($row->sender_wa_id ?? ''), 'subject' => ucfirst((string) $row->type),
-                'preview' => (string) $row->text, 'status' => $row->read_at ? 'Read' : 'Unread', 'unread' => $row->read_at === null],
+                'when' => $row->created_at, 'party' => (string) ($row->conversation?->displayName() ?? ''), 'subject' => ucfirst((string) $row->type),
+                'preview' => $row->preview(), 'status' => 'Received', 'unread' => false],
             $key === 'outbox.whatsapp' => [
-                'when' => $row->created_at, 'party' => (string) (WaThread::query()->whereKey($row->thread_id)->value('title') ?? ''),
-                'subject' => ucfirst((string) $row->type), 'preview' => (string) $row->text, 'status' => (string) $row->status,
+                'when' => $row->created_at, 'party' => (string) ($row->conversation?->displayName() ?? ''),
+                'subject' => ucfirst((string) $row->type), 'preview' => $row->preview(), 'status' => (string) $row->status,
                 'unread' => $row->status === 'FAILED'],
             default => ['when' => $row->created_at ?? null, 'party' => '', 'subject' => '', 'preview' => '', 'status' => '', 'unread' => false],
         };

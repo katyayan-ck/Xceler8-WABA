@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Models\Admin\Location;
 use App\Models\CRM\Enquiry;
 use App\Models\CRM\EnquiryFollowup;
+use App\Models\Module\Booking\Booking;
 use App\Services\IAM\DataScope\ScopeCodeFiller;
 use App\Services\OrgScopeService;
 use App\Services\Utils\SynonymService;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  *   php artisan data-scope:backfill                     report for bookings and enquiries
  *   php artisan data-scope:backfill --entity=booking --apply
  *
+ * Bookings: from the linked enquiry and quotation, then the masters (ScopeCodeFiller).
  * Enquiries: branch / location from the consultant's employee record (x8_sc_code → employee.code, sc_mile_id /
  * x8_sc_mile_id → employee.mile_id), else from the enquiry's follow-up dealer_location names; vehicle parents from
  * the masters. Free-text model / variant names are not mapped (no reliable key) — they stay unassigned.
@@ -39,11 +41,33 @@ class DataScopeBackfill extends Command
         $apply = (bool) $this->option('apply');
         $this->info($apply ? 'Writing codes.' : 'Report only — add --apply to write.');
 
+        if (in_array($entity, ['all', 'booking'], true)) {
+            $this->bookings($filler, $apply);
+        }
         if (in_array($entity, ['all', 'enquiry'], true)) {
             $this->enquiries($apply, $synonyms);
         }
 
         return self::SUCCESS;
+    }
+
+    private function bookings(ScopeCodeFiller $filler, bool $apply): void
+    {
+        $filled = [];
+        $total = 0;
+        Booking::withoutDataScope()->chunkById(200, function ($bookings) use ($filler, $apply, &$filled, &$total) {
+            foreach ($bookings as $booking) {
+                $total++;
+                foreach ($filler->fillBooking($booking) as $column) {
+                    $filled[$column] = ($filled[$column] ?? 0) + 1;
+                }
+                if ($apply && $booking->isDirty()) {
+                    $booking->saveQuietly();
+                }
+            }
+        });
+
+        $this->report('Bookings', $total, $filled, Booking::class, ['branch_code', 'location_code', 'segment_code', 'sub_segment_code', 'model_code', 'variant_code']);
     }
 
     private function enquiries(bool $apply, SynonymService $synonyms): void

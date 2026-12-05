@@ -1,0 +1,970 @@
+{
+    "devices.register": {
+        "status": 201,
+        "body": {
+            "api": "devices/register",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 201,
+            "status": "Success",
+            "project_response_code": 2003022,
+            "project_response_key": "IAM.DEVICE.CREATE.CREATED",
+            "project_response_message": "Device registered",
+            "data": {
+                "user_id": "<userA>",
+                "device_id": "<deviceA>",
+                "device_name": "Pixel 8",
+                "platform": "android",
+                "fcm_token": "fcm-one",
+                "is_active": true,
+                "metadata": [],
+                "ip_address": "127.0.0.1",
+                "user_agent": "Symfony",
+                "created_by": "<userA>",
+                "updated_by": "<userA>",
+                "updated_at": "<updated_at>",
+                "created_at": "<created_at>",
+                "id": "<deviceRow>"
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "devices.index": {
+        "status": 200,
+        "body": {
+            "api": "devices",
+            "method": "get",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2003411,
+            "project_response_key": "IAM.DEVICE.LIST.SUCCESS",
+            "project_response_message": "User devices retrieved",
+            "data": {
+                "items": [
+                    {
+                        "id": "<deviceRow>",
+                        "user_id": "<userA>",
+                        "device_id": "<deviceA>",
+                        "device_name": "Pixel 8",
+                        "platform": "android",
+                        "platform_version": null,
+                        "fcm_token": "fcm-one",
+                        "is_active": true,
+                        "token_expires_at": null,
+                        "last_used_at": null,
+                        "last_notification_sent_at": null,
+                        "notification_count": 0,
+                        "metadata": [],
+                        "ip_address": "127.0.0.1",
+                        "user_agent": "Symfony",
+                        "created_by": "<userA>",
+                        "updated_by": "<userA>",
+                        "created_at": "<created_at>",
+                        "updated_at": "<updated_at>",
+                        "deleted_at": null
+                    }
+                ]
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.index": {
+        "status": 200,
+        "body": {
+            "api": "notifications",
+            "method": "get",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202411,
+            "project_response_key": "UTL.NOTY.LIST.SUCCESS",
+            "project_response_message": "Notifications retrieved",
+            "data": {
+                "notifications": [
+                    {
+                        "id": "<nA2>",
+                        "type": "BOOKING",
+                        "title": "New enquiry",
+                        "description": "Body of New enquiry",
+                        "priority": "normal",
+                        "category": null,
+                        "is_read": false,
+                        "read_at": null,
+                        "sent_at": null,
+                        "is_sent_via_fcm": false,
+                        "reference_type": "BOOKING",
+                        "reference_id": "<ref1>",
+                        "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                        "sender": {
+                            "id": null,
+                            "name": null
+                        },
+                        "payload": {
+                            "kind": "N",
+                            "type": "BOOKING",
+                            "id": 7001,
+                            "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                            "action": "enquiry"
+                        },
+                        "created_at": "<created_at>"
+                    },
+                    {
+                        "id": "<nA1>",
+                        "type": "BOOKING",
+                        "title": "Booking ready",
+                        "description": "Body of Booking ready",
+                        "priority": "normal",
+                        "category": null,
+                        "is_read": false,
+                        "read_at": null,
+                        "sent_at": null,
+                        "is_sent_via_fcm": false,
+                        "reference_type": "BOOKING",
+                        "reference_id": "<ref1>",
+                        "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                        "sender": {
+                            "id": null,
+                            "name": null
+                        },
+                        "payload": {
+                            "kind": "N",
+                            "type": "BOOKING",
+                            "id": 7001,
+                            "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                            "action": "booking"
+                        },
+                        "created_at": "<created_at>"
+                    }
+                ],
+                "pagination": {
+                    "current_page": 1,
+                    "per_page": 20,
+                    "total": 2,
+                    "last_page": 1
+                }
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.index.type": {
+        "status": 200,
+        "body": {
+            "api": "notifications",
+            "method": "get",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202411,
+            "project_response_key": "UTL.NOTY.LIST.SUCCESS",
+            "project_response_message": "Notifications retrieved",
+            "data": {
+                "notifications": [],
+                "pagination": {
+                    "current_page": 1,
+                    "per_page": 20,
+                    "total": 0,
+                    "last_page": 1
+                }
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.index.unread_sorted": {
+        "status": 200,
+        "body": {
+            "api": "notifications",
+            "method": "get",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202411,
+            "project_response_key": "UTL.NOTY.LIST.SUCCESS",
+            "project_response_message": "Notifications retrieved",
+            "data": {
+                "notifications": [
+                    {
+                        "id": "<nA2>",
+                        "type": "BOOKING",
+                        "title": "New enquiry",
+                        "description": "Body of New enquiry",
+                        "priority": "normal",
+                        "category": null,
+                        "is_read": false,
+                        "read_at": null,
+                        "sent_at": null,
+                        "is_sent_via_fcm": false,
+                        "reference_type": "BOOKING",
+                        "reference_id": "<ref1>",
+                        "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                        "sender": {
+                            "id": null,
+                            "name": null
+                        },
+                        "payload": {
+                            "kind": "N",
+                            "type": "BOOKING",
+                            "id": 7001,
+                            "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                            "action": "enquiry"
+                        },
+                        "created_at": "<created_at>"
+                    }
+                ],
+                "pagination": {
+                    "current_page": 2,
+                    "per_page": 1,
+                    "total": 2,
+                    "last_page": 2
+                }
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.unread": {
+        "status": 200,
+        "body": {
+            "api": "notifications/unread",
+            "method": "get",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202411,
+            "project_response_key": "UTL.NOTY.LIST.SUCCESS",
+            "project_response_message": "Unread notifications retrieved",
+            "data": {
+                "notifications": [
+                    {
+                        "id": "<nA2>",
+                        "type": "BOOKING",
+                        "title": "New enquiry",
+                        "description": "Body of New enquiry",
+                        "priority": "normal",
+                        "category": null,
+                        "is_read": false,
+                        "read_at": null,
+                        "sent_at": null,
+                        "is_sent_via_fcm": false,
+                        "reference_type": "BOOKING",
+                        "reference_id": "<ref1>",
+                        "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                        "sender": {
+                            "id": null,
+                            "name": null
+                        },
+                        "payload": {
+                            "kind": "N",
+                            "type": "BOOKING",
+                            "id": 7001,
+                            "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                            "action": "enquiry"
+                        },
+                        "created_at": "<created_at>"
+                    },
+                    {
+                        "id": "<nA1>",
+                        "type": "BOOKING",
+                        "title": "Booking ready",
+                        "description": "Body of Booking ready",
+                        "priority": "normal",
+                        "category": null,
+                        "is_read": false,
+                        "read_at": null,
+                        "sent_at": null,
+                        "is_sent_via_fcm": false,
+                        "reference_type": "BOOKING",
+                        "reference_id": "<ref1>",
+                        "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                        "sender": {
+                            "id": null,
+                            "name": null
+                        },
+                        "payload": {
+                            "kind": "N",
+                            "type": "BOOKING",
+                            "id": 7001,
+                            "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                            "action": "booking"
+                        },
+                        "created_at": "<created_at>"
+                    }
+                ],
+                "pagination": {
+                    "current_page": 1,
+                    "per_page": 20,
+                    "total": 2,
+                    "last_page": 1
+                }
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "alerts.index": {
+        "status": 200,
+        "body": {
+            "api": "alerts",
+            "method": "get",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202411,
+            "project_response_key": "UTL.NOTY.LIST.SUCCESS",
+            "project_response_message": "Alerts retrieved",
+            "data": {
+                "alerts": [
+                    {
+                        "id": "<alertA>",
+                        "severity": "high",
+                        "title": "Alert for A",
+                        "description": "Check it",
+                        "is_read": false,
+                        "read_at": null,
+                        "reference_type": "BOOKING",
+                        "reference_id": "<ref2>",
+                        "deep_link": "http://localhost/admin/sales/booking/7002/show",
+                        "sender": {
+                            "id": null,
+                            "name": null
+                        },
+                        "created_at": "<created_at>"
+                    }
+                ],
+                "pagination": {
+                    "current_page": 1,
+                    "per_page": 20,
+                    "total": 1,
+                    "last_page": 1
+                }
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "alerts.index.severity": {
+        "status": 200,
+        "body": {
+            "api": "alerts",
+            "method": "get",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202411,
+            "project_response_key": "UTL.NOTY.LIST.SUCCESS",
+            "project_response_message": "Alerts retrieved",
+            "data": {
+                "alerts": [],
+                "pagination": {
+                    "current_page": 1,
+                    "per_page": 20,
+                    "total": 0,
+                    "last_page": 1
+                }
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "messages.index": {
+        "status": 200,
+        "body": {
+            "api": "messages/user/{user_id}",
+            "method": "get",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202411,
+            "project_response_key": "UTL.NOTY.LIST.SUCCESS",
+            "project_response_message": "Conversation messages retrieved",
+            "data": {
+                "messages": [
+                    {
+                        "id": "<msgAB>",
+                        "sender": {
+                            "id": "<userA>",
+                            "name": "<usernameA>",
+                            "avatar": null
+                        },
+                        "receiver": {
+                            "id": "<userB>",
+                            "name": "<usernameB>"
+                        },
+                        "message_text": "Hello B",
+                        "message_type": "text",
+                        "is_read": false,
+                        "read_at": null,
+                        "attachments": null,
+                        "created_at": "<created_at>",
+                        "updated_at": "<updated_at>"
+                    },
+                    {
+                        "id": "<msgBA>",
+                        "sender": {
+                            "id": "<userB>",
+                            "name": "<usernameB>",
+                            "avatar": null
+                        },
+                        "receiver": {
+                            "id": "<userA>",
+                            "name": "<usernameA>"
+                        },
+                        "message_text": "Hello A",
+                        "message_type": "text",
+                        "is_read": false,
+                        "read_at": null,
+                        "attachments": null,
+                        "created_at": "<created_at>",
+                        "updated_at": "<updated_at>"
+                    }
+                ],
+                "pagination": {
+                    "current_page": 1,
+                    "per_page": 20,
+                    "total": 2,
+                    "last_page": 1
+                }
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "messages.send": {
+        "status": 201,
+        "body": {
+            "api": "messages/user/{user_id}",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 201,
+            "status": "Success",
+            "project_response_code": 2202282,
+            "project_response_key": "UTL.NOTY.SEND.CREATED",
+            "project_response_message": "Message sent",
+            "data": {
+                "id": "<msgSent>",
+                "sender": {
+                    "id": "<userA>",
+                    "name": "<usernameA>",
+                    "avatar": null
+                },
+                "receiver": {
+                    "id": "<userB>",
+                    "name": "<usernameB>"
+                },
+                "message_text": "Reply",
+                "message_type": "text",
+                "is_read": null,
+                "read_at": null,
+                "attachments": null,
+                "created_at": "<created_at>",
+                "updated_at": "<updated_at>"
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "messages.send.unknown_user": {
+        "status": 404,
+        "body": {
+            "api": "messages/user/{user_id}",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 404,
+            "status": "Failed",
+            "project_response_code": 2202284,
+            "project_response_key": "UTL.NOTY.SEND.NOT_FOUND",
+            "project_response_message": "User not found with ID 999999999",
+            "data": [],
+            "errors": [
+                {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "User not found with ID 999999999"
+                }
+            ],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "messages.send.invalid": {
+        "status": 422,
+        "body": {
+            "api": "messages/user/{user_id}",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 422,
+            "status": "Failed",
+            "project_response_code": 2202283,
+            "project_response_key": "UTL.NOTY.SEND.VALIDATION",
+            "project_response_message": "Some details are missing or not valid.",
+            "data": [],
+            "errors": [
+                {
+                    "field": "message_text",
+                    "code": "VALIDATION",
+                    "message": "The message text field is required when attachments is not present."
+                },
+                {
+                    "field": "message_type",
+                    "code": "VALIDATION",
+                    "message": "The selected message type is invalid."
+                }
+            ],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.read": {
+        "status": 200,
+        "body": {
+            "api": "notifications/{id}/read",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202031,
+            "project_response_key": "UTL.NOTY.EDIT.SUCCESS",
+            "project_response_message": "Notification marked as read",
+            "data": {
+                "id": "<nA1>",
+                "type": "BOOKING",
+                "title": "Booking ready",
+                "description": "Body of Booking ready",
+                "priority": "normal",
+                "category": null,
+                "is_read": false,
+                "read_at": null,
+                "sent_at": null,
+                "is_sent_via_fcm": false,
+                "reference_type": "BOOKING",
+                "reference_id": "<ref1>",
+                "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                "sender": {
+                    "id": null,
+                    "name": null
+                },
+                "payload": {
+                    "kind": "N",
+                    "type": "BOOKING",
+                    "id": 7001,
+                    "deep_link": "http://localhost/admin/sales/booking/7001/show",
+                    "action": "booking"
+                },
+                "created_at": "<created_at>"
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.read.not_owner": {
+        "status": 403,
+        "body": {
+            "api": "notifications/{id}/read",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 403,
+            "status": "Failed",
+            "project_response_code": 2202035,
+            "project_response_key": "UTL.NOTY.EDIT.FORBIDDEN",
+            "project_response_message": "You are not authorized to read Notification",
+            "data": [],
+            "errors": [
+                {
+                    "code": "AUTH_FORBIDDEN",
+                    "message": "You are not authorized to read Notification"
+                }
+            ],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.read.missing": {
+        "status": 404,
+        "body": {
+            "api": "notifications/{id}/read",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 404,
+            "status": "Failed",
+            "project_response_code": 2202034,
+            "project_response_key": "UTL.NOTY.EDIT.NOT_FOUND",
+            "project_response_message": "Notification not found with ID 999999999",
+            "data": [],
+            "errors": [
+                {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Notification not found with ID 999999999"
+                }
+            ],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.read_all": {
+        "status": 200,
+        "body": {
+            "api": "notifications/mark-all-read",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202031,
+            "project_response_key": "UTL.NOTY.EDIT.SUCCESS",
+            "project_response_message": "All notifications marked as read",
+            "data": {
+                "count": 1
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.delete.not_owner": {
+        "status": 403,
+        "body": {
+            "api": "notifications/{id}",
+            "method": "delete",
+            "api_version": "v1",
+            "http_response_code": 403,
+            "status": "Failed",
+            "project_response_code": 2202045,
+            "project_response_key": "UTL.NOTY.DELETE.FORBIDDEN",
+            "project_response_message": "You are not authorized to delete Notification",
+            "data": [],
+            "errors": [
+                {
+                    "code": "AUTH_FORBIDDEN",
+                    "message": "You are not authorized to delete Notification"
+                }
+            ],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "notifications.delete": {
+        "status": 200,
+        "body": {
+            "api": "notifications/{id}",
+            "method": "delete",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202041,
+            "project_response_key": "UTL.NOTY.DELETE.SUCCESS",
+            "project_response_message": "Notification deleted",
+            "data": [],
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "alerts.read": {
+        "status": 200,
+        "body": {
+            "api": "alerts/{id}/read",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202031,
+            "project_response_key": "UTL.NOTY.EDIT.SUCCESS",
+            "project_response_message": "Alert marked as read",
+            "data": {
+                "id": "<alertA>",
+                "severity": "high",
+                "title": "Alert for A",
+                "description": "Check it",
+                "is_read": false,
+                "read_at": null,
+                "reference_type": "BOOKING",
+                "reference_id": "<ref2>",
+                "deep_link": "http://localhost/admin/sales/booking/7002/show",
+                "sender": {
+                    "id": null,
+                    "name": null
+                },
+                "created_at": "<created_at>"
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "alerts.read.not_owner": {
+        "status": 403,
+        "body": {
+            "api": "alerts/{id}/read",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 403,
+            "status": "Failed",
+            "project_response_code": 2202035,
+            "project_response_key": "UTL.NOTY.EDIT.FORBIDDEN",
+            "project_response_message": "You are not authorized to read Alert",
+            "data": [],
+            "errors": [
+                {
+                    "code": "AUTH_FORBIDDEN",
+                    "message": "You are not authorized to read Alert"
+                }
+            ],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "messages.read": {
+        "status": 200,
+        "body": {
+            "api": "messages/{id}/read",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2202031,
+            "project_response_key": "UTL.NOTY.EDIT.SUCCESS",
+            "project_response_message": "Message marked as read",
+            "data": {
+                "id": "<msgBA>",
+                "sender": {
+                    "id": "<userB>",
+                    "name": "<usernameB>",
+                    "avatar": null
+                },
+                "receiver": {
+                    "id": "<userA>",
+                    "name": "<usernameA>"
+                },
+                "message_text": "Hello A",
+                "message_type": "text",
+                "is_read": true,
+                "read_at": "<read_at>",
+                "attachments": null,
+                "created_at": "<created_at>",
+                "updated_at": "<updated_at>"
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "messages.read.not_receiver": {
+        "status": 403,
+        "body": {
+            "api": "messages/{id}/read",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 403,
+            "status": "Failed",
+            "project_response_code": 2202035,
+            "project_response_key": "UTL.NOTY.EDIT.FORBIDDEN",
+            "project_response_message": "You are not authorized to read Message",
+            "data": [],
+            "errors": [
+                {
+                    "code": "AUTH_FORBIDDEN",
+                    "message": "You are not authorized to read Message"
+                }
+            ],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "messages.read.missing": {
+        "status": 404,
+        "body": {
+            "api": "messages/{id}/read",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 404,
+            "status": "Failed",
+            "project_response_code": 2202034,
+            "project_response_key": "UTL.NOTY.EDIT.NOT_FOUND",
+            "project_response_message": "Message not found with ID 999999999",
+            "data": [],
+            "errors": [
+                {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Message not found with ID 999999999"
+                }
+            ],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "devices.delete.missing": {
+        "status": 404,
+        "body": {
+            "api": "devices/{id}",
+            "method": "delete",
+            "api_version": "v1",
+            "http_response_code": 404,
+            "status": "Failed",
+            "project_response_code": 2003044,
+            "project_response_key": "IAM.DEVICE.DELETE.NOT_FOUND",
+            "project_response_message": "Device not found with ID no-such-device",
+            "data": [],
+            "errors": [
+                {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Device not found with ID no-such-device"
+                }
+            ],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "devices.delete": {
+        "status": 200,
+        "body": {
+            "api": "devices/{id}",
+            "method": "delete",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2003041,
+            "project_response_key": "IAM.DEVICE.DELETE.SUCCESS",
+            "project_response_message": "Device unregistered",
+            "data": [],
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    },
+    "devices.revoke_all": {
+        "status": 200,
+        "body": {
+            "api": "devices/revoke-all",
+            "method": "post",
+            "api_version": "v1",
+            "http_response_code": 200,
+            "status": "Success",
+            "project_response_code": 2003041,
+            "project_response_key": "IAM.DEVICE.DELETE.SUCCESS",
+            "project_response_message": "All devices revoked",
+            "data": {
+                "revoked": 0
+            },
+            "errors": [],
+            "warnings": [],
+            "meta": [],
+            "request_id": "<request_id>",
+            "timestamp": "<timestamp>",
+            "time_taken": "<time_taken>",
+            "sync_timestamp": "<sync_timestamp>"
+        }
+    }
+}

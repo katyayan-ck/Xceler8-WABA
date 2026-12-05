@@ -1,0 +1,16 @@
+/* Moved verbatim from resources/views/admin/sales/booking/pendedit.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .modal-backdrop {
+        z-index: 1040 !important;
+    }
+
+    .modal {
+        z-index: 1050 !important;
+    }
+
+    .modal-dialog {
+        z-index: 1051 !important;
+    }
+
+    readonly-field {
+        margin-bottom: 1.25rem;
+    }

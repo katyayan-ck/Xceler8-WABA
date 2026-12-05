@@ -6,10 +6,11 @@ namespace App\Services\Platform\Approval;
 
 use App\Models\Admin\Designation;
 use App\Models\Approval\ApprovalRule;
-use App\Models\Approval\ApprovalRuleLevel;
 use App\Models\Approval\ApprovalTopic;
 use App\Services\Platform\Approval\Entities\ApprovalRuleService;
 use App\Support\Result;
+use App\Support\Workbook\SheetAliases;
+use App\Support\Workbook\WorkbookLists;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -27,7 +28,7 @@ use Throwable;
 final class PowerSheetImportService
 {
     /** Canonical column => accepted header spellings (lower-case, spaces/underscores ignored). */
-    private const HEADERS = [
+    public const HEADERS = [
         'topic' => ['topic', 'topiccode', 'topic_code', 'item', 'itemkey', 'item_key'],
         'level' => ['level', 'levelno', 'level_no', 'l'],
         'designation' => ['designation', 'designationcode', 'desig', 'role'],
@@ -61,7 +62,8 @@ final class PowerSheetImportService
         if (count($sheet) < 2) {
             return Result::fail('EMPTY', 'The sheet has no data rows.');
         }
-        $map = $this->headerMap(array_shift($sheet));
+        // DEC-215: titles the owner registered as aliases (Utilities → Workbook headers) read as the template's own
+        $map = $this->headerMap(SheetAliases::apply(SheetAliases::POWER_SHEET, (array) array_shift($sheet), SheetAliases::powerSheetColumns()));
         foreach (['topic', 'level', 'max'] as $required) {
             if (! isset($map[$required])) {
                 return Result::fail('MISSING_COLUMN', "The sheet needs a \"{$required}\" column.");
@@ -77,14 +79,14 @@ final class PowerSheetImportService
             if (implode('', array_map(fn ($v) => trim((string) $v), $raw)) === '') {
                 continue;
             }
-            $topicKey = $cell('topic');
+            $topicKey = (string) WorkbookLists::code($cell('topic'));   // DEC-173: `CODE : Name` cells read as their code
             $topic = ApprovalTopic::query()->where('code', strtoupper($topicKey))->orWhere('item_key', strtolower($topicKey))->first();
             if (! $topic) {
                 $errors[] = ['row' => $rowNo, 'topic' => $topicKey, 'message' => "Unknown topic or item key \"{$topicKey}\"."];
 
                 continue;
             }
-            $designation = strtoupper($cell('designation'));
+            $designation = strtoupper((string) WorkbookLists::code($cell('designation')));
             if ($designation === '' || ! isset($designations[$designation])) {
                 $errors[] = ['row' => $rowNo, 'topic' => $topic->code, 'message' => "Unknown designation \"{$cell('designation')}\"."];
 
@@ -92,7 +94,7 @@ final class PowerSheetImportService
             }
             $scope = [];
             foreach (ApprovalRule::SCOPES as $dim) {
-                $value = $cell($dim);
+                $value = (string) WorkbookLists::code($cell($dim));
                 $scope[$dim.'_code'] = in_array(strtoupper($value), ['', 'ANY', 'ALL', '*'], true) ? '' : $value;
             }
             $validFrom = $this->date($cell('valid_from'));
@@ -136,9 +138,7 @@ final class PowerSheetImportService
             DB::transaction(function () use ($good, $batch) {
                 foreach ($good as $topicId => $group) {
                     // purge-replace the topic's rules (FRS §8.4)
-                    $old = ApprovalRule::query()->where('topic_id', $topicId)->pluck('id');
-                    ApprovalRuleLevel::query()->whereIn('rule_id', $old)->delete();
-                    ApprovalRule::query()->whereIn('id', $old)->get()->each->delete();
+                    $this->rules->purgeTopic((int) $topicId);   // DEC-177: through the rules' write path
                     foreach ($group['rules'] as $rule) {
                         $this->rules->create($rule['input'] + ['import_batch' => $batch, 'is_active' => true, 'levels' => $rule['levels']]);
                     }

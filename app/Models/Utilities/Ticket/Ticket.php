@@ -65,13 +65,21 @@ class Ticket extends BaseModel
         ]);
     }
 
-    /** The user who raised the ticket. */
+    /**
+     * The user who raised the ticket.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requester_id');
     }
 
-    /** The ticket's owner (desk). */
+    /**
+     * The ticket's owner (desk).
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');

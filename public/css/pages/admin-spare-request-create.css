@@ -1,0 +1,7 @@
+/* Moved verbatim from resources/views/admin/spare-request/create.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .dropdown-menu {
+        max-height: 300px;
+        overflow-y: auto;
+        width: 100%;
+        z-index: 9999;
+    }

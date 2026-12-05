@@ -33,8 +33,8 @@ class LocationService extends EntityService
     public function fields(): array
     {
         return [
-            Field::reference('branch_code', 'xlr8_admin_branch', 10)->label('Branch')->required(),
-            Field::code('code', 100)->label('Location Code')->required()->unique()->immutable(),
+            Field::reference('branch_code', 'xlr8_admin_branch', 10)->synonyms('Branch')->label('Branch')->required(),
+            Field::code('code', 100)->family('location')->label('Location Code')->required()->unique()->immutable(),
             Field::name('name')->label('Location Name')->required(),
             Field::text('description', 5000)->label('Description'),
             Field::phone()->label('Phone'),

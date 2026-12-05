@@ -12,6 +12,7 @@
 use App\Services\DateFormatService;
 use App\Services\Platform\Settings\SettingsService;
 use App\Services\Vehicle\SegmentService;
+use App\Services\Vehicle\VehicleService;
 
 if (! function_exists('site_date')) {
     /**
@@ -82,6 +83,14 @@ if (! function_exists('feature')) {
     function feature(string $key, bool $default = false): bool
     {
         return app(SettingsService::class)->flag($key, $default);
+    }
+}
+
+if (! function_exists('variant_key')) {
+    /** The variant (group) key a dropdown lists for a saved vehicle code (DEC-165) — alias of VehicleService::resolveVariantKey(). */
+    function variant_key(?string $code): string
+    {
+        return app(VehicleService::class)->resolveVariantKey($code);
     }
 }
 

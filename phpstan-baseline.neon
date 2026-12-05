@@ -1,142 +1,112 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Call to an undefined method PhpOffice\\PhpSpreadsheet\\Reader\\IReader\:\:listWorksheetNames\(\)\.$#'
-			identifier: method.notFound
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
 			count: 1
-			path: app/Console/Commands/ImportUsersCommand.php
+			path: app/Console/Commands/RefreshTestingDatabase.php
 
 		-
-			message: '#^Relation ''parentDesignation'' is not found in App\\Models\\Admin\\Designation model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/Org/Designation/DesignationCrudController.php
+			path: app/Http/Controllers/Admin/Org/PersonAddress/PersonAddressCrudController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/Org/Designation/DesignationCrudController.php
+			path: app/Http/Controllers/Admin/Org/PersonAddress/PersonAddressCrudController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/Org/PersonAddress/PersonAddressCrudController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/Org/PersonBankingDetail/PersonBankingDetailCrudController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/Org/PersonBankingDetail/PersonBankingDetailCrudController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/Org/PersonBankingDetail/PersonBankingDetailCrudController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/Org/Division/DivisionCrudController.php
+			path: app/Http/Controllers/Admin/Org/User/UserCrudController.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Admin\\Division\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/Org/Division/DivisionCrudController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Admin/Org/Division/DivisionCrudController.php
-
-		-
-			message: '#^Call to an undefined method App\\Models\\User\:\:aggregatePerformance\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/PerformanceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$entityable\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$permissions\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/Utils/Platform/ChatController.php
+			path: app/Http/Controllers/Admin/Org/User/UserCrudController.php
 
 		-
-			message: '#^Relation ''segment'' is not found in App\\Models\\Vehicle\\VehicleModel model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
 			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/Model/VehicleModelCrudController.php
+			path: app/Http/Controllers/Admin/Org/User/UserCrudController.php
 
 		-
-			message: '#^Relation ''subSegment'' is not found in App\\Models\\Vehicle\\VehicleModel model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Call to an undefined method PhpOffice\\PhpSpreadsheet\\Reader\\IReader\:\:listWorksheetNames\(\)\.$#'
+			identifier: method.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/Model/VehicleModelCrudController.php
+			path: app/Http/Controllers/Admin/Org/User/UserImportExportController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Http/Controllers/Admin/Vehicle/Model/VehicleModelCrudController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$col_by\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/SubSegment/SubSegmentCrudController.php
+			path: app/Http/Controllers/Admin/Sales/Booking/BookingCrudController.php
 
 		-
-			message: '#^Relation ''bodyMake'' is not found in App\\Models\\Vehicle\\Variant model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$col_type\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/Variant/VariantCrudController.php
+			path: app/Http/Controllers/Admin/Sales/Booking/BookingCrudController.php
 
 		-
-			message: '#^Relation ''bodyType'' is not found in App\\Models\\Vehicle\\Variant model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/Variant/VariantCrudController.php
-
-		-
-			message: '#^Relation ''fuelType'' is not found in App\\Models\\Vehicle\\Variant model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/Variant/VariantCrudController.php
-
-		-
-			message: '#^Relation ''permit'' is not found in App\\Models\\Vehicle\\Variant model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/Variant/VariantCrudController.php
-
-		-
-			message: '#^Relation ''segment'' is not found in App\\Models\\Vehicle\\Variant model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/Variant/VariantCrudController.php
-
-		-
-			message: '#^Relation ''statusKkv'' is not found in App\\Models\\Vehicle\\Variant model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/Variant/VariantCrudController.php
-
-		-
-			message: '#^Relation ''subSegment'' is not found in App\\Models\\Vehicle\\Variant model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/Vehicle/Variant/VariantCrudController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$enq_no\.$#'
+			identifier: property.notFound
 			count: 3
-			path: app/Http/Controllers/Admin/Vehicle/Variant/VariantCrudController.php
+			path: app/Http/Controllers/Admin/Sales/Booking/BookingCrudController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 5
-			path: app/Http/Controllers/Admin/Vehicle/Variant/VariantCrudController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$id\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Api/V1/NotificationController.php
+			path: app/Http/Controllers/Admin/Sales/Booking/BookingCrudController.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\Utilities\\Noty\\Notification\>\:\:byCategory\(\)\.$#'
-			identifier: method.notFound
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Api/V1/NotificationController.php
+			path: app/Http/Controllers/Admin/Sales/Booking/BookingCrudController.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: app/Http/Controllers/Admin/Sales/Booking/BookingCrudController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed~\(0\|0\.0\|''''\|''0''\|array\{\}\|false\|null\) and ''0'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Admin/Sales/Booking/BookingCrudController.php
 
 		-
 			message: '#^Parameter \#1 \$sender of method App\\Services\\NotificationService\:\:sendMessage\(\) expects App\\Models\\User, Illuminate\\Contracts\\Auth\\Authenticatable\|null given\.$#'
@@ -163,548 +133,32 @@ parameters:
 			path: app/Http/Controllers/Api/V1/NotificationController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Middleware/CheckIfAdmin.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$user_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Middleware/CheckIfAdmin.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$is_read\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$read_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$reference_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$reference_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$sender\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$severity\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AlertResource\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\AlertResource\:\:getDeepLink\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/AlertResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$attachments\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$is_read\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$message_text\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$message_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$read_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$receiver\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$sender\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\MessageResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/MessageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$category\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$is_read\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$is_sent_via_fcm\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$payload\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$priority\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$read_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$reference_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$reference_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$sender\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$sent_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificationResource\:\:\$type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\NotificationResource\:\:getDeepLink\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/NotificationResource.php
-
-		-
-			message: '#^Constructor of class App\\Imports\\ValueObjects\\EmployeeRowDTO has an unused parameter \$lookups\.$#'
-			identifier: constructor.unusedParameter
-			count: 1
-			path: app/Imports/ValueObjects/EmployeeRowDTO.php
-
-		-
-			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Imports/ValueObjects/EmployeeRowDTO.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Admin/Employee.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Models/Admin/Employee.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Models/Admin/Employee.php
-
-		-
-			message: '#^Method App\\Models\\Admin\\Person\:\:getPrimaryAddressAttribute\(\) should return App\\Models\\Admin\\PersonAddress\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Models/Admin/Person.php
-
-		-
-			message: '#^Method App\\Models\\Admin\\Person\:\:getPrimaryBankAttribute\(\) should return App\\Models\\Admin\\PersonBankingDetail\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Models/Admin/Person.php
-
-		-
-			message: '#^Parameter \#1 \$string of function str_pad expects string, \(float\|int\) given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Models/Admin/Person.php
-
-		-
-			message: '#^PHPDoc tag @var above a method has no effect\.$#'
-			identifier: varTag.misplaced
-			count: 1
-			path: app/Models/Admin/PinCodes.php
-
-		-
-			message: '#^PHPDoc type array of property App\\Models\\Admin\\PinCodes\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
-			identifier: property.phpDocType
-			count: 1
-			path: app/Models/Admin/PinCodes.php
-
-		-
-			message: '#^Parameter \#1 \$string of function str_pad expects string, \(float\|int\) given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Models/Admin/UserType.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\BaseModel\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Models/BaseModel.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\BaseModel\:\:\$created_by\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Models/BaseModel.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\BaseModel\:\:\$deleted_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/BaseModel.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\BaseModel\:\:\$deleted_by\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Models/BaseModel.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\BaseModel\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Models/BaseModel.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\BaseModel\:\:\$updated_by\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Models/BaseModel.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:withTrashed\(\)\.$#'
 			identifier: method.notFound
 			count: 3
 			path: app/Models/BaseModel.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Models/BaseModel.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CRM\\Campaign\:\:\$model\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/CRM/Campaign.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CRM\\Campaign\:\:\$segment\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/CRM/Campaign.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CRM\\Lead\:\:\$color\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/CRM/Lead.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CRM\\Lead\:\:\$model\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/CRM/Lead.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CRM\\Lead\:\:\$variant\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/CRM/Lead.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>custom_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/CRM/Lead.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/CRM/Lead.php
-
-		-
-			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\IAM\\OtpToken\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
-			identifier: property.phpDocType
-			count: 1
-			path: app/Models/IAM/OtpToken.php
-
-		-
-			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\IAM\\OtpToken\:\:\$hidden is not covariant with PHPDoc type list\<string\> of overridden property App\\Models\\BaseModel\:\:\$hidden\.$#'
-			identifier: property.phpDocType
-			count: 1
-			path: app/Models/IAM/OtpToken.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between float and 1 will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Models/IAM/OtpToken.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\IAM\\Permission\:\:\$created_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/IAM/Permission.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\IAM\\Permission\:\:\$updated_by\.$#'
-			identifier: property.notFound
+			message: '#^Class App\\Models\\Module\\Spare\\EnumMaster not found\.$#'
+			identifier: class.notFound
 			count: 2
-			path: app/Models/IAM/Permission.php
+			path: app/Models/Module/Spare/XlSpareMaster.php
 
 		-
-			message: '#^PHPDoc tag @var does not specify variable name\.$#'
-			identifier: varTag.noVariable
+			message: '#^Parameter \#1 \$related of method Illuminate\\Database\\Eloquent\\Model\:\:belongsTo\(\) expects class\-string\<Illuminate\\Database\\Eloquent\\Model\>, string given\.$#'
+			identifier: argument.type
 			count: 2
-			path: app/Models/Module/Booking/XlFinancier.php
+			path: app/Models/Module/Spare/XlSpareMaster.php
 
 		-
-			message: '#^PHPDoc type array of property App\\Models\\Module\\Booking\\XlFinancier\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
-			identifier: property.phpDocType
-			count: 1
-			path: app/Models/Module/Booking/XlFinancier.php
-
-		-
-			message: '#^PHPDoc tag @var above a method has no effect\.$#'
-			identifier: varTag.misplaced
-			count: 1
-			path: app/Models/Module/Booking/Xl_DSA_Master.php
-
-		-
-			message: '#^PHPDoc tag @var does not specify variable name\.$#'
-			identifier: varTag.noVariable
-			count: 1
-			path: app/Models/Module/Booking/Xl_DSA_Master.php
-
-		-
-			message: '#^PHPDoc type array of property App\\Models\\Module\\Booking\\Xl_DSA_Master\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
-			identifier: property.phpDocType
-			count: 1
-			path: app/Models/Module/Booking/Xl_DSA_Master.php
-
-		-
-			message: '#^Relation ''booking'' is not found in App\\Models\\Module\\Finance\\XFinance model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Models/Module/Finance/XFinance.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/Traits/HasCommunications.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$display_name\.$#'
+			message: '#^Access to an undefined property Laravel\\Sanctum\\PersonalAccessToken\:\:\$expires_at\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>addresses" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>all_emails" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>all_mobiles" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>bankingDetails" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>desig_code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Models/User.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>designation_code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Models/User.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Utilities\\KeyValue\\Keyvalue\:\:\$children\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Utilities/KeyValue/Keyvalue.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$notificationsMaster\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Models/Utilities/Noty/Notification.php
-
-		-
-			message: '#^If condition is always true\.$#'
-			identifier: if.alwaysTrue
 			count: 1
 			path: app/Services/AuthService.php
 
 		-
-			message: '#^Method App\\Services\\AuthService\:\:createDeviceSession\(\) is unused\.$#'
-			identifier: method.unused
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
 			count: 1
 			path: app/Services/AuthService.php
 
@@ -727,189 +181,15 @@ parameters:
 			path: app/Services/HR/UserReportingService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$contact_detail\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$contact_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$data_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Parameter \#1 \$person of method App\\Services\\IAM\\MyAccountService\:\:photoUrl\(\) expects App\\Models\\Admin\\Person\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>contacts" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/IAM/MyAccountService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Support\\Fluent\:\:\$scope_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/IAM/UserScopeService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/NotificationService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/BranchService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/BranchService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/DepartmentService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/DepartmentService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/DesignationService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/DesignationService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/DivisionService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/DivisionService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/LocationService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/LocationService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/VerticalService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Org/VerticalService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Admin\\PinCodes\:\:\$parentLocation\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/OrgService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$scopes\.$#'
-			identifier: property.notFound
-			count: 16
-			path: app/Services/OrgService.php
-
-		-
 			message: '#^Match arm comparison between ''variant'' and ''variant'' is always true\.$#'
 			identifier: match.alwaysTrue
 			count: 1
 			path: app/Services/OrgService.php
 
 		-
-			message: '#^Relation ''parentLocation'' is not found in App\\Models\\Admin\\PinCodes model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/OrgService.php
-
-		-
-			message: '#^Relation ''scopes'' is not found in App\\Models\\User model\.$#'
-			identifier: larastan.relationExistence
-			count: 4
-			path: app/Services/OrgService.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between non\-falsy\-string\|null and '''' will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1
-			path: app/Services/OrgService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>designation_code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
 			path: app/Services/OrgService.php
 
 		-
@@ -943,12 +223,6 @@ parameters:
 			path: app/Services/Person/PersonBankingService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Support\\Fluent\:\:\$data_type\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/Person/PersonContactService.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:onlyTrashed\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -961,214 +235,10 @@ parameters:
 			path: app/Services/Person/PersonContactService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$account_holder_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$account_nature\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$account_number\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$account_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address_line_1\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address_line_2\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$bank_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$city\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$contact_detail\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$contact_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$country\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$data_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ifsc_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_verified\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pincode\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$state\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$username\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Method App\\Services\\PersonService\:\:find\(\) should return App\\Models\\Admin\\Person\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 3
-			path: app/Services/PersonService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonUserTypeService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$username\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PersonUserTypeService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Services/PersonUserTypeService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Approval\\ApprovalCounter\:\:\$actors\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Platform/Approval/ApprovalReportService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Approval\\ApprovalCounter\:\:\$counters\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Platform/Approval/ApprovalReportService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Approval\\ApprovalCounter\:\:\$total_value\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Platform/Approval/ApprovalReportService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>designation_code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Platform/Approval/ApprovalService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Platform/Approval/ApprovalService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>primary_branch_code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/Platform/Approval/ApprovalService.php
-
-		-
 			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Approval\\ApprovalTopic\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/Platform/Approval/ApprovalService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Platform/Chat/ChatService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Platform/Chat/ChatService.php
-
-		-
-			message: '#^Method App\\Services\\Platform\\Comms\\Drivers\\SandboxTelephonyDriver\:\:fetchRecording\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Services/Platform/Comms/Drivers/SandboxTelephonyDriver.php
 
 		-
 			message: '#^Offset 1 on array\{non\-empty\-string, string, non\-falsy\-string\} on left side of \?\? always exists and is not nullable\.$#'
@@ -1177,130 +247,16 @@ parameters:
 			path: app/Services/Platform/Comms/EmailService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$access_combo\.$#'
-			identifier: property.notFound
+			message: '#^Offset ''finmode'' on non\-empty\-array on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
 			count: 1
-			path: app/Services/Platform/Docs/DocsService.php
+			path: app/Services/Sales/Booking/BookingCoreService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$access_type\.$#'
-			identifier: property.notFound
+			message: '#^Offset 5 on array\{1\: ''Live'', 2\: ''Invoiced'', 3\: ''Cancelled'', 4\: ''Refund Queued'', 5\: ''Refunded'', 6\: ''On Hold'', 7\: ''Refund Rejected'', 8\: ''Pending''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
 			count: 1
-			path: app/Services/Platform/Docs/DocsService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/Platform/Docs/DocsService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$media\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Platform/Docs/DocsService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Platform/Docs/DocsService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\<string, mixed\>, Closure\(App\\Models\\Utilities\\Docs\\Document\)\: array\<string, mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Platform/Docs/DocsService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between array\{\} and array\{\} will always evaluate to true\.$#'
-			identifier: identical.alwaysTrue
-			count: 1
-			path: app/Services/Platform/Notify/Audience.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Platform/Notify/NotifyService.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Services/Platform/Settings/SettingsService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Platform/Task/TaskService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Platform/Task/TaskService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>version" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Platform/Templates/TemplateService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/Platform/Ticket/TicketService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Platform/Ticket/TicketService.php
-
-		-
-			message: '#^Static method App\\Models\\Utilities\\Settings\\SystemSetting\:\:set\(\) invoked with 3 parameters, 2 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: app/Services/SystemSettingService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Services/Utils/EntityHistoryService.php
-
-		-
-			message: '#^Call to function method_exists\(\) with Illuminate\\Filesystem\\FilesystemAdapter and ''url'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Services/Vehicle/AccessoryExportService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$model_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Vehicle/AccessoryService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$permit\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Vehicle/AccessoryService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$segment_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Vehicle/AccessoryService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$variant_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Vehicle/AccessoryService.php
+			path: app/Services/Sales/Booking/BookingRefundService.php
 
 		-
 			message: '#^Default value of the parameter \#1 \$filters \(array\{\}\) of method App\\Services\\Vehicle\\AccessoryService\:\:list\(\) is incompatible with type array\{type\?\: array\|string, segment\: string, model\: string, variant\: string, permit\: string, active_only\?\: bool\}\.$#'
@@ -1309,25 +265,43 @@ parameters:
 			path: app/Services/Vehicle/AccessoryService.php
 
 		-
-			message: '#^Parameter \#1 \$import of static method Maatwebsite\\Excel\\Facades\\Excel\:\:toCollection\(\) expects object, null given\.$#'
-			identifier: argument.type
+			message: '#^Parameter \#1 \$array \(array\{0\?\: array\{label\: ''GitHub'', url\: non\-falsy\-string\|true, external\: true\}\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: config/laradocs.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Console\\Command\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: database/seeders/EmployeeHistorySeeder.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Console\\Command\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: database/seeders/IamModuleProcessSeeder.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Console\\Command\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 2
-			path: app/Services/Vehicle/AccessoryService.php
+			path: database/seeders/ItDepartmentSeeder.php
 
 		-
-			message: '#^Array has 2 duplicate keys with value ''access_type'' \(''access_type'', ''access_type''\)\.$#'
-			identifier: array.duplicateKey
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Console\\Command\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 1
-			path: config/google.php
+			path: database/seeders/RolePermissionSeeder.php
 
 		-
-			message: '#^Array has 2 duplicate keys with value ''prompt'' \(''prompt'', ''prompt''\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: config/google.php
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Console\\Command\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: database/seeders/UserRoleBackfillSeeder.php
 
 		-
-			message: '#^Class Spatie\\MediaLibraryPro\\Models\\TemporaryUpload not found\.$#'
-			identifier: class.notFound
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Console\\Command\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 1
-			path: config/media-library.php
+			path: database/seeders/UserTypeSeeder.php

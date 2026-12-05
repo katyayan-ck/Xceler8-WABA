@@ -6,10 +6,36 @@ use App\Models\Admin\Division;
 use App\Models\Admin\Location;
 use App\Models\Admin\Vertical;
 use App\Models\CRM\Campaign;
+use App\Models\CRM\CrmFeedback;
 use App\Models\CRM\Enquiry;
 use App\Models\CRM\Lead;
+use App\Models\CRM\OtfBooking;
+use App\Models\CRM\OtfLiveBooking;
+use App\Models\CRM\Quotation;
 use App\Models\CRM\TestDrive;
-use App\Models\Module\Finance\XFinance;
+use App\Models\Fleet\FleetAssignment;
+use App\Models\Fleet\FleetDevice;
+use App\Models\Fleet\FleetOdometerReading;
+use App\Models\Fleet\FleetOfficialRun;
+use App\Models\Fleet\FleetPosition;
+use App\Models\Fleet\FleetTrip;
+use App\Models\Fleet\FleetVehicle;
+use App\Models\Module\Booking\Booking;
+use App\Models\Module\Booking\BookingAmount;
+use App\Models\Module\Booking\BookingDelivery;
+use App\Models\Module\Booking\BookingExchange;
+use App\Models\Module\Booking\BookingRefund;
+use App\Models\Module\Booking\BookingRto;
+use App\Models\Module\Finance\BookingFinance;
+use App\Models\Module\Insurance\BookingInsurance;
+use App\Models\Module\Oem\Concern;
+use App\Models\Module\Oem\OemClaim;
+use App\Models\Module\Oem\OemFund;
+use App\Models\Module\Oem\OemLiveOrder;
+use App\Models\Module\Oem\OemOutstanding;
+use App\Models\Module\Oem\OemPurchaseInvoice;
+use App\Models\Module\Oem\OemRetailInvoice;
+use App\Models\Module\Oem\Service;
 use App\Models\Vehicle\Segment;
 use App\Models\Vehicle\SubSegment;
 use App\Models\Vehicle\Variant;
@@ -75,14 +101,95 @@ return [
             'segment' => 'segment_code',
             'model' => 'model_code',
         ],
-        // DEC-099: test drives follow their enquiry (linked by enquiry number)
+        // quotations store the enquiry id in enquiry_no
+        Quotation::class => [
+            'via' => ['column' => 'enquiry_no', 'parent' => Enquiry::class, 'parent_key' => 'id'],
+        ],
+        // DEC-148: CRM feedback rows carry the branch / location of their enquiry or booking
+        CrmFeedback::class => [
+            'branch' => 'branch_code',
+            'location' => 'location_code',
+        ],
+        // DEC-099: test drives follow their enquiry — by its id (DEC-216 / D-22, also Xceler8 enquiries without a DMS
+        // number), else by the enquiry number
         TestDrive::class => [
-            'via' => ['column' => 'enquiry_no', 'parent' => Enquiry::class, 'parent_key' => 'enquiry_no'],
+            'via' => [
+                ['column' => 'enquiry_id', 'parent' => Enquiry::class, 'parent_key' => 'id'],
+                ['column' => 'enquiry_no', 'parent' => Enquiry::class, 'parent_key' => 'enquiry_no'],
+            ],
         ],
-        // lite edition (DEC-120): finance details are saved from the enquiry, which stores its id in `bid`
-        XFinance::class => [
-            'via' => ['column' => 'bid', 'parent' => Enquiry::class, 'parent_key' => 'id'],
+        // DEC-099: OEM OTF bookings follow their linked booking (x8_booking_no = booking id) or enquiry (x8_enq_no = id)
+        OtfBooking::class => [
+            'via' => [
+                ['column' => 'x8_booking_no', 'parent' => Booking::class, 'parent_key' => 'id'],
+                ['column' => 'x8_enq_no', 'parent' => Enquiry::class, 'parent_key' => 'id'],
+            ],
         ],
+        // DEC-296: the live bookings, scoped like the total bookings
+        OtfLiveBooking::class => [
+            'via' => [
+                ['column' => 'x8_booking_no', 'parent' => Booking::class, 'parent_key' => 'id'],
+                ['column' => 'x8_enq_no', 'parent' => Enquiry::class, 'parent_key' => 'id'],
+            ],
+        ],
+        Booking::class => [
+            'branch' => 'branch_code',
+            'location' => 'location_code',
+            'segment' => 'segment_code',
+            'sub_segment' => 'sub_segment_code',
+            'model' => 'model_code',
+            'variant' => 'variant_code',
+        ],
+        BookingAmount::class => [
+            'via' => ['column' => 'bid', 'parent' => Booking::class, 'parent_key' => 'id'],
+        ],
+        BookingFinance::class => [
+            'via' => ['column' => 'bid', 'parent' => Booking::class, 'parent_key' => 'id'],
+        ],
+        BookingExchange::class => [
+            'via' => ['column' => 'bid', 'parent' => Booking::class, 'parent_key' => 'id'],
+        ],
+        BookingDelivery::class => [
+            'via' => ['column' => 'bid', 'parent' => Booking::class, 'parent_key' => 'id'],
+        ],
+        BookingInsurance::class => [
+            'via' => ['column' => 'bid', 'parent' => Booking::class, 'parent_key' => 'id'],
+        ],
+        BookingRto::class => [
+            'via' => ['column' => 'bid', 'parent' => Booking::class, 'parent_key' => 'id'],
+        ],
+        BookingRefund::class => [
+            'via' => ['column' => 'entity_id', 'parent' => Booking::class, 'parent_key' => 'id'],
+        ],
+        // DEC-265: the OEM report tables carry the branch of their OEM dealer code (Rules sheet); retail also its location
+        OemFund::class => ['branch' => 'branch_code'],
+        OemOutstanding::class => ['branch' => 'branch_code'],
+        OemLiveOrder::class => ['branch' => 'branch_code'],
+        OemPurchaseInvoice::class => ['branch' => 'branch_code'],
+        OemClaim::class => ['branch' => 'branch_code'],
+        OemRetailInvoice::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        // DEC-267: the Sarathi service tables carry the branch and location of their dealer code / dealer-system location
+        Service\SvcRoOpen::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        Service\SvcLabour::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        Service\SvcBill::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        Service\SvcPartIssue::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        Service\SvcPartReturn::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        Service\SvcPendingRo::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        Service\SvcWapFeedback::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        Service\SvcConcern::class => ['branch' => 'branch_code', 'location' => 'location_code'],   // DEC-294
+        // DEC-296: the Concern Data workbook of the Sales page (ITC rows carry no location)
+        Concern\PreSalesConcern::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        Concern\PostSalesConcern::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        Concern\ItcInteraction::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        // DEC-139 / DEC-345 (GPS fleet): fleet vehicles by branch / location; their devices, assignments, readings, trips,
+        // official runs and positions follow their vehicle
+        FleetVehicle::class => ['branch' => 'branch_code', 'location' => 'location_code'],
+        FleetDevice::class => ['via' => ['column' => 'vehicle_id', 'parent' => FleetVehicle::class, 'parent_key' => 'id']],
+        FleetAssignment::class => ['via' => ['column' => 'vehicle_id', 'parent' => FleetVehicle::class, 'parent_key' => 'id']],
+        FleetOdometerReading::class => ['via' => ['column' => 'vehicle_id', 'parent' => FleetVehicle::class, 'parent_key' => 'id']],
+        FleetOfficialRun::class => ['via' => ['column' => 'vehicle_id', 'parent' => FleetVehicle::class, 'parent_key' => 'id']],
+        FleetTrip::class => ['via' => ['column' => 'vehicle_id', 'parent' => FleetVehicle::class, 'parent_key' => 'id']],
+        FleetPosition::class => ['via' => ['column' => 'vehicle_id', 'parent' => FleetVehicle::class, 'parent_key' => 'id']],
     ],
 
     /** master lists are cached this long (seconds); scope rows themselves are read fresh once per request */

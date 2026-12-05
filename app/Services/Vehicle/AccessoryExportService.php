@@ -8,13 +8,14 @@ use App\Models\Vehicle\Accessory;
 use App\Models\Vehicle\Segment;
 use App\Models\Vehicle\Variant;
 use App\Models\Vehicle\VehicleModel;
+use App\Support\Workbook\WorkbookLists;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
 /**
  * Accessory master → Excel (`php artisan vehicle-accessories:export`): one row per accessory scope (or one unscoped row),
- * with segment / model / variant names, logged in `export_logs`.
+ * with segment / model / variant as `CODE : Name` (DEC-173), logged in `export_logs`.
  */
 class AccessoryExportService
 {
@@ -143,9 +144,7 @@ class AccessoryExportService
                 'file_name' => $fileName,
                 'relative_path' => $relativePath,
                 'absolute_path' => Storage::disk($disk)->path($relativePath),
-                'url' => method_exists(Storage::disk($disk), 'url')
-                    ? Storage::disk($disk)->url($relativePath)
-                    : null,
+                'url' => Storage::disk($disk)->url($relativePath),
                 'rows' => count($rows),
                 'log_id' => $this->log?->id,
             ];
@@ -172,9 +171,9 @@ class AccessoryExportService
         $finalStatus = ($masterStatus === 1 && $scopeStatus === 1) ? 'ACTIVE' : 'INACTIVE';
 
         return [
-            'SEGMENT' => $segmentCode ? $this->segmentName($segmentCode) : '',
-            'MODEL' => $modelCode ? $this->modelName($modelCode) : '',
-            'Variant' => $variantCode ? $this->variantName($variantCode) : '',
+            'SEGMENT' => $segmentCode ? WorkbookLists::label($segmentCode, $this->segmentName($segmentCode)) : '',
+            'MODEL' => $modelCode ? WorkbookLists::label($modelCode, $this->modelName($modelCode)) : '',
+            'Variant' => $variantCode ? WorkbookLists::label($variantCode, $this->variantName($variantCode)) : '',
             'DISPLAY NAME' => (string) ($accessory->display_name ?? ''),
             'ITEM NAME' => (string) ($accessory->item ?? ''),
             'PART NO.' => (string) ($accessory->part_no ?? ''),
@@ -199,7 +198,7 @@ class AccessoryExportService
     protected function variantName(string $code): string
     {
         if (! isset($this->variantCache[$code])) {
-            $row = Variant::query()->select('display_name', 'custom_name')->where('code', $code)->first();
+            $row = app(VehicleService::class)->resolve($code);   // DEC-236: any stored colour code finds its variant
             $this->variantCache[$code] = (string) ($row?->display_name ?: $row?->custom_name ?: $code);
         }
 

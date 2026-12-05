@@ -3,7 +3,6 @@
 @section('header')
 @endsection
 
-{{-- Lite (owner 10-10, to-do 1.23): a read-only paginated list; no create / edit / import / bulk / status actions. --}}
 @section('content')
 <div class="row">
     <div class="col-12">
@@ -14,6 +13,22 @@
                 <h2 class="card-title mb-0 fw-bold text-body text-nowrap">
                     {{ $title ?? 'All Users' }}
                 </h2>
+
+                <div class="d-flex align-items-center gap-3 flex-nowrap">
+                    @if (backpack_user() && backpack_user()->can('org.user.im'))
+                        <a href="{{ route('org.user.import') }}" class="btn btn-outline-primary btn-sm fw-bold">
+                            <i class="la la-file-upload me-1"></i> Bulk import
+                        </a>
+                        <a href="{{ route('org.user.bulk') }}" class="btn btn-outline-primary btn-sm fw-bold">
+                            <i class="la la-table me-1"></i> Bulk edit
+                        </a>
+                    @endif
+                    @if (backpack_user() && backpack_user()->can('org.user.cr'))
+                        <a href="{{ backpack_url('org/user/create') }}" class="btn btn-blue btn-sm fw-bold shadow-sm">
+                            <i class="la la-plus me-1"></i> New User
+                        </a>
+                    @endif
+                </div>
             </div>
 
             <div class="card-body p-0 xl-grid-host">
@@ -37,6 +52,23 @@
         </div>
     </div>
 </div>
+
+<!-- Suspend/Revoke/Activate confirmation modal -->
+<div class="modal fade" id="userActionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="userActionModalTitle">Confirm</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="userActionModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="userActionConfirmBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('after_scripts')
@@ -44,12 +76,13 @@
 
 <script>
     const ALL_COLUMNS = @json($gridConfig['columns'] ?? []);
+    const CSRF_TOKEN = @json(csrf_token());
 
     function getCols(fields) {
         return ALL_COLUMNS.filter(col => fields.includes(col.field));
     }
 
-    const defaultFields = ['serial_no','user_type','username','mobile','email','designation','branch','role','is_active'];
+    const defaultFields = ['serial_no','user_type','username','mobile','email','designation','branch','role','is_active','action'];
 
     let gridApi;
 
@@ -59,6 +92,9 @@
         ...getCols(['mobile', 'email']),
         ...getCols(['designation', 'branch', 'location', 'department', 'division', 'vertical', 'segment']),
         ...getCols(['role', 'is_active']),
+        ...getCols(['action']).map(col => ({
+            ...col, pinned: 'right', width: 260, sortable: false, filter: false, cellRenderer: 'htmlRenderer'
+        })),
     ];
 
     const gridOptions = {
@@ -76,6 +112,9 @@
             cellStyle: { textAlign: 'center' },
             minWidth: 120,
         },
+        components: {
+            htmlRenderer: params => params.value || ''
+        },
         onGridReady: params => {
             gridApi = params.api;
             const allCols = [];
@@ -85,6 +124,30 @@
             setTimeout(() => gridApi.autoSizeAllColumns(), 300);
         }
     };
+
+    let pendingAction = null;
+    let pendingUserId = null;
+
+    function openActionModal(action, userId) {
+        pendingAction = action;
+        pendingUserId = userId;
+
+        const titles = { suspend: 'Suspend User', revoke: 'Revoke Access', activate: 'Activate User', unlock: 'Unlock Account' };
+        const bodies = {
+            suspend: 'This will deactivate the account but keep their role intact. They can be re-activated at any time.',
+            revoke: 'This will deactivate the account AND strip their role plus any permission overrides. Reactivating afterwards will not restore the role automatically — this is a hard cutoff, typically for someone who has left.',
+            activate: 'This will reactivate the account. Note: if access was previously revoked, the role is not restored automatically.',
+            unlock: 'The account was locked after too many wrong passwords. Unlock it only when you are sure the user (not someone else) was signing in.',
+        };
+
+        document.getElementById('userActionModalTitle').textContent = titles[action] || 'Confirm';
+        document.getElementById('userActionModalBody').textContent = bodies[action] || '';
+
+        const confirmBtn = document.getElementById('userActionConfirmBtn');
+        confirmBtn.className = (action === 'activate' || action === 'unlock') ? 'btn btn-success' : (action === 'revoke' ? 'btn btn-danger' : 'btn btn-warning');
+
+        new bootstrap.Modal(document.getElementById('userActionModal')).show();
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
         const gridDiv = document.querySelector('#myGrid');
@@ -113,6 +176,22 @@
             gridApi.setColumnsVisible(allCols, false);
             gridApi.setColumnsVisible(defaultFields, true);
             setTimeout(() => gridApi.autoSizeAllColumns(), 200);
+        });
+
+        document.getElementById('myGrid').addEventListener('click', e => {
+            const btn = e.target.closest('.user-action');
+            if (!btn) return;
+            e.preventDefault();
+            openActionModal(btn.dataset.action, btn.dataset.id);
+        });
+
+        document.getElementById('userActionConfirmBtn').addEventListener('click', () => {
+            if (!pendingAction || !pendingUserId) return;
+
+            fetch(`{{ url('admin/org/user') }}/${pendingUserId}/${pendingAction}`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            }).then(() => window.location.reload());
         });
     });
 </script>

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Utils;
 
+use App\Models\User;
 use App\Models\Utilities\KeyValue\Keyvalue;
 use App\Services\Utils\KeyvalueService;
 use App\Services\Utils\KeywordMasterService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
@@ -95,5 +97,20 @@ class KeywordEntityServicesTest extends TestCase
 
         $this->assertSame($created->id, $found->id);
         $this->assertSame('Body Type', $found->value);
+    }
+
+    public function test_the_key_value_screen_writes_through_the_service(): void
+    {
+        $keyword = $this->keyword();
+        Permission::firstOrCreate(['name' => 'utl.settings.mg', 'guard_name' => 'web']);
+        $user = User::create(['username' => 'kv_'.uniqid(), 'password' => bcrypt('password'), 'user_type' => 'Emp', 'is_active' => 1]);
+        $user->givePermissionTo('utl.settings.mg');
+        $this->app['auth']->guard('backpack')->setUser($user);
+
+        $this->post(backpack_url('utils/key-value'), [
+            'keyword_code' => $keyword, 'code' => 'screen value', 'value' => 'Screen Value', 'level' => 0, 'status' => 1,
+        ])->assertRedirect();
+
+        $this->assertTrue(Keyvalue::where('keyword_code', $keyword)->where('code', 'SCREEN-VALUE')->exists());
     }
 }

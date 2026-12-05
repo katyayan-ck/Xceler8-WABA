@@ -3,6 +3,8 @@
 namespace App\Models\IAM;
 
 use App\Models\BaseModel;
+use App\Services\IAM\Rbac\ProcessService;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An IAM process inside a module (`SLS` / `BKNG` …): the second segment of every permission name (DEC-104).
@@ -32,11 +34,8 @@ class Process extends BaseModel
         ]);
     }
 
-    protected array $columnTransformations = [
-        'code' => ['trim', 'uppercase_alphanumeric_dash_underscore'],
-        'module_code' => ['trim', 'uppercase_alphanumeric_dash_underscore'],
-        'name' => ['trim_spaces', 'title_case'],
-    ];
+    /** DEC-050 / DEC-177: the field rules and transforms live in the entity service (the only write path). */
+    protected string $entityService = ProcessService::class;
 
     /** Routes bind processes by `code`. */
     public function getRouteKeyName(): string
@@ -46,8 +45,12 @@ class Process extends BaseModel
 
     // RELATIONS (Code-based)
 
-    /** The process's module (by code). */
-    public function module()
+    /**
+     * The process's module (by code).
+     *
+     * @return BelongsTo<Module, $this>
+     */
+    public function module(): BelongsTo
     {
         return $this->belongsTo(Module::class, 'module_code', 'code');
     }
@@ -60,8 +63,4 @@ class Process extends BaseModel
 
     // SCOPES
 
-    // public function scopeActive($query)
-    // {
-    //     return $query->where('is_active', true);
-    // }
 }

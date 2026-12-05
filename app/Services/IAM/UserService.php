@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\IAM;
 
+use App\Models\IAM\PasswordHistory;
 use App\Models\User;
+use App\Services\Platform\Notify\BusinessNotifier;
 use App\Support\Entity\EntityService;
 use App\Support\Entity\Field;
 use Illuminate\Database\Eloquent\Model;
@@ -47,7 +49,7 @@ final class UserService extends EntityService
                 ->raw()->rules('string', 'min:8')->required(),
             Field::choice('user_type', self::USER_TYPES)->label('User Type')->required()->default('Emp'),
             Field::reference('person_code', 'xlr8_admin_person', 20, 'person_code')->label(__('org.fields.person_code')),
-            Field::reference('employee_code', 'xlr8_admin_employee', 20)->label('Emp Code'),
+            Field::reference('emp_code', 'xlr8_admin_employee', 20)->label('Emp Code'),
             Field::flag('is_active', true)->label('Login Active'),
         ];
     }
@@ -91,6 +93,18 @@ final class UserService extends EntityService
         $actor = auth(backpack_guard_name())->id() ?? auth()->id();
         if ($passwordSet && setting('account.force_change_after_admin_reset', false) && (int) $actor !== (int) $model->getKey()) {
             $model->forceFill(['must_change_password' => true])->saveQuietly();
+        }
+        if ($passwordSet && ! $created && (int) $actor === (int) $model->getKey()) {
+            // the user's own change (My Account): the date drives `account.password_expiry_days`, the hash joins the reuse
+            // history (N4, DEC-095 #28) — DEC-177: written here, not by MyAccountService
+            $model->forceFill(['password_changed_at' => now(), 'must_change_password' => false])->saveQuietly();
+            PasswordHistory::query()->create(['user_id' => $model->getKey(), 'password' => (string) $model->getAttribute('password')]);
+        }
+        // DEC-214 H1 / H2: a welcome to a new login; a security notice when a password changes
+        if ($created) {
+            app(BusinessNotifier::class)->userCreated($model);
+        } elseif ($passwordSet) {
+            app(BusinessNotifier::class)->passwordChanged($model, (int) $actor !== (int) $model->getKey());
         }
     }
 }

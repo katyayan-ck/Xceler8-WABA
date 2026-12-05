@@ -2,7 +2,6 @@
 
 namespace App\Models\Admin;
 
-use App\Models\Admin\Concerns\SwapsPrimarySlot;
 use App\Models\Traits\HasColumnTransformations;
 use App\Services\Person\PersonBankingService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
@@ -11,10 +10,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 
-/** One bank account of a person (type slot; Primary swaps). Written through PersonBankingService. */
+/**
+ * One bank account of a person (type slot; Primary swaps). Written through PersonBankingService.
+ *
+ * @property mixed $account_number
+ * @property mixed $account_type
+ * @property mixed $bank_name
+ * @property mixed $branch_name
+ * @property mixed $ifsc_code
+ * @property mixed $micr_code
+ * @property mixed $account_holder_name
+ * @property mixed $account_nature
+ * @property mixed $created_by
+ * @property mixed $deleted_by
+ * @property mixed $is_verified
+ * @property mixed $person_code
+ * @property mixed $updated_by
+ */
 class PersonBankingDetail extends Model
 {
-    use CrudTrait, HasColumnTransformations, SoftDeletes, SwapsPrimarySlot;
+    use CrudTrait, HasColumnTransformations, SoftDeletes;
 
     /** Field rules and transformations live in the entity service (DEC-050/053). */
     protected string $entityService = PersonBankingService::class;
@@ -27,7 +42,7 @@ class PersonBankingDetail extends Model
     |  - account_type replaces is_primary flag
     |  - One Primary per person_code (DB UNIQUE enforced)
     |  - First bank record for a person is auto-set to Primary
-    |  - Use makePrimary() to change Primary account
+    |  - Use the service's makePrimary() to change Primary account
     |--------------------------------------------------------------------------
     */
 
@@ -104,25 +119,6 @@ class PersonBankingDetail extends Model
     }
 
     // ── Business logic ────────────────────────────────────────────────────────
-
-    /**
-     * Make this account the Primary; the old Primary takes this row's former slot.
-     * See SwapsPrimarySlot (DEC-053).
-     */
-    public function makePrimary(): void
-    {
-        $this->swapIntoPrimary('account_type', ['person_code'], self::ACCOUNT_TYPES);
-    }
-
-    /** Mark the account verified (with the time). */
-    public function markVerified(): void
-    {
-        $this->update([
-            'is_verified' => true,
-            'verified_at' => now(),
-            'verified_by' => auth()->id(),
-        ]);
-    }
 
     // ── Accessors ─────────────────────────────────────────────────────────────
 

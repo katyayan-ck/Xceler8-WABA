@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Vehicle;
 
+use App\Models\User;
 use App\Models\Vehicle\ModelSpec;
 use App\Models\Vehicle\SpecItem;
 use App\Models\Vehicle\TrimFeature;
@@ -10,6 +11,7 @@ use App\Models\Vehicle\VehicleModel;
 use App\Services\Vehicle\Content\SpecItemService;
 use App\Services\Vehicle\Content\VehicleContentWorkbookService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -101,7 +103,7 @@ class VehicleContentWorkbookTest extends TestCase
         $book = IOFactory::load($path);
         $sheet = $book->getSheetByName((string) $this->model->segment_code);
         $header = $sheet->rangeToArray('A1:'.$sheet->getHighestColumn().'1')[0];
-        $col = array_search($this->model->code.' · '.$this->model->name, $header, true);
+        $col = array_search($this->model->code.' : '.$this->model->name, $header, true);   // DEC-173: CODE : Name
         $this->assertNotFalse($col);
         foreach ($sheet->getRowIterator(2) as $row) {
             if ($sheet->getCell('D'.$row->getRowIndex())->getValue() === $item->code) {
@@ -114,5 +116,15 @@ class VehicleContentWorkbookTest extends TestCase
 
         $this->assertSame('workbook', $report['format']);
         $this->assertSame('205/65 R16', ModelSpec::query()->where('model_code', $this->model->code)->where('spec_item_code', $item->code)->value('value'));
+    }
+
+    public function test_import_and_export_over_http_need_the_permissions(): void
+    {
+        $this->actingAs(User::whereHas('roles', fn ($q) => $q->where('name', 'superadmin'))->firstOrFail(), 'backpack');
+        $this->get(route('vehicle.content.export', 'features'))->assertOk()->assertDownload();
+
+        $file = new UploadedFile($this->book(['PERSONAL' => [['Head', 'SubHead', $this->model->name], ['ENGINE ZQ', 'TORQUE ZQ', '300 Nm']]]), 's.xlsx', null, null, true);
+        $this->post(route('vehicle.content.import'), ['kind' => 'specs', 'file' => $file])
+            ->assertRedirect(route('vehicle.content.index'))->assertSessionHas('content_import');
     }
 }

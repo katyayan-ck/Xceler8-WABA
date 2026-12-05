@@ -40,6 +40,7 @@ class FlashMessagesLangTest extends TestCase
 
     public function test_a_flash_message_keeps_its_wording_with_values_filled_in(): void
     {
+        $this->assertSame('Pricelist [PV] has been put on Hold.', __('pricing.flash.pricelist_put_on_hold', ['scope' => 'PV']));
         $this->assertSame('Your profile photo was updated.', __('iam.flash.profile_photo_updated'));
     }
 }

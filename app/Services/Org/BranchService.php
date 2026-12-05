@@ -37,7 +37,7 @@ class BranchService extends EntityService
     public function fields(): array
     {
         return [
-            Field::code('code', 10)->label('Branch Code')->rules('min:3')->required()->unique()->immutable(),
+            Field::code('code', 10)->family('branch')->label('Branch Code')->rules('min:3')->required()->unique()->immutable(),
             Field::name('name')->label('Branch Name')->required(),
             Field::text('description', 5000)->label('Description'),
             Field::phone()->label('Phone'),

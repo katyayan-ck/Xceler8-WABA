@@ -26,8 +26,8 @@ final class SubSegmentService extends EntityService
     public function fields(): array
     {
         return [
-            Field::reference('segment_code', 'xlr8_vehicle_segment', 5)->label(__('vehicle.fields.segment_code'))->required(),
-            Field::code('code', 20)->label(__('vehicle.fields.code'))->required()->unique()->immutable(),
+            Field::reference('segment_code', 'xlr8_vehicle_segment', 5)->synonyms('Segment')->label(__('vehicle.fields.segment_code'))->required(),
+            Field::code('code', 20)->family('subsegment')->label(__('vehicle.fields.code'))->required()->unique()->immutable(),
             Field::name('name')->label(__('vehicle.fields.name'))->required(),
             Field::flag('is_active')->label(__('vehicle.fields.is_active')),
         ];

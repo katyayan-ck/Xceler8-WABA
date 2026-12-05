@@ -1,5 +1,5 @@
 /*!
- * Xceler8 UI layer (DEC-066, .ai/rules/ui.md) — loaded on every admin page.
+ * Xceler8 UI layer (DEC-066, the project UI rules) — loaded on every admin page.
  *
  * Progressive enhancement, so every screen follows the UI standards without per-view code:
  *  - dates:   <input type="date|datetime-local"> and [data-xl-date] → flatpickr showing the SITE format
@@ -11,8 +11,7 @@
  *  - tables:  bare <table class="table"> gets a .table-responsive wrapper (phones scroll, page doesn't).
  *  - cards:   .card with a .card-header inside a <form> → collapsible, draggable (order remembered per screen) with a
  *             required filled / total badge (to-do U1).
- *  - images:  <img> without a loading attribute → loading="lazy" decoding="async" (to-do U4).
- * Opt out per element or container with data-xl="off". Everything is idempotent; content added later
+ *  - images:  <img> without a loading attribute → loading="lazy" decoding="async" (to-do U4). * Opt out per element or container with data-xl="off". Everything is idempotent; content added later
  * (AJAX, modals) is enhanced by a MutationObserver.
  *
  * Helpers for page scripts: XL.formatDate(value, withTime), XL.enhance(root).
@@ -59,31 +58,46 @@
     const inGrid = (el) => !!el.closest('.ag-root-wrapper, .ag-theme-quartz, .ag-theme-alpine, .ag-theme-balham');
 
     // ── Dates ───────────────────────────────────────────────────────────────────────────────────
+    // DEC-301 (owner 21-11: times in AM / PM): the site time format (`display.time_format`, PHP tokens) for flatpickr —
+    // PHP h (01-12) = flatpickr G, g (1-12) = h, A / a (AM / PM) = K; the other date tokens are the same in both.
+    const SITE_TIME = (XL.dateTimeFormat.slice(XL.dateFormat.length).trim()) || 'H:i';
+    const TWELVE_HOUR = /[hgAa]/.test(SITE_TIME.replace(/\\./g, ''));
+    // every flatpickr a page builds itself (enquiry, booking, receipts …) gets the same 12-hour / 24-hour clock
+    if (window.flatpickr && typeof window.flatpickr.setDefaults === 'function') {
+        window.flatpickr.setDefaults({ time_24hr: !TWELVE_HOUR });
+    }
+    function flatpickrFormat(php) {
+        const map = { h: 'G', g: 'h', A: 'K', a: 'K' };
+        return php.replace(/\\?[a-zA-Z]/g, (t) => (t.length === 2 ? t : (map[t] || t)));
+    }
+
     function enhanceDates(root) {
         if (!window.flatpickr) return;
         root.querySelectorAll('input[type="date"], input[type="datetime-local"], input[data-xl-date]').forEach((el) => {
             if (el._flatpickr || isOff(el) || inGrid(el)) return;
             const native = el.getAttribute('type');
-            const time = native === 'datetime-local' || el.dataset.xlDate === 'datetime';
+            const clock = el.dataset.xlDate === 'time';   // <x-ui.date clock>: time of day only, value "H:i" (DEC-298)
+            const time = clock || native === 'datetime-local' || el.dataset.xlDate === 'datetime';
             const range = el.dataset.xlDate === 'range';   // <x-ui.date range>: one input, value "Y-m-d to Y-m-d" (DEC-123)
-            const valueFormat = time ? (native === 'datetime-local' ? 'Y-m-d\\TH:i' : 'Y-m-d H:i') : 'Y-m-d';
+            const valueFormat = clock ? 'H:i' : (time ? (native === 'datetime-local' ? 'Y-m-d\\TH:i' : 'Y-m-d H:i') : 'Y-m-d');
             el.setAttribute('type', 'text');
             el.setAttribute('autocomplete', 'off');
             window.flatpickr(el, {
                 allowInput: true,
                 altInput: true,
-                altFormat: time ? XL.dateTimeFormat : XL.dateFormat,
+                altFormat: flatpickrFormat(clock ? SITE_TIME : (time ? XL.dateTimeFormat : XL.dateFormat)),
                 altInputClass: el.className + ' xl-date',
                 dateFormat: valueFormat,
                 enableTime: time,
+                noCalendar: clock,
                 mode: range ? 'range' : 'single',
                 locale: range ? { rangeSeparator: ' to ' } : undefined,
-                time_24hr: true,
+                time_24hr: !TWELVE_HOUR,
                 minDate: el.getAttribute('min') || el.dataset.min || null,
                 maxDate: el.getAttribute('max') || el.dataset.max || null,
                 disableMobile: true, // native mobile pickers ignore the site format
                 onReady: (d, s, fp) => {
-                    fp.altInput.placeholder = el.getAttribute('placeholder') || (range ? XL.formatDate(new Date(2026, 8, 1)) + ' to ' + XL.formatDate(new Date(2026, 8, 28))
+                    fp.altInput.placeholder = el.getAttribute('placeholder') || (clock ? (TWELVE_HOUR ? '02:30 PM' : '14:30') : range ? XL.formatDate(new Date(2026, 8, 1)) + ' to ' + XL.formatDate(new Date(2026, 8, 28))
                         : (time ? XL.formatDate(new Date(2026, 8, 28, 14, 30), true) : XL.formatDate(new Date(2026, 8, 28))));
                     fp.altInput.required = el.required;
                     fp.altInput.disabled = el.disabled;
@@ -202,7 +216,9 @@
         zone.innerHTML =
             `<div class="xl-dropzone-target" tabindex="0" role="button" aria-label="${multiple ? 'Choose files' : 'Choose a file'}">
                 <span class="xl-dropzone-icon"><i class="la la-cloud-upload-alt"></i></span>
-                <span class="xl-dropzone-text"><strong>Drop ${multiple ? 'files' : 'a file'} here</strong> or <span class="xl-link">browse</span></span>
+                <span class="xl-dropzone-text">${input.closest('[data-xl-upload-compact]')
+                    ? '<strong>Drop</strong> or <span class="xl-link">browse</span>'   /* DEC-301: import rows — the short label */
+                    : `<strong>Drop ${multiple ? 'files' : 'a file'} here</strong> or <span class="xl-link">browse</span>`}</span>
                 <span class="xl-dropzone-hint">${esc(hint)}</span>
             </div>
             <ul class="xl-dropzone-list" aria-live="polite"></ul>
@@ -334,7 +350,8 @@
     function enhanceUploads(root) {
         if (typeof DataTransfer === 'undefined') return;
         root.querySelectorAll('input[type="file"]').forEach((input) => {
-            if (input.dataset.xlDone || isOff(input) || inGrid(input) || input.closest('.xl-dropzone')) return;
+            // SweetAlert dialogs read their own file input (Swal.getInput()) — never turn it into a drop-zone (testers 15-10)
+            if (input.dataset.xlDone || isOff(input) || inGrid(input) || input.closest('.xl-dropzone, .swal2-container')) return;
             buildDropzone(input);
         });
     }
@@ -347,6 +364,21 @@
             wrap.className = 'table-responsive';
             table.parentNode.insertBefore(wrap, table);
             wrap.appendChild(table);
+        });
+    }
+
+    // ── Numeric table columns (owner 07-11, DEC-249): a body column whose filled cells are all numbers is right-aligned ──
+    const NUMERIC = /^[-+]?(₹\s*)?[\d,]+(\.\d+)?\s*%?$/;
+    function alignTableNumbers(root) {
+        root.querySelectorAll('table.table').forEach((table) => {
+            if (isOff(table) || !table.tBodies.length) return;
+            const rows = Array.from(table.tBodies[0].rows).filter((r) => r.cells.length > 1);
+            const width = rows.reduce((m, r) => Math.max(m, r.cells.length), 0);
+            for (let i = 0; i < width; i++) {
+                const cells = rows.map((r) => r.cells[i]).filter((c) => c && c.colSpan === 1);
+                const filled = cells.filter((c) => c.textContent.trim() !== '');
+                if (filled.length && filled.every((c) => NUMERIC.test(c.textContent.trim()))) cells.forEach((c) => c.classList.add('xl-num'));
+            }
         });
     }
 
@@ -586,6 +618,62 @@
         });
     }
 
+    // ── Colour swatches (DEC-205) ───────────────────────────────────────────────────────────────────
+    const HEX = /^#[0-9A-Fa-f]{6}$/;
+    /** Paint one swatch from its data-xl-swatch / data-xl-swatch-roof codes (a data value, so a CSS variable, not a style rule). */
+    function paintSwatch(el) {
+        const hex = el.getAttribute('data-xl-swatch');
+        const roof = el.getAttribute('data-xl-swatch-roof');
+        if (hex && HEX.test(hex)) el.style.setProperty('--xl-swatch', hex);
+        if (roof && HEX.test(roof)) { el.style.setProperty('--xl-swatch-roof', roof); el.classList.add('xl-colour-swatch-roof'); }
+    }
+    function enhanceSwatches(root) {
+        root.querySelectorAll('[data-xl-swatch]').forEach(paintSwatch);
+    }
+    /**
+     * Colour swatches for JS-drawn cells (AG Grid): XL.colourSwatches([{ name, hex, roof }, …]) returns the same element
+     * as the price lists use — a square per colour, the name on hover / focus and for screen readers; { count: true }
+     * adds the bold number of colours after them ([7]).
+     */
+    // <x-ui.colour-picker>: the picker and the "#RRGGBB" text box stay in step (delegated, so late-drawn forms work too)
+    document.addEventListener('input', (e) => {
+        const box = e.target.closest && e.target.closest('[data-xl-colour-picker]');
+        if (!box) return;
+        const pick = box.querySelector('[data-xl-colour-pick]');
+        const text = box.querySelector('[data-xl-colour-text]');
+        if (e.target === pick) {
+            text.value = pick.value.toUpperCase();
+        } else if (e.target === text) {
+            let v = text.value.trim().replace(/^#/, '');
+            if (/^[0-9A-Fa-f]{3}$/.test(v)) v = v.replace(/./g, '$&$&');
+            if (/^[0-9A-Fa-f]{6}$/.test(v)) pick.value = '#' + v.toLowerCase();
+        }
+    });
+    XL.colourSwatches = function (list, opts) {
+        opts = opts || {};
+        const wrap = document.createElement('span');
+        wrap.className = 'xl-colour-swatches';
+        (list || []).forEach((s) => {
+            const el = document.createElement('span');
+            el.className = 'xl-colour-swatch';
+            el.setAttribute('role', 'img');
+            el.setAttribute('tabindex', '0');
+            el.setAttribute('aria-label', s.name || '');
+            el.setAttribute('data-xl-tip', s.name || '');
+            el.setAttribute('data-xl-swatch', s.hex || '');
+            if (s.roof) el.setAttribute('data-xl-swatch-roof', s.roof);
+            paintSwatch(el);
+            wrap.appendChild(el);
+        });
+        if (opts.count) {   // the number of colours after the squares, bold: [7]
+            const n = document.createElement('strong');
+            n.className = 'xl-colour-count';
+            n.textContent = '[' + (list || []).length + ']';
+            wrap.appendChild(n);
+        }
+        return wrap;
+    };
+
     /**
      * Non-blocking user message (the rules forbid alert()): a Backpack Noty toast, or alert() when Noty is missing.
      * XL.notify('Max 2 MB');  XL.notify('Failed to save', 'error');  types: warning (default) | error | success | info
@@ -601,7 +689,7 @@
 
     XL.enhance = function (root) {
         root = root || document;
-        [enhanceLabels, enhanceDates, enhanceSelects, enhanceUploads, wrapTables, enhanceCards, enhanceImages].forEach((fn) => {
+        [enhanceLabels, enhanceDates, enhanceSelects, enhanceUploads, wrapTables, alignTableNumbers, enhanceCards, enhanceImages, enhanceSwatches].forEach((fn) => {
             try { fn(root); } catch (e) { /* one broken widget must not stop the others */ }
         });
     };
@@ -651,9 +739,37 @@
         tipEl.setAttribute('role', 'tooltip');
         tipEl.innerHTML = '<div class="tooltip-arrow"></div><div class="tooltip-inner"></div>';
         tipEl.querySelector('.tooltip-inner').textContent = text;
+        // Bootstrap's .tooltip has no position of its own (Popper sets it): absolute + content width BEFORE measuring,
+        // or the box measures the whole page width and lands at the far left (owner 24-11)
+        tipEl.style.position = 'absolute';
+        tipEl.style.top = '0';
+        tipEl.style.left = '0';
+        tipEl.style.width = 'max-content';
         document.body.appendChild(tipEl);
         const r = target.getBoundingClientRect();
         const t = tipEl.getBoundingClientRect();
+        // DEC-301 (owner 21-11 / 24-11): inside [data-xl-tip-place="right"] the tip sits just right of the button, vertically
+        // centred; when the right has no room it goes just below the button, starting at it — never outside the screen
+        if (target.closest('[data-xl-tip-place="right"]')) {
+            const viewport = document.documentElement.clientWidth;
+            const arrowSide = tipEl.querySelector('.tooltip-arrow');
+            arrowSide.style.position = 'absolute';
+            tipEl.style.position = 'absolute';
+            if (viewport - r.right - 8 >= t.width + 6) {
+                tipEl.classList.replace('bs-tooltip-top', 'bs-tooltip-end');
+                tipEl.style.top = (r.top + window.scrollY + r.height / 2 - t.height / 2) + 'px';
+                tipEl.style.left = (r.right + window.scrollX + 6) + 'px';
+                arrowSide.style.top = (t.height / 2 - 6) + 'px';   // the side comes from .bs-tooltip-end
+            } else {
+                tipEl.classList.replace('bs-tooltip-top', 'bs-tooltip-bottom');
+                const below = Math.min(Math.max(window.scrollX + 8, r.left + window.scrollX), window.scrollX + viewport - t.width - 8);
+                tipEl.style.top = (r.bottom + window.scrollY + 6) + 'px';
+                tipEl.style.left = below + 'px';
+                arrowSide.style.left = Math.max(6, Math.min(t.width - 18, r.left + window.scrollX + r.width / 2 - below - 6)) + 'px';
+            }
+
+            return;
+        }
         let top = r.top + window.scrollY - t.height - 6;
         if (r.top - t.height - 6 < 0) {   // no room above: show below
             tipEl.classList.replace('bs-tooltip-top', 'bs-tooltip-bottom');
@@ -690,14 +806,20 @@
         if (!def) { console.warn('XL.rowAction: unknown action ' + action); return ''; }
         const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
         const attrs = Object.assign({}, opts.attrs || {});
-        const cls = 'btn btn-sm btn-icon btn-ghost-' + def.tone + ' xl-row-action ' + (attrs.class || '');
+        // DEC-290: icon + label, outlined in the action's colour; opts.text = false keeps an icon-only button
+        const text = opts.text === false ? '' : (typeof opts.text === 'string' ? opts.text : def.label);
+        const cls = 'btn btn-sm xl-btn xl-tone-' + def.tone + (text ? '' : ' btn-icon') + ' xl-row-action ' + (attrs.class || '');
         delete attrs.class;
         delete attrs.title;
         const tag = opts.href ? 'a' : 'button';
         let html = '<' + tag + (opts.href ? ' href="' + esc(opts.href) + '"' : ' type="button"') + ' class="' + esc(cls.trim()) + '"'
             + ' aria-label="' + esc(def.label) + '"' + (opts.tip ? ' data-xl-tip="' + esc(opts.tip) + '"' : '') + ' data-xl-action="' + esc(action) + '"';
         Object.keys(attrs).forEach((k) => { html += ' ' + k + '="' + esc(attrs[k]) + '"'; });
-        return html + '><i class="la ' + def.icon + '" aria-hidden="true"></i></' + tag + '>';
+        // DEC-282: downloads show the round, filled download icon (colour = kind of download)
+        const glyph = def.round
+            ? '<span class="xl-dl bg-' + def.tone + ' text-white" aria-hidden="true"><i class="la ' + def.icon + '"></i></span>'
+            : '<i class="la ' + def.icon + '" aria-hidden="true"></i>';
+        return html + '>' + glyph + (text ? '<span>' + esc(text) + '</span>' : '') + '</' + tag + '>';
     };
     /** Several row actions side by side (the standard strip). */
     XL.rowActions = function (htmlList) {
@@ -725,6 +847,45 @@
             }
         }).observe(document.body, { childList: true, subtree: true });
     }
+
+    /**
+     * DEC-192: the top-bar "clear browser cache" button ([data-xl-clear-cache] = the endpoint). The endpoint answers with
+     * Clear-Site-Data: "cache"; this then drops Cache Storage, service workers, sessionStorage and localStorage except the
+     * appearance key, and reloads. Cookies (the login, the xl_layout appearance cookie) are not touched.
+     */
+    const KEEP_LOCAL = ['colorMode'];
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest && e.target.closest('[data-xl-clear-cache]');
+        if (!btn) return;
+        e.preventDefault();
+        btn.disabled = true;
+        const done = btn.dataset.xlDone || 'Browser cache cleared — reloading…';
+        const failed = btn.dataset.xlFailed || 'The cache could not be cleared — try again.';
+        fetch(btn.dataset.xlClearCache, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'X-CSRF-TOKEN': meta('csrf-token', ''), 'Accept': 'application/json' },
+        }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const jobs = [];
+            if (window.caches && caches.keys) {
+                jobs.push(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))));
+            }
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                jobs.push(navigator.serviceWorker.getRegistrations().then((regs) => Promise.all(regs.map((reg) => reg.unregister()))));
+            }
+            try { sessionStorage.clear(); } catch (err) { /* storage blocked */ }
+            try {
+                Object.keys(localStorage).forEach((k) => { if (KEEP_LOCAL.indexOf(k) === -1) localStorage.removeItem(k); });
+            } catch (err) { /* storage blocked */ }
+            return Promise.all(jobs).catch(() => null);
+        }).then(function () {
+            XL.notify(done, 'success');
+            setTimeout(() => window.location.reload(), 600);
+        }).catch(function () {
+            btn.disabled = false;
+            XL.notify(failed, 'error');
+        });
+    });
 
     // run after page scripts (which usually initialise on DOMContentLoaded / jQuery ready) so we skip
     // anything they already enhanced

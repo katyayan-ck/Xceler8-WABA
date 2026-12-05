@@ -4,7 +4,9 @@ namespace Tests\Feature\Platform;
 
 use App\Models\User;
 use App\Models\Vehicle\Segment;
+use App\Services\Platform\Settings\SettingsService;
 use App\Services\Vehicle\SegmentService;
+use App\Support\Audit\QueuedAudit;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Models\Audit;
@@ -47,6 +49,25 @@ class AuditTrailTest extends TestCase
         $this->assertArrayNotHasKey('updated_by', $audit->new_values);
     }
 
+    /** DEC-216 / D-11: queued imports audit their writes through QueuedAudit, with the uploader as the actor. */
+    public function test_queued_work_is_audited_with_the_given_actor_and_console_stays_quiet(): void
+    {
+        $segment = Segment::query()->first() ?? $this->markTestSkipped('Needs a vehicle segment.');
+        $admin = $this->admin();
+        $count = fn () => Audit::query()->where('auditable_type', Segment::class)->where('auditable_id', $segment->getKey())->count();
+
+        config(['audit.console' => false]);   // a queue worker / console run
+        $before = $count();
+        app(SegmentService::class)->update($segment, ['name' => $segment->name.' Q']);
+        $this->assertSame($before, $count(), 'console runs stay unaudited outside QueuedAudit');
+
+        QueuedAudit::run((int) $admin->id, fn () => app(SegmentService::class)->update($segment->fresh(), ['name' => $segment->name.' R']));
+        $audit = Audit::query()->where('auditable_type', Segment::class)->where('auditable_id', $segment->getKey())->latest('id')->firstOrFail();
+        $this->assertSame($before + 1, $count());
+        $this->assertSame((int) $admin->id, (int) $audit->user_id, 'the uploader is the actor');
+        $this->assertFalse((bool) config('audit.console'), 'the setting is restored');
+    }
+
     public function test_user_audits_never_hold_passwords_person_codes_or_sign_in_stamps(): void
     {
         $user = User::query()->where('is_active', 1)->whereNotNull('person_code')->first() ?? $this->markTestSkipped('Needs a user.');
@@ -67,5 +88,26 @@ class AuditTrailTest extends TestCase
         foreach (array_keys(config('audit.viewer_types')) as $class) {
             $this->assertTrue(is_subclass_of($class, Auditable::class), "{$class} is listed in audit.viewer_types but not Auditable");
         }
+    }
+
+    public function test_the_audit_log_shows_record_and_setting_changes(): void
+    {
+        $segment = Segment::query()->first() ?? $this->markTestSkipped('Needs a vehicle segment.');
+        $this->actingAs($this->admin(), 'backpack');
+        app(SegmentService::class)->update($segment, ['name' => 'Audit trail check']);
+        $saved = (string) $segment->fresh()->name;
+        app(SettingsService::class)->set('security.idle_warning_seconds', 75);
+
+        $this->get(route('system.audit-log.index', ['type' => Segment::class]))
+            ->assertOk()->assertSee($saved)->assertSee('Segment');
+        $this->get(route('system.audit-log.index', ['tab' => 'settings', 'key' => 'security.idle']))
+            ->assertOk()->assertSee('security.idle_warning_seconds');
+    }
+
+    public function test_the_audit_log_is_forbidden_without_the_permission(): void
+    {
+        $plain = User::query()->where('is_active', 1)->whereNotNull('person_code')->get()->first(fn (User $u) => ! $u->isSuperAdmin() && ! $u->can('sys.audt.vw'))
+            ?? $this->markTestSkipped('Needs a user without sys.audt.vw.');
+        $this->actingAs($plain, 'backpack')->get(route('system.audit-log.index'))->assertForbidden();
     }
 }

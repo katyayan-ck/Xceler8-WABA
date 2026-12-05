@@ -316,7 +316,7 @@ final class TaskService
         $task->loadMissing(['people.user', 'owner']);
         $deadline = $task->deadline;
         $people = collect(self::ROLES)->mapWithKeys(fn ($role) => [strtolower($role).'s' => $task->people->where('role', $role)
-            ->map(fn (TaskPerson $p) => ['id' => $p->user_id, 'name' => $p->user?->display_name ?? '#'.$p->user_id])->values()->all()]);
+            ->map(fn (TaskPerson $p) => ['id' => $p->user_id, 'name' => $p->user->display_name ?? '#'.$p->user_id])->values()->all()]);
 
         return [
             'id' => $task->id,
@@ -447,7 +447,7 @@ final class TaskService
         }
         $pending = $this->notify->toMany($userIds)->kind('N')->about('TASK', $task->id)->actor($actorId)
             ->title(str_replace('{title}', $task->title, self::COPY[$role]))
-            ->body($task->deadline ? 'Due '.$task->deadline->format('d-m-Y') : null)
+            ->body($task->deadline ? 'Due '.site_date($task->deadline) : null)
             ->data(['role' => $role, 'priority' => $task->priority]);
         // the owner notification only makes sense when someone else created the task for them
         if ($role === self::OWNER && $actorId !== null && in_array($actorId, $userIds, true)) {

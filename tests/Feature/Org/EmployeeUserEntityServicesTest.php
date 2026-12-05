@@ -9,7 +9,6 @@ use App\Models\Admin\Employee;
 use App\Models\Admin\UserScope;
 use App\Models\Admin\Vertical;
 use App\Models\User;
-use App\Services\HR\HRJourneyService;
 use App\Services\IAM\UserScopeService;
 use App\Services\IAM\UserService;
 use App\Services\Org\EmployeeService;
@@ -151,12 +150,13 @@ class EmployeeUserEntityServicesTest extends TestCase
         app(UserScopeService::class)->grant($user->id, 'branch', 'NO-SUCH-BRANCH');
     }
 
-    public function test_hr_designation_change_goes_through_the_employee_service(): void
+    /** A designation change keeps the legacy `desig_code` in step (DEC-054); the stub HRJourneyService was removed (DEC-207 F-30). */
+    public function test_a_designation_change_keeps_the_legacy_code_in_step(): void
     {
         $designation = Designation::query()->toBase()->value('code') ?? $this->markTestSkipped('no designation');
         $employee = app(EmployeeService::class)->create(['person_code' => $this->personCode()] + $this->primaries());
 
-        app(HRJourneyService::class)->transfer($employee->code, $designation, now());
+        app(EmployeeService::class)->update($employee, ['designation_code' => $designation]);
 
         $this->assertSame($designation, Employee::find($employee->id)->desig_code);
     }

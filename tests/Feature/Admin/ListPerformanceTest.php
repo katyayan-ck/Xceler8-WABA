@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\User;
 use App\Services\OrgService;
+use App\Services\Sales\MenuCountService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
@@ -25,10 +26,14 @@ class ListPerformanceTest extends TestCase
         return User::whereHas('roles', fn ($q) => $q->where('name', 'superadmin'))->firstOrFail();
     }
 
-    /** Status and query count of one GET as the superadmin. */
+    /**
+     * Status and query count of one GET as the superadmin. The menu badge counts (DEC-131, cached 60 s per data scope in
+     * real use) are warmed first, so the budget measures the list, not a cold menu cache.
+     */
     private function queriesFor(string $uri): int
     {
         $this->actingAs($this->admin(), 'backpack');
+        app(MenuCountService::class)->counts();
         $count = 0;
         $this->app['events']->listen(QueryExecuted::class, function () use (&$count): void {
             $count++;
@@ -36,6 +41,11 @@ class ListPerformanceTest extends TestCase
         $this->get(backpack_url($uri))->assertOk();
 
         return $count;
+    }
+
+    public function test_the_person_list_reads_contacts_in_one_query_not_per_person(): void
+    {
+        $this->assertLessThan(self::QUERY_BUDGET, $this->queriesFor('org/person'), 'the person list was 850 queries with a per-row contact look-up');
     }
 
     public function test_org_name_lists_are_read_from_the_cache_once_per_request(): void
@@ -54,7 +64,7 @@ class ListPerformanceTest extends TestCase
     public function test_the_vehicle_grids_send_only_their_column_fields(): void
     {
         $this->actingAs($this->admin(), 'backpack');
-        foreach (['vehicle/variant' => 'segment'] as $uri => $nameField) {   // lite (DEC-120): no colour screen
+        foreach (['vehicle/variant' => 'segment'] as $uri => $nameField) {
             $html = $this->get(backpack_url($uri))->assertOk()->getContent();
             if (! preg_match('/rowData:\s*(\[.*)$/m', (string) $html, $m)) {
                 $this->fail("{$uri}: no grid data found");
@@ -67,5 +77,19 @@ class ListPerformanceTest extends TestCase
             $this->assertArrayHasKey('id', $rows[0]);
             $this->assertIsNotArray($rows[0][$nameField], "{$uri}: relation names are plain values, not nested models");
         }
+    }
+
+    /** Report A4: the variant grid sends its row actions once, as a template the page fills with each row's id. */
+    public function test_the_variant_grid_sends_its_row_actions_once(): void
+    {
+        $this->actingAs($this->admin(), 'backpack');
+        $html = (string) $this->get(backpack_url('vehicle/variant'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/const ACTION_TEMPLATE = ".*vehicle\\\\\/variant\\\\\/__ID__\\\\\/edit/', $html);
+        if (! preg_match('/rowData:\s*(\[.*)$/m', $html, $m) || ! ($rows = json_decode(rtrim($m[1], " ,\r"), true))) {
+            $this->markTestSkipped('vehicle/variant: no rows in xlrm_testing');
+        }
+        $this->assertArrayNotHasKey('action', $rows[0], 'no per-row action HTML');
+        $this->assertStringNotContainsString('vehicle\/variant\/'.$rows[0]['id'].'\/edit', $html, 'no row carries its own edit link');
     }
 }

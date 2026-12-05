@@ -8,7 +8,6 @@ use App\Models\Admin\PersonBankingDetail;
 use App\Services\Person\Concerns\TypedSlots;
 use App\Support\Entity\EntityService;
 use App\Support\Entity\Field;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Person bank accounts (xlr8_admin_person_banking_details) — their only write path (DEC-050/053).
@@ -67,11 +66,5 @@ final class PersonBankingService extends EntityService
     protected function slotTypes(): array
     {
         return PersonBankingDetail::ACCOUNT_TYPES;
-    }
-
-    /** @param  PersonBankingDetail  $model */
-    protected function promote(Model $model): void
-    {
-        $model->makePrimary();
     }
 }

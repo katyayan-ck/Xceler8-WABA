@@ -17,7 +17,7 @@
                                 {{-- </Payment> --}}
                             <a href="https://insightechindia.in" rel="noopener" target="_blank">
                                 <img src="{{ asset('images/ins_logo_full.png') }}" alt="Insightech Logo"
-                                    style="height:20px;">
+                                    class="xl-h-20">
                             </a>
                     </li>
                 </ul>

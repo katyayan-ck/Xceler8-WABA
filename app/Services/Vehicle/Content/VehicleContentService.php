@@ -11,6 +11,7 @@ use App\Models\Vehicle\TrimFeature;
 use App\Models\Vehicle\Variant;
 use App\Models\Vehicle\VehicleModel;
 use App\Models\Vehicle\VehicleTrim;
+use App\Services\Vehicle\VehicleService;
 use App\Support\Result;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -149,7 +150,7 @@ final class VehicleContentService
         if ($media === null) {
             return Result::fail('RESOURCE_NOT_FOUND', __('errors.RESOURCE_NOT_FOUND'));
         }
-        $media->delete();
+        $model->deleteMedia($media);   // the media library owns its rows (DEC-177)
 
         return Result::ok();
     }
@@ -167,7 +168,8 @@ final class VehicleContentService
             $groups[(string) $item->feature_group][] = ['code' => (string) $item->code, 'name' => (string) $item->name, 'value' => $values[$item->code] ?? null];
         }
 
-        $rows = Variant::query()->where('code', $trim->variant_code)->orderBy('color')->get();
+        // DEC-236: the variant's colours through VehicleService (a merged variant answers per colour)
+        $rows = app(VehicleService::class)->variantRows($trim->variant_code, false)->sortBy('color')->values();
         $colours = [];
         $gallery = ['trim' => $this->mediaList($trim->getMedia('gallery')), 'colours' => []];
         foreach ($rows as $row) {
@@ -231,7 +233,10 @@ final class VehicleContentService
         if (! $owned) {
             return Result::fail('RESOURCE_NOT_FOUND', __('errors.RESOURCE_NOT_FOUND'));
         }
-        $media->delete();
+        $owner = $media->model;
+        if ($owner instanceof HasMedia) {
+            $owner->deleteMedia($media);   // through its owner model (media library, DEC-177)
+        }
 
         return Result::ok();
     }

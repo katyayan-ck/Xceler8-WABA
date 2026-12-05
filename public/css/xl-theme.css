@@ -30,6 +30,7 @@
 .xl-user .xl-avatar-count { position: static; align-self: flex-end; margin-right: .5rem; min-width: 1.15rem;
     padding: .15rem .35rem; font-size: .65rem; line-height: 1; border-radius: 1rem; }
 .xl-user .nav-link { min-height: 2.5rem; }
+.xl-user > .dropdown-toggle::after { display: none; }   /* BUG-270: class needed by tabler.js, caret not wanted */
 .xl-user-menu { min-width: 15rem; }
 .xl-user-menu .dropdown-header { text-transform: none; letter-spacing: normal; font-size: inherit; padding-top: .5rem; padding-bottom: .5rem; }
 .xl-user-menu .dropdown-item-icon { width: 1.25rem; margin-right: .5rem; font-size: 1.1rem; opacity: .7; }

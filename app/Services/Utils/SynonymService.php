@@ -3,6 +3,7 @@
 namespace App\Services\Utils;
 
 use App\Models\Utilities\Synonym;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -13,10 +14,41 @@ use Illuminate\Support\Facades\Log;
  *
  * setSynonym("Branch", "BKN", "BEEKANER,BIKANER,BINAKER", "ADD");
  * getSynonym("Branch", "BINAKER") → "BKN"
+ *
+ * Maintained on Utilities → Synonyms (DEC-212, `utl.settings.mg`); data migrations still carry changes every
+ * environment needs.
  */
 class SynonymService
 {
     protected const CACHE_TTL = 3600;
+
+    /** The entity types the code resolves through synonyms (`Field::synonyms()`, `VehicleService::keywordCode()`, pricing scopes). */
+    public const TYPES = ['Branch', 'Location', 'Division', 'Segment', 'SubSegment', 'Model', 'Fuel', 'Permit', 'Financier'];   // Financier: OEM retail import, DEC-265
+
+    /**
+     * The types to offer: the known ones plus any other type already stored.
+     *
+     * @return list<string>
+     */
+    public function types(): array
+    {
+        $stored = Synonym::query()->distinct()->pluck('entity_type')->map(fn ($t) => (string) $t)->all();
+
+        return array_values(array_unique([...self::TYPES, ...$stored]));
+    }
+
+    /**
+     * Active synonyms (of one type, or all), ordered by type, canonical value and synonym.
+     *
+     * @return Collection<int, Synonym>
+     */
+    public function rows(?string $entityType = null): Collection
+    {
+        return Synonym::query()->active()
+            ->when($entityType, fn ($q, $type) => $q->ofType($type))
+            ->orderBy('entity_type')->orderBy('canonical')->orderBy('synonym')
+            ->get(['id', 'entity_type', 'canonical', 'synonym', 'updated_at']);
+    }
 
     /**
      * The canonical value for $value of an entity type (case-insensitive, a canonical value matches itself), or null when unknown.
@@ -72,7 +104,7 @@ class SynonymService
         $entityType = trim($entityType);
         $canonical = trim($canonical);
         $action = strtoupper(trim($action));
-        $userId = $userId ?? Auth::id();
+        $userId = $userId ?? auth(backpack_guard_name())->id() ?? Auth::id();   // the admin guard first (the web guard is empty in the panel)
         $synonyms = $this->parseList($synonymsCsv);
 
         if ($entityType === '' || $canonical === '') {

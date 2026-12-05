@@ -6,7 +6,7 @@ return [
     'view_namespace_fallback' => 'backpack.theme-tabler::',
 
     // Aligned to the site-wide dd-MMM-YYYY date standard (see
-    // App\Services\DateFormatService)
+    // the project UI rules (site date format, labels) and App\Services\DateFormatService)
     // - isoFormat() uses moment.js-style tokens, hence DD-MMM-YYYY here
     // rather than the PHP/Carbon d-M-Y token used by DateFormatService.
     'default_date_format' => 'DD-MMM-YYYY',

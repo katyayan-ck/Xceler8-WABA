@@ -32,7 +32,7 @@ class KeywordValueService
     public static function getEnum(string $keywordCode, bool $activeOnly = true): array
     {
         $keywordCode = strtoupper(trim($keywordCode));
-        $cacheKey = self::CACHE_PREFIX."enum_{$keywordCode}";
+        $cacheKey = self::key("enum_{$keywordCode}", $keywordCode, $activeOnly);
 
         return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($keywordCode, $activeOnly) {
             $query = Keyvalue::where('keyword_code', $keywordCode);
@@ -63,7 +63,7 @@ class KeywordValueService
         $keywordCode = strtoupper(trim($keywordCode));
         $valueCode = strtoupper(trim($valueCode));
 
-        $cacheKey = self::CACHE_PREFIX."code_{$keywordCode}_{$valueCode}";
+        $cacheKey = self::key("code_{$keywordCode}_{$valueCode}", $keywordCode, $activeOnly);
 
         return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($keywordCode, $valueCode, $activeOnly) {
             $query = Keyvalue::where('keyword_code', $keywordCode)
@@ -78,16 +78,34 @@ class KeywordValueService
     }
 
     /**
-     * Forget one keyword's cached values; with no keyword it flushes the whole cache store (every key, not only look-ups).
+     * The cache key of a look-up: the active-only and the all-values answers are kept apart, and the key carries the
+     * keyword's version (and a global one), so clearCache() makes every cached answer of that keyword stale at once —
+     * the list and each single value (DEC-207 F-02).
+     */
+    private static function key(string $what, string $keywordCode, bool $activeOnly): string
+    {
+        return self::CACHE_PREFIX.$what.($activeOnly ? '_active' : '_all').'_v'.self::version($keywordCode);
+    }
+
+    /**
+     * The keyword's look-up cache version ("global.keyword"); bumped by clearCache(). Other caches of look-up values
+     * (OrgService) put it in their keys so one clear reaches them too (DEC-207 F-03).
+     */
+    public static function version(string $keywordCode): string
+    {
+        $keywordCode = strtoupper(trim($keywordCode));
+
+        return (int) Cache::get(self::CACHE_PREFIX.'v_all', 0).'.'.(int) Cache::get(self::CACHE_PREFIX."v_{$keywordCode}", 0);
+    }
+
+    /**
+     * Make one keyword's cached look-ups stale (its list and every single value); with no keyword, every look-up. Only
+     * look-up keys are affected — the rest of the cache stays (DEC-207 F-02: this used to flush the whole cache store).
      */
     public static function clearCache(?string $keywordCode = null): void
     {
-        if ($keywordCode === null) {
-            Cache::flush();
-        } else {
-            $keywordCode = strtoupper(trim($keywordCode));
-            Cache::forget(self::CACHE_PREFIX."enum_{$keywordCode}");
-        }
-        Log::info('KeywordValueService cache cleared');
+        $counter = self::CACHE_PREFIX.($keywordCode === null ? 'v_all' : 'v_'.strtoupper(trim($keywordCode)));
+        Cache::forever($counter, (int) Cache::get($counter, 0) + 1);
+        Log::info('KeywordValueService cache cleared', ['keyword' => $keywordCode]);
     }
 }

@@ -17,7 +17,7 @@ trait PlatformFixtures
     /** @return Collection<int, object{id: int, designation_code: string}> distinct designations */
     protected function staffWithDesignations(int $count): Collection
     {
-        $rows = User::withoutGlobalScopes()->from('users as u')->toBase()->join('xlr8_admin_employee as e', 'e.code', '=', 'u.employee_code')
+        $rows = User::withoutGlobalScopes()->from('users as u')->toBase()->join('xlr8_admin_employee as e', 'e.code', '=', 'u.emp_code')
             ->join('xlr8_admin_designation as d', 'd.code', '=', 'e.designation_code')
             ->where('u.is_active', 1)->whereNull('e.deleted_at')
             ->whereNotIn('u.id', User::role('superadmin')->pluck('id'))

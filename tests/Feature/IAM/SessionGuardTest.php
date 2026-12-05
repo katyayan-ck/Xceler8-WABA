@@ -38,7 +38,7 @@ class SessionGuardTest extends TestCase
     {
         $this->get(route('backpack.account.info'))->assertOk();
         $this->travel(10)->hours();
-        $this->get(route('backpack.account.info'))->assertOk()->assertSee('My communications');   // a full page, not the lock screen (lite: no "Lock screen" menu item, DEC-120)
+        $this->get(route('backpack.account.info'))->assertOk()->assertSee('Lock screen');
     }
 
     public function test_an_idle_session_is_signed_out_and_background_polls_do_not_keep_it_alive(): void

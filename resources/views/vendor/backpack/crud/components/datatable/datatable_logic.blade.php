@@ -446,8 +446,8 @@ window.crud.initializeTable = function(tableId, customConfig = {}) {
                         }
 
                         return '<tr data-dt-row="'+col.rowIndex+'" data-dt-column="'+col.columnIndex+'">'+
-                                '<td style="vertical-align:top; border:none;"><strong>'+colTitle+':'+'</strong></td> '+
-                                '<td style="padding-left:10px;padding-bottom:10px; border:none;">'+(col.data || '')+'</td>'+
+                                '<td class="xl-dt-detail-label"><strong>'+colTitle+':'+'</strong></td> '+
+                                '<td class="xl-dt-detail-value">'+(col.data || '')+'</td>'+
                                 '</tr>';
                     }).join('');
 
@@ -621,7 +621,7 @@ function setupTableUI(tableId, config) {
     }
 
     if (config.resetButton !== false) {
-        var crudTableResetButton = `<a href="${config.urlStart}" class="ml-1 ms-1" id="${tableId}_reset_button">Reset</a>`;
+        var crudTableResetButton = `<a href="${config.urlStart}" class="ms-1" id="${tableId}_reset_button">Reset</a>`;
         $(`#datatable_info_stack_${tableId}`).append(crudTableResetButton);
 
         // when clicking in reset button we clear the localStorage for datatables

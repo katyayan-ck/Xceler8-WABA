@@ -33,6 +33,9 @@ use Illuminate\Support\Facades\Cache;
  */
 class SystemSetting extends BaseModel
 {
+    /** Cached marker of a key that has no row (F-08). */
+    private const MISSING = '__xl_setting_missing__';
+
     use CrudTrait, HasFactory, SoftDeletes;
 
     protected $table = 'xlr8_utils_system_setting';
@@ -179,62 +182,6 @@ class SystemSetting extends BaseModel
     }
 
     /**
-     * Ensure a setting exists or create it if it doesn't
-     *
-     * @param  string  $key  Setting key
-     * @param  mixed  $value  Value to set
-     * @param  string  $type  Data type (string, integer, boolean, json, etc.)
-     * @param  string|null  $label  Human-readable label
-     * @param  string|null  $description  Description text
-     */
-    public static function ensure(
-        string $key,
-        $value,
-        string $type = 'string',
-        ?string $label = null,
-        ?string $description = null
-    ): self {
-        // Prepare value - keep as string for database
-        $settingValue = is_string($value) ? $value : json_encode($value);
-
-        // Use firstOrCreate to get existing or create new
-        return static::firstOrCreate(
-            ['key' => $key],
-            [
-                'value' => $settingValue,
-                'type' => $type,
-                'label' => $label ?? str_replace('.', ' ', $key),
-                'description' => $description ?? str_replace('.', ' ', $key),
-                'is_visible' => true,
-                'iseditable' => true,
-            ]
-        );
-    }
-
-    /**
-     * Set a setting value
-     *
-     * @param  string  $key  Setting key
-     * @param  mixed  $value  Value to set
-     */
-    public static function set(string $key, $value): self
-    {
-        $setting = static::where('key', $key)->first();
-
-        if (! $setting) {
-            throw new \Exception("Setting '{$key}' not found. Use ensure() to create it first.");
-        }
-
-        $setting->value = is_string($value) ? $value : json_encode($value);
-
-        // save() (not saveQuietly) so BaseModel stamps updated_by and the saved
-        // hook clears this key's cache (DEC-021).
-        $setting->save();
-
-        return $setting;
-    }
-
-    /**
      * Check if setting exists
      */
     public static function has(string $key): bool
@@ -266,18 +213,18 @@ class SystemSetting extends BaseModel
         $cacheKey = 'setting.'.$key;
         // W7: per-request memo — the date format alone was read ~100 times per list page
         if (array_key_exists($cacheKey, static::$memo)) {
-            return static::$memo[$cacheKey] ?? $default;
+            return (static::$memo[$cacheKey] ?? self::MISSING) === self::MISSING ? $default : static::$memo[$cacheKey];
         }
 
-        return static::$memo[$cacheKey] = Cache::rememberForever($cacheKey, function () use ($key, $default) {
+        // DEC-207 F-08: a missing row is cached as "missing" (never as the first caller's default), so each caller gets
+        // its own default
+        $value = static::$memo[$cacheKey] = Cache::rememberForever($cacheKey, function () use ($key) {
             $setting = static::where('key', $key)->first();
 
-            if (! $setting) {
-                return $default;
-            }
-
-            return static::castValue($setting);
+            return $setting ? static::castValue($setting) : self::MISSING;
         });
+
+        return $value === self::MISSING ? $default : $value;
     }
 
     /**
@@ -287,10 +234,10 @@ class SystemSetting extends BaseModel
      */
     protected static function castValue(self $setting)
     {
-        return match ($setting->type) {
-            'boolean' => filter_var($setting->value, FILTER_VALIDATE_BOOLEAN),
-            'integer' => (int) $setting->value,
-            'float' => (float) $setting->value,
+        return match ($setting->type) {   // both type vocabularies: the legacy screen's and SettingsService's (F-08)
+            'boolean', 'bool' => filter_var($setting->value, FILTER_VALIDATE_BOOLEAN),
+            'integer', 'int' => (int) $setting->value,
+            'float', 'decimal' => (float) $setting->value,
             'array' => json_decode($setting->value, true) ?? [],
             'json' => json_decode($setting->value, true) ?? [],
             'file', 'image' => $setting->value,

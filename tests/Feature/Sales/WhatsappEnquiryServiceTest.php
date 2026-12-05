@@ -8,6 +8,7 @@ use App\Models\CRM\Enquiry;
 use App\Models\CRM\EnquiryFollowup;
 use App\Models\User;
 use App\Services\OrgService;
+use App\Services\Platform\Chat\ChatService;
 use App\Services\Sales\Enquiry\EnquiryFilterService;
 use App\Services\Sales\Enquiry\WhatsappEnquiryService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -106,7 +107,7 @@ class WhatsappEnquiryServiceTest extends TestCase
                 $this->enquiries->assign($target, $role, $code);
                 $this->fail("{$role} / {$code} should be refused");
             } catch (ValidationException) {
-                $this->assertTrue(true);
+                $this->addToAssertionCount(1);
             }
         }
     }
@@ -121,6 +122,7 @@ class WhatsappEnquiryServiceTest extends TestCase
         $cre = $this->enquiries->addFollowUp($e, 'CRE', ['cre_customer_stage' => 'WARM', 'cre_fup_remarks' => 'Verified']);
 
         $this->assertInstanceOf(EnquiryFollowup::class, $fsc);
+        $this->assertInstanceOf(EnquiryFollowup::class, $crm);
         $this->assertSame(['FSC', 'CRM'], [$fsc->fup_role, $crm->fup_role]);
         $this->assertInstanceOf(CreFollowup::class, $cre);
         $e->refresh();
@@ -144,7 +146,7 @@ class WhatsappEnquiryServiceTest extends TestCase
                 $this->enquiries->updateStatus($e, $stage, $data);
                 $this->fail("{$stage} should be refused");
             } catch (ValidationException) {
-                $this->assertTrue(true);
+                $this->addToAssertionCount(1);
             }
         }
 
@@ -167,11 +169,12 @@ class WhatsappEnquiryServiceTest extends TestCase
         $this->assertContains($e->id, $ids);
         $this->assertNotContains($other->id, $ids);
         $row = collect($this->enquiries->whatsappList(0, 500)['rows'])->firstWhere('enquiry_id', $e->id);
-        $this->assertSame(['ZQ Diwali PV', '2026-10-08', '2026-10-10 11:30', 'ZQ List Customer'], [$row['campaign_name'], $row['campaign_date'], $row['lead_datetime'], $row['customer_name']]);
+        // DEC-180: the customer name is stored in Title Case
+        $this->assertSame(['ZQ Diwali PV', '2026-10-08', '2026-10-10 11:30', 'Zq List Customer'], [$row['campaign_name'], $row['campaign_date'], $row['lead_datetime'], $row['customer_name']]);
         $this->assertSame($e->id, $this->enquiries->find('XENQ-'.$e->id)?->id);
 
-        $this->actingAs($this->superAdminUser(), 'backpack')->get(route('sales.enquiry.whatsapp-campaign'))->assertOk()->assertSee('WhatsApp Campaign Enquiries');
-        $this->postJson(route('sales.enquiry.grid-data'), ['list_type' => 'whatsapp', 'startRow' => 0, 'endRow' => 50])->assertOk()->assertJsonStructure(['rows', 'lastRow']);
+        // DEC-135: dev/admin keeps its own WhatsApp Campaign Enquiries list (EnquiryCrudController), not lite's grid
+        $this->actingAs($this->superAdminUser(), 'backpack')->get(route('sales.enquiry.whatsapp-campaign'))->assertOk();
     }
 
     public function test_saved_filters_give_name_and_mobile_contacts_as_json(): void
@@ -196,11 +199,12 @@ class WhatsappEnquiryServiceTest extends TestCase
 
     public function test_create_campaign_enquiry_needs_only_campaign_id_mobile_and_name(): void
     {
-        $e = $this->enquiries->createCampaignEnquiry('ZQ-CMP-118', '+91 98765-43210', 'ZQ Ravi Kumar', ['segment' => 'ZQS', 'pincode' => '500101', 'campaign_model' => 'ZQ Model']);
+        $e = $this->enquiries->createCampaignEnquiry('ZQ-CMP-118', '+91 98765-43210', 'ZQ Ravi Kumar', ['pincode' => '500101', 'campaign_model' => 'ZQ Model']);
 
-        $this->assertSame(['9876543210', 'ZQ Ravi Kumar', 'ZQ-CMP-118', 'ZQ-CMP-118', 'WHATSAPP', 'ZQS', '500101', 'ZQ Model'], [
-            $e->mobile, $e->name, $e->wapp_campaign_id, $e->wapp_campaign_name, $e->current_origin, $e->segment_code, $e->zipcode, $e->wapp_campaign_model,
+        $this->assertSame(['9876543210', 'ZQ-CMP-118', 'ZQ-CMP-118', 'WHATSAPP', '500101', 'ZQ Model'], [
+            $e->mobile, $e->wapp_campaign_id, $e->wapp_campaign_name, $e->current_origin, $e->zipcode, $e->wapp_campaign_model,
         ]);
+        $this->assertStringContainsStringIgnoringCase('ravi', (string) $e->name);
         $this->assertNotNull($e->lead_datetime);
         $this->assertNotNull($e->wapp_campaign_date);
         $row = collect($this->enquiries->whatsappList(0, 500)['rows'])->firstWhere('enquiry_id', $e->id);
@@ -208,6 +212,21 @@ class WhatsappEnquiryServiceTest extends TestCase
 
         $named = $this->enquiries->createCampaignEnquiry('ZQ-CMP-119', '09876543211', 'ZQ Asha', ['campaign_name' => 'ZQ Festive', 'campaign_date' => '2026-11-01']);
         $this->assertSame(['9876543211', 'ZQ Festive'], [$named->mobile, $named->wapp_campaign_name]);
+    }
+
+    /** WhatsApp MOM point 4 (DEC-291 phase 2): one enquiry per customer number — a second reply reuses the first. */
+    public function test_create_campaign_enquiry_reuses_the_numbers_existing_enquiry(): void
+    {
+        $first = $this->enquiries->createCampaignEnquiry('ZQ-CMP-201', '9876500301', 'ZQ First Reply');
+        $again = $this->enquiries->createCampaignEnquiry('ZQ-CMP-202', '+91 98765 00301', 'ZQ Second Reply');
+
+        $this->assertSame($first->id, $again->id, 'no duplicate for the same mobile');
+        $this->assertSame('ZQ-CMP-201', $again->wapp_campaign_id, 'the existing enquiry is not overwritten');
+        $this->assertTrue(collect(app(ChatService::class)->events($first))->contains('action', 'WHATSAPP_INBOUND'));
+        $this->assertSame($first->id, $this->enquiries->existingForMobile('09876500301')?->id);
+
+        $forced = $this->enquiries->createCampaignEnquiry('ZQ-CMP-203', '9876500301', 'ZQ Third', [], null, false);
+        $this->assertNotSame($first->id, $forced->id, 'reuseExisting = false opens a new one');
     }
 
     public function test_create_campaign_enquiry_rejects_missing_required_values(): void

@@ -1,0 +1,86 @@
+/* Moved verbatim from resources/views/admin/sales/booking/finance-edit.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .text-danger {
+        color: var(--tblr-danger);
+    }
+
+    input[readonly],
+    select[readonly] {
+        background-color: var(--tblr-bg-surface-secondary);
+        cursor: not-allowed;
+    }
+
+    .finance-field {
+        display: none;
+    }
+
+    #instrument_preview_container {
+        min-height: 160px;
+        position: relative;
+        display: inline-block;
+    }
+
+    #instrumentImg,
+    #instrumentPdf {
+        max-width: 100%;
+        border: 1px solid var(--tblr-border-color);
+        border-radius: 4px;
+    }
+
+    #instrumentClear {
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        z-index: 10;
+        width: 24px;
+        height: 24px;
+        font-size: 14px;
+        padding: 0;
+    }
+
+    .current-file-info {
+        font-size: 0.9rem;
+        margin-top: 8px;
+        color: var(--tblr-muted);
+    }
+
+    .current-file-info a {
+        color: var(--tblr-primary);
+        text-decoration: underline;
+    }
+
+    .current-file-info a:hover {
+        color: var(--tblr-primary);
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: calc(1.5em + 0.75rem + 2px);
+        padding: 0.375rem 0.75rem;
+    }
+
+    .select2-container--default .select2-selection--single {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23495057'%3E%3Cpath d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 12px 12px;
+        padding-right: 2.25rem !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        display: none;
+    }
+
+    .select2-container--default.select2-container--open .select2-selection--single {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23495057'%3E%3Cpath d='M7.646 4.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1-.708.708L8 6.207 2.354 11.354a.5.5 0 0 1-.708-.708l6-6z'/%3E%3C/svg%3E");
+    }
+
+    .modal-backdrop {
+        z-index: 1040 !important;
+    }
+
+    .modal {
+        z-index: 1060 !important;
+    }
+
+    .modal-dialog {
+        z-index: 1070 !important;
+    }

@@ -10,6 +10,8 @@ use App\Models\Vehicle\SpecItem;
 use App\Models\Vehicle\TrimFeature;
 use App\Models\Vehicle\Variant;
 use App\Models\Vehicle\VehicleModel;
+use App\Support\Workbook\TextColumns;
+use App\Support\Workbook\WorkbookLists;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -22,9 +24,9 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  *
  * Our format (export → edit → import):
  *  - specifications: one sheet per segment; columns Category | Specification | Unit | Item code | one column per model
- *    headed "CODE · Name";
+ *    headed "CODE : Name" (DEC-173; an older export's "CODE · Name" still imports);
  *  - features: one sheet per model; columns Feature group | Feature | Item code | one column per trim headed
- *    "VARIANT-CODE · Name".
+ *    "VARIANT-CODE : Name".
  * The OEM sample format (the owner's Vehicle_Specifications.xlsx / Vehicle-Features.xlsx) is read too: rows
  * Head / SubHead (or Head Group / Head), columns named by model / variant name — matched to our models and trims by
  * normalised name (a sample trim name may be the start of ours, e.g. "… - R" vs "… - R - REFRESH"); every column that
@@ -56,7 +58,7 @@ final class VehicleContentWorkbookService
             $sheet = $book->createSheet()->setTitle(mb_substr((string) ($segment ?: 'OTHER'), 0, 31));
             $header = ['Category', 'Specification', 'Unit', 'Item code'];
             foreach ($models as $m) {
-                $header[] = $m->code.' · '.$m->name;
+                $header[] = WorkbookLists::label((string) $m->code, (string) $m->name);
             }
             $rows = [];
             foreach ($items as $item) {
@@ -91,7 +93,7 @@ final class VehicleContentWorkbookService
             $sheet = $book->createSheet()->setTitle(mb_substr(preg_replace('/[\\\\\/?*\[\]:]/', '-', (string) $model->code), 0, 31));
             $header = ['Feature group', 'Feature', 'Item code'];
             foreach ($own as $t) {
-                $header[] = $t->code.' · '.$t->getAttribute('label');
+                $header[] = WorkbookLists::label((string) $t->code, (string) $t->getAttribute('label'));
             }
             $rows = [];
             foreach ($items as $item) {
@@ -283,7 +285,7 @@ final class VehicleContentWorkbookService
     /** @param  array<string, string>  $codes */
     private function codeFromHeader(string $header, array $codes): ?string
     {
-        $code = strtoupper(trim(explode('·', $header)[0]));
+        $code = strtoupper(trim((string) WorkbookLists::code(explode('·', $header)[0])));
 
         return $codes[$code] ?? null;
     }
@@ -369,6 +371,7 @@ final class VehicleContentWorkbookService
         }
         $book->setActiveSheetIndex(0);
         $count = $book->getSheetCount();
+        TextColumns::applyBook($book);   // DEC-185: identifier columns stay text (no exponent, typed values too)
         (new Xlsx($book))->save($path);
         $book->disconnectWorksheets();
 

@@ -11,9 +11,22 @@ use App\Models\Vehicle\Color;
 use App\Models\Vehicle\Segment;
 use App\Models\Vehicle\Variant;
 use App\Models\Vehicle\VehicleModel;
-use Illuminate\Support\Facades\Cache;
+use App\Services\Sales\Lead\LeadService;
+use App\Services\Vehicle\VehicleService;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A lead (before it becomes an enquiry): source, assignee, verification, vehicle interest; data-scoped (DEC-071). */
+/**
+ * A lead (before it becomes an enquiry): source, assignee, verification, vehicle interest; data-scoped (DEC-071).
+ *
+ * @property mixed $first_name
+ * @property mixed $last_name
+ * @property mixed $lead_no
+ * @property mixed $model_code
+ * @property mixed $segment_code
+ * @property mixed $status
+ * @property mixed $variant_code
+ * @property mixed $color_code
+ */
 class Lead extends BaseModel
 {
     // DEC-071: filtered by the signed-in user's data scope (config/data_scope.php)
@@ -23,6 +36,17 @@ class Lead extends BaseModel
     use HasDataScope;
 
     protected $table = 'xlr8_crm_leads';
+
+    /** BaseModel's hooks, plus DEC-165: the variant dropdown sends the variant code — store the chosen colour's full code. */
+    protected static function booted(): void
+    {
+        parent::booted();
+        static::saving(function (self $lead): void {
+            if (filled($lead->variant_code) && $lead->isDirty(['variant_code', 'color_code'])) {
+                $lead->variant_code = app(VehicleService::class)->colourVariantCode((string) $lead->variant_code, $lead->color_code);
+            }
+        });
+    }
 
     protected $fillable = [
         'lead_no',
@@ -64,16 +88,8 @@ class Lead extends BaseModel
         ]);
     }
 
-    protected array $columnTransformations = [
-        'first_name' => 'trim|ucwords',
-        'last_name' => 'trim|ucwords',
-        'mobile' => 'trim',
-        'email' => 'trim|lowercase',
-        'model_code' => 'uppercase|trim',
-        'variant_code' => 'uppercase|trim',
-        'color_code' => 'uppercase|trim',
-        'source_code' => 'uppercase|trim',
-    ];
+    /** DEC-050 / DEC-177: the field rules and transforms live in the entity service (the only write path). */
+    protected string $entityService = LeadService::class;
 
     public const STATUS_NEW = 'new';
 
@@ -90,8 +106,12 @@ class Lead extends BaseModel
     public const STATUS_CANCELLED = 'cancelled';
 
     // ==================== RELATIONSHIPS (Code-based) ====================
-    /** The lead's source (by code). */
-    public function source()
+    /**
+     * The lead's source (by code).
+     *
+     * @return BelongsTo<LeadSource, $this>
+     */
+    public function source(): BelongsTo
     {
         return $this->belongsTo(LeadSource::class, 'source_code', 'code');
     }
@@ -140,29 +160,12 @@ class Lead extends BaseModel
         return trim($this->first_name.' '.($this->last_name ?? ''));
     }
 
-    // public function getStatusLabelAttribute(): string
-    // {
-    //     return app(\App\Services\KeywordValueService::class)->getEnum('LEAD_STATUS', $this->status)
-    //         ?? ucfirst(str_replace('_', ' ', $this->status));
-    // }
-
-    // ==================== CACHING ====================
-    /** How many open leads a user has (cached 5 minutes). */
-    public static function getOpenCountByConsultant(int $userId): int
-    {
-        return Cache::remember("crm_lead_open_count_{$userId}", 300, function () use ($userId) {
-            return self::open()->forFsc($userId)->count();
-        });
-    }
-
-    /** Forget a user's cached open-lead count. */
-    public static function clearConsultantCache(int $userId): void
-    {
-        Cache::forget("crm_lead_open_count_{$userId}");
-    }
-
-    /** The vehicle model of interest (by code). */
-    public function model()
+    /**
+     * The vehicle model of interest (by code).
+     *
+     * @return BelongsTo<VehicleModel, $this>
+     */
+    public function model(): BelongsTo
     {
         return $this->belongsTo(
             VehicleModel::class,
@@ -171,8 +174,12 @@ class Lead extends BaseModel
         );
     }
 
-    /** The segment of interest (by code). */
-    public function segment()
+    /**
+     * The segment of interest (by code).
+     *
+     * @return BelongsTo<Segment, $this>
+     */
+    public function segment(): BelongsTo
     {
         return $this->belongsTo(
             Segment::class,
@@ -181,8 +188,12 @@ class Lead extends BaseModel
         );
     }
 
-    /** The variant of interest (by code). */
-    public function variant()
+    /**
+     * The variant of interest (by code).
+     *
+     * @return BelongsTo<Variant, $this>
+     */
+    public function variant(): BelongsTo
     {
         return $this->belongsTo(
             Variant::class,
@@ -191,8 +202,12 @@ class Lead extends BaseModel
         );
     }
 
-    /** The colour of interest (by code). */
-    public function color()
+    /**
+     * The colour of interest (by code).
+     *
+     * @return BelongsTo<Color, $this>
+     */
+    public function color(): BelongsTo
     {
         return $this->belongsTo(
             Color::class,
@@ -210,8 +225,8 @@ class Lead extends BaseModel
     /** The variant's display / custom name, or null. */
     public function getVariantNameAttribute()
     {
-        return $this->variant?->display_name
-            ?? $this->variant?->custom_name
+        return $this->variant->display_name
+            ?? $this->variant->custom_name
             ?? $this->variant?->oem_name;
     }
 

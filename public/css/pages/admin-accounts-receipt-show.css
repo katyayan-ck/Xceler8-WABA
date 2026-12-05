@@ -1,0 +1,4 @@
+/* Moved verbatim from resources/views/admin/accounts/receipt/show.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+        .section-title { font-size: 16px; font-weight: 500; color: var(--tblr-primary); margin-bottom: 15px; border-bottom: 2px solid var(--tblr-border-color); padding-bottom: 5px; }
+        .form-control:disabled, .form-control[readonly] { background-color: var(--tblr-bg-surface-secondary); opacity: 1; border: 1px dashed var(--tblr-border-color); font-weight: 500;}
+    

@@ -65,6 +65,9 @@ return [
 
     // ── Vehicle compare (VEH, DEC-092) ─────────────────────────────────────────────────────────────
     'VEHICLE_COMPARE_SEGMENT' => 'Only models of the same segment can be compared.',
+    // DEC-233 Incomplete / Inactive vehicle lists
+    'VEHICLE_COMPLETION_LOCKED' => 'A Pricing Process is open — complete vehicles on its Vehicle Info step, or finish / discard it first.',
+    'VEHICLE_COMPLETION_INPUT' => 'Select up to :max vehicles and fill at least one field.',
     'VEHICLE_COMPARE_SELECTION' => 'Choose between 2 and 6 vehicles to compare.',
 
     // ── Settings (UTL) ─────────────────────────────────────────────────────────────────────────────

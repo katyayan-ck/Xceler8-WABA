@@ -6,6 +6,7 @@ use App\Models\Admin\Designation;
 use App\Models\Admin\Employee;
 use App\Models\Admin\EmployeeHistory;
 use App\Models\Admin\Person;
+use App\Services\Platform\Notify\BusinessNotifier;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -30,6 +31,9 @@ use Illuminate\Support\Collection;
  */
 class EmployeeJourneyService
 {
+    /** Why an employee's org placement changed (DEC-213: one list for the User and Employee screens). */
+    public const CHANGE_REASONS = ['transfer', 'promotion', 'demotion', 'additional_charge', 'scope_change', 'designation_change', 'permission_change', 'other'];
+
     /**
      * Record a new effective-dated state for an employee — closes whatever
      * period was previously open (effective_to = day before the new
@@ -64,6 +68,9 @@ class EmployeeJourneyService
             'addons' => $addonScopes,
             'permissions' => $permissionsSnapshot,
         ]);
+
+        $previousManager = EmployeeHistory::where('emp_code', $employee->code)->orderByDesc('effective_from')->value('reporting_manager_code');
+        app(BusinessNotifier::class)->employeeMoved($employee, $changeReason, $previousManager ? (string) $previousManager : null);   // DEC-214 H4
 
         return EmployeeHistory::create([
             'emp_code' => $employee->code,

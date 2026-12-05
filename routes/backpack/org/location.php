@@ -11,5 +11,5 @@ use App\Http\Controllers\Admin\Org\Location\LocationCrudController;
 use App\Support\Routing\AdminRoutes;
 
 AdminRoutes::group(function () {
-    AdminRoutes::listOnly('org/location', 'org.location', LocationCrudController::class);   // index, store, create, search, destroy, update, details, edit
+    AdminRoutes::crud('org/location', 'org.location', LocationCrudController::class, ['index' => 'org.locn.vw', 'store' => 'org.locn.cr', 'create' => 'org.locn.cr', 'search' => 'org.locn.vw', 'destroy' => 'org.locn.dl', 'update' => 'org.locn.ed', 'showDetailsRow' => 'org.locn.vw', 'edit' => 'org.locn.ed']);   // DEC-151 #2   // index, store, create, search, destroy, update, details, edit
 });

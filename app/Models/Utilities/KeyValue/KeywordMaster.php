@@ -13,6 +13,11 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * A look-up keyword (code, keyword, recursive flag); its values are Keyvalue rows. Written through KeywordMasterService; audited (DEC-108).
+ *
+ * @property mixed $code
+ * @property mixed $is_active
+ * @property mixed $is_recursive
+ * @property mixed $status
  */
 class KeywordMaster extends BaseModel implements Auditable
 {

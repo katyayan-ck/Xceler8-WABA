@@ -13,6 +13,7 @@ use App\Services\IdentifierService;
 use App\Support\Entity\EntityService;
 use App\Support\Entity\Field;
 use App\Support\Entity\ValueTransformer;
+use App\Support\Privacy\BlindIndex;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
@@ -60,7 +61,7 @@ final class PersonRecordService extends EntityService
 
         return [
             Field::code('person_code', 20)->label(__('org.fields.person_code'))
-                ->format('Derived: Aadhaar → PAN (individual), PAN → TAN (legal entity), else PERS-######')
+                ->format('Generated at create: PERS-###### (never a government ID — BUG-206); immutable')
                 ->unique(includeTrashed: true)->immutable(),
             Field::choice('entity_type', self::ENTITY_TYPES)->label(__('org.fields.entity_type'))->required()->default('individual'),
             Field::make('salutation')->label(__('org.fields.salutation'))
@@ -79,9 +80,11 @@ final class PersonRecordService extends EntityService
             Field::text('occupation', 80)->label(__('org.fields.occupation')),
             Field::make('aadhaar_no')->label(__('org.fields.aadhaar_no'))->format('12 digits; spaces/dashes removed')
                 ->transform(fn (string $v) => $identifiers->normalizeAadhaar($v) ?? $v)
-                ->rules(new AadhaarNumber)->unique(includeTrashed: true),
+                ->rules(new AadhaarNumber)   // DEC-216 / D-10: stored encrypted; unique by its blind index
+                ->unique(column: 'aadhaar_hash', includeTrashed: true, value: fn (mixed $v) => BlindIndex::of('aadhaar', (string) $v)),
             Field::make('pan_no')->label(__('org.fields.pan_no'))->format('PAN, upper-case (ABCDE1234F)')
-                ->transform('trim', 'uppercase')->rules(new PanNumber)->unique(includeTrashed: true),
+                ->transform('trim', 'uppercase')->rules(new PanNumber)
+                ->unique(column: 'pan_hash', includeTrashed: true, value: fn (mixed $v) => BlindIndex::of('pan', (string) $v)),
             Field::make('tan_no')->label(__('org.fields.tan_no'))->format('TAN, upper-case')
                 ->transform('trim', 'uppercase')->rules(new TanNumber)->unique(includeTrashed: true),
             Field::make('gst_no')->label(__('org.fields.gst_no'))->format('GSTIN, upper-case')
@@ -131,7 +134,12 @@ final class PersonRecordService extends EntityService
         foreach (['aadhaar_no', 'pan_no', 'tan_no'] as $column) {
             $value = $data[$column] ?? null;
             if ($value !== null && $value !== '') {
-                $person = Person::withTrashed()->where($column, $value)->first();
+                // DEC-216 / D-10: Aadhaar / PAN are encrypted — matched by their blind index
+                $person = match ($column) {
+                    'aadhaar_no' => Person::withTrashed()->where('aadhaar_hash', BlindIndex::of('aadhaar', (string) $value))->first(),
+                    'pan_no' => Person::withTrashed()->where('pan_hash', BlindIndex::of('pan', (string) $value))->first(),
+                    default => Person::withTrashed()->where($column, $value)->first(),
+                };
                 if ($person !== null) {
                     return $person;
                 }
@@ -163,11 +171,6 @@ final class PersonRecordService extends EntityService
         }
 
         return $data;
-    }
-
-    protected function beforeCreate(array &$data): void
-    {
-        $data['person_code'] ??= Person::generateFallbackCode();
     }
 
     /**

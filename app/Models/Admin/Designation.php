@@ -6,6 +6,7 @@ use App\Models\Traits\HasColumnTransformations;
 use App\Services\Org\DesignationService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -15,6 +16,14 @@ use Spatie\Permission\Models\Role as SpatieRole;
 
 /**
  * A designation — also the Spatie role (roles table = `xlr8_admin_designation`, DEC-018). Written through DesignationService; audited (DEC-108).
+ *
+ * @property mixed $code
+ * @property mixed $created_by
+ * @property mixed $deleted_by
+ * @property mixed $is_active
+ * @property mixed $is_top_mgmt
+ * @property mixed $rank
+ * @property mixed $updated_by
  */
 class Designation extends SpatieRole implements Auditable, HasMedia
 {
@@ -186,8 +195,12 @@ class Designation extends SpatieRole implements Auditable, HasMedia
 
     // RELATIONS (Code-based)
 
-    /** The designation this one reports to (by `parent_desig_code`). */
-    public function parentDesignation()
+    /**
+     * The designation this one reports to (by `parent_desig_code`).
+     *
+     * @return BelongsTo<self, $this>
+     */
+    public function parentDesignation(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_desig_code', 'code');
     }

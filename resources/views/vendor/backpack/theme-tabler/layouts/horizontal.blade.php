@@ -20,12 +20,15 @@
                 @include(backpack_view('layouts._horizontal.menu_container'))
             </div>
 
+            @include('admin.partials.impersonation-banner')   {{-- DEC-117 --}}
             @include('admin.partials.dev-config-stale')   {{-- BUG-244: local only --}}
+            @include('admin.partials.pricing-recalc-banner')   {{-- DEC-227 #7 --}}
+            @include('admin.partials.record-chat')   {{-- DEC-319: floating chat on sales record pages --}}
             <div class="page-body">
                 <main class="{{ backpack_theme_config('options.useFluidContainers') ? 'container-fluid' : 'container-xxl' }}">
 
                     @yield('before_breadcrumbs_widgets')
-                    @includeWhen(isset($breadcrumbs), backpack_view('inc.breadcrumbs'))
+                    @include(backpack_view('inc.breadcrumbs'))   {{-- DEC-287: on every screen (from the menu when the page sets none) --}}
                     @yield('after_breadcrumbs_widgets')
                     @yield('header')
 
@@ -41,6 +44,9 @@
         </div>
     </div>
 
+    @if (setting('ui.appearance_enabled', true))
+        @include(backpack_view('inc.theme_settings'))
+    @endif
 
     @yield('before_scripts')
     @stack('before_scripts')

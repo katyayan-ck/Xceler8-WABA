@@ -6,12 +6,19 @@ use App\Models\BaseModel;
 
 /**
  * A customer-relations (CRE) follow-up of an enquiry (`xlr8_cre_enquiry_fup`), keyed by the Xceler8 enquiry reference
- * (`x8_enq_no`: the enquiry id or `XENQ-{id}`). Written by the enquiry screen's CRE follow-up form (DEC-093).
+ * (`x8_enq_no`: the enquiry id or `XENQ-{id}`) and, indexed, `enquiry_id` (BT-111). Written only by
+ * `EnquiryFollowupService::recordCre()`.
  *
  * @property int $id
  * @property ?string $x8_enq_no
+ * @property ?int $enquiry_id
  * @property ?int $cre_fup_count
  * @property ?string $cre_fup_deviation_stage
+ * @property ?string $cre_enq_stage
+ * @property ?string $cre_customer_stage
+ * @property ?string $cre_fup_remarks
+ * @property ?string $cre_planned_fup_date
+ * @property ?string $cre_next_fup_date
  */
 class CreFollowup extends BaseModel
 {

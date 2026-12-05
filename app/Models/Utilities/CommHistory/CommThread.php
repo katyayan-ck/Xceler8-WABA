@@ -13,6 +13,16 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * One timeline entry: an EVENT (system) or a REMARK (user), possibly a reply, with its actor, action and attachments.
+ *
+ * @property mixed $actor_id
+ * @property mixed $body
+ * @property mixed $created_at
+ * @property mixed $edited_at
+ * @property mixed $extra_data
+ * @property mixed $is_internal
+ * @property mixed $kind
+ * @property mixed $parent_id
+ * @property mixed $title
  */
 class CommThread extends BaseModel implements HasMedia
 {
@@ -24,7 +34,11 @@ class CommThread extends BaseModel implements HasMedia
 
     protected $casts = ['extra_data' => 'array', 'is_internal' => 'boolean', 'edited_at' => 'datetime'];
 
-    /** The timeline the entry belongs to. */
+    /**
+     * The timeline the entry belongs to.
+     *
+     * @return BelongsTo<CommMaster, $this>
+     */
     public function master(): BelongsTo
     {
         return $this->belongsTo(CommMaster::class, 'comm_master_id');

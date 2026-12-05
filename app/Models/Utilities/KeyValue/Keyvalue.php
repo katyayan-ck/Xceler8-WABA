@@ -18,6 +18,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $code
  * @property string|null $value
  * @property bool $is_active
+ * @property mixed $extra_data
+ * @property mixed $level
+ * @property mixed $parent_id
+ * @property mixed $path
+ * @property mixed $status
  */
 class Keyvalue extends BaseModel implements Auditable
 {

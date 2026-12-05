@@ -4,7 +4,7 @@
 <div class="page page-center">
     <div class="container container-tight py-4">
         <div class="text-center mb-4 display-6 auth-logo-container">
-            <img src="{{ site_logo_url() }}" alt="{{ backpack_theme_config('project_name') }}" class="xl-site-logo xl-site-logo-lg" style="height:56px;width:auto;max-width:260px">
+            <img src="{{ site_logo_url() }}" alt="{{ backpack_theme_config('project_name') }}" class="xl-site-logo xl-site-logo-lg">
    {{-- DEC-083 --}}
             {{-- the dealership's full (legal) name under the logo, from Settings (owner 05-10) --}}
             @php $xlDealer = setting('dealership.legal_name') ?: setting('dealership.name'); @endphp
@@ -16,7 +16,7 @@
             <div class="alert alert-info" role="status">{{ session('status') }}</div>   {{-- e.g. the idle sign-out notice --}}
         @endif
         <div class="card card-md">
-            <div class="card-body pt-0" {{-- style="background-color: burlywood" --}}>
+            <div class="card-body pt-0">
                 @include(backpack_view('auth.login.inc.form'))
             </div>
         </div>

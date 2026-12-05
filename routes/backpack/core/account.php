@@ -21,6 +21,8 @@ Route::group([
     Route::post('edit-account-info/photo', [MyAccountController::class, 'updatePhoto'])->name('backpack.account.photo');
     Route::post('edit-account-info/personal', [MyAccountController::class, 'updatePersonal'])->name('backpack.account.personal');   // DEC-091
     Route::post('change-password', [MyAccountController::class, 'changePassword'])->name('backpack.account.password');
+    // DEC-192: the top-bar "clear browser cache" button (own browser only; login and appearance are kept)
+    Route::post('account/clear-cache', [MyAccountController::class, 'clearCache'])->name('admin.account.clear-cache');
 
     // Sessions & devices on the Security tab (S9, DEC-107): the user's own browsers and app devices only
     Route::delete('account/sessions', [SessionController::class, 'destroyOthers'])->name('admin.account.sessions.destroy-others');

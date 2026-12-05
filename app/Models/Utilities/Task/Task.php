@@ -52,7 +52,11 @@ class Task extends BaseModel
         ]);
     }
 
-    /** The task's owner (creator). */
+    /**
+     * The task's owner (creator).
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');

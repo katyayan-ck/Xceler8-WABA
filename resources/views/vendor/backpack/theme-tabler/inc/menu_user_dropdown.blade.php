@@ -8,7 +8,9 @@
 @endphp
 
 <div class="nav-item dropdown xl-user">
-    <a href="#" class="nav-link d-flex lh-1 text-reset px-2" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-label="Open user menu{{ $xlCounts['total'] ? ' ('.$xlCounts['total'].' new)' : '' }}" aria-expanded="false">
+    {{-- BUG-270: `dropdown-toggle` — the theme's tabler.js highlights a sidebar link's parent through `a.dropdown-toggle`; without
+         it the script threw on every page linked from this menu (My account …) and stopped before `window.bootstrap`. --}}
+    <a href="#" class="nav-link dropdown-toggle d-flex lh-1 text-reset px-2" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-label="Open user menu{{ $xlCounts['total'] ? ' ('.$xlCounts['total'].' new)' : '' }}" aria-expanded="false">
         {{-- the unread count sits OUTSIDE the photo, bottom-left with a gap, so it never covers it (owner 05-10) --}}
         @if ($xlCounts['total'] > 0)
             <span class="badge bg-red text-white xl-avatar-count" title="{{ $xlCounts['total'] }} new">{{ $xlBadge($xlCounts['total']) }}</span>
@@ -71,8 +73,66 @@
                 @endforeach
             @endforeach
         </div>
-        {{-- Lite edition (DEC-120): the user menu is My account, My communications and Logout only --}}
+        @if ($user->can('utl.docs.vw'))
+            <a href="{{ route('utils.docs.index') }}" class="dropdown-item">
+                <i class="la la-folder-open dropdown-item-icon"></i> {{ __('utils.docs.title') }}   {{-- DEC-224 #8: My Docs --}}
+            </a>
+        @endif
+        @if ($user->can('utl.task.vw'))
+            <a href="{{ route('utils.tasks.index') }}" class="dropdown-item">
+                <i class="la la-tasks dropdown-item-icon"></i> My tasks
+            </a>
+        @endif
+        {{-- one tickets entry: the ticket screen (its first box = tickets you raised, support requests included) for users
+             with ticket access; everyone else gets My support tickets (raise + follow their own) --}}
+        @if ($user->can('utl.tckt.vw'))
+            <a href="{{ route('utils.tickets.index') }}" class="dropdown-item">
+                <i class="la la-life-ring dropdown-item-icon"></i> My tickets
+            </a>
+        @elseif (Route::has('utils.support.mine'))
+            <a href="{{ route('utils.support.mine') }}" class="dropdown-item">
+                <i class="la la-life-ring dropdown-item-icon"></i> {{ __('utils.support.my_requests') }}
+            </a>
+        @endif
+        @if ($user->can('utl.appr.vw'))
+            <a href="{{ route('utils.approvals.index') }}" class="dropdown-item">
+                <i class="la la-gavel dropdown-item-icon"></i> Approvals
+            </a>
+        @endif
+        @if (setting('ui.appearance_enabled', true))   {{-- DEC-091 --}}
+            <a href="#xl-theme-settings" class="dropdown-item" data-bs-toggle="offcanvas" role="button" aria-controls="xl-theme-settings">
+                <i class="la la-palette dropdown-item-icon"></i> Appearance
+            </a>
+        @endif
+        {{-- guides (owner 05-10): the user guide (Help centre) whenever its pages are installed (none in the WABA edition, DEC-355); developer guides + API docs in dev mode --}}
+        @if (Route::has('utils.help.index') && is_dir(resource_path('help')))
+            <a href="{{ route('utils.help.index') }}" class="dropdown-item">
+                <i class="la la-book-reader dropdown-item-icon"></i> User guide
+            </a>
+        @endif
+        @if (config('platform.dev_docs') && Route::has('laradocs.index'))
+            <a href="{{ route('laradocs.index') }}" class="dropdown-item" target="_blank" rel="noopener">
+                <i class="la la-book dropdown-item-icon"></i> Developer guides <span class="badge bg-azure-lt ms-auto">dev</span>
+            </a>
+        @endif
+        @if (config('platform.dev_docs') && Route::has('l5-swagger.default.api') && ($user->can('sys.apid.vw') || app()->environment('local')))
+            <a href="{{ route('l5-swagger.default.api') }}" class="dropdown-item" target="_blank" rel="noopener">
+                <i class="la la-plug dropdown-item-icon"></i> API docs <span class="badge bg-azure-lt ms-auto">dev</span>
+            </a>
+        @endif
+        @if (config('platform.dev_ui_kit'))
+            <a href="{{ route('dev.ui.show') }}" class="dropdown-item">
+                <i class="la la-swatchbook dropdown-item-icon"></i> UI kit <span class="badge bg-azure-lt ms-auto">dev</span>
+            </a>
+        @endif
+
         <div class="dropdown-divider"></div>
+        @include('admin.partials.login-as-menu')   {{-- DEC-117: "Login as…" / "Return to my account" --}}
+        @if (setting('security.screen_lock_enabled', true))
+            <a href="{{ route('admin.session.lock-screen') }}" class="dropdown-item" data-xl-lock>
+                <i class="la la-lock dropdown-item-icon"></i> Lock screen
+            </a>
+        @endif
         <a href="{{ backpack_url('logout') }}" class="dropdown-item text-danger">
             <i class="la la-sign-out-alt dropdown-item-icon"></i> {{ trans('backpack::base.logout') }}
         </a>

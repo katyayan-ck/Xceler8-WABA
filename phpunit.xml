@@ -40,12 +40,14 @@
         <env name="CACHE_STORE" value="array"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- DEC-291: WhatsApp tests fake every provider call; live mode sends to the faked customers, not WABA_TEST_NUMBER -->
+        <env name="WABA_MODE" value="live"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="DB_CONNECTION" value="mysql"/>
         <env name="DB_HOST" value="127.0.0.1"/>
         <env name="DB_PORT" value="3306"/>
-        <!-- A second copy of the database dump (see README "Running the tests"); never the working database. -->
-        <env name="DB_DATABASE" value="xlrm_waba_testing"/>
+        <!-- Local copy of the dev DB (php artisan testing:refresh-db). Never point tests at xlrm. See DEC-011. -->
+        <env name="DB_DATABASE" value="xlrm_testing"/>
         <env name="DB_USERNAME" value="root"/>
         <env name="DB_PASSWORD" value=""/>
     </php>

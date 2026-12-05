@@ -8,11 +8,12 @@ namespace App\Support\Permissions;
  * - module / process = the IAM codes lower-cased; a module's general process `{MOD}_GEN` is written `gen` (`fin.gen.im`);
  * - activity = the short form of a standard activity (`vw` view, `cr` create, `ed` edit, `dl` delete, `mg` manage,
  *   `ex` export, `im` import, `rp` report, `ad` admin, `ap` approve) or a business step as a plain lower-case word
- *   (`kyc`, `order_verify`, `wa_inbox`).
+ *   (`kyc`, `order_verify`, `sms_raw`).
  *
  *   PermissionCode::make('SLS', 'BKNG', 'CREATE');   // 'sls.bkng.cr'
  *   PermissionCode::parse('sls.bkng.cr');            // ['module' => 'SLS', 'process' => 'BKNG', 'activity' => 'CREATE']
  *   PermissionCode::with('prc.dlrc', 'VIEW');        // 'prc.dlrc.vw' (a base + an activity, e.g. pricing masters)
+ *   PermissionCode::make('ADM', 'ADM_RBAC', 'VIEW');  // 'adm.rbac.vw' (a module-prefixed process, DEC-222)
  */
 final class PermissionCode
 {
@@ -23,12 +24,19 @@ final class PermissionCode
     /** A valid permission name. */
     public const PATTERN = '/^[a-z]{2,5}\.[a-z0-9_]{2,10}\.[a-z0-9_]{2,20}$/';
 
+    /**
+     * Processes whose code carries their module's prefix because the plain code is taken elsewhere (process codes are
+     * unique project-wide) — written without the prefix in a permission name, like `{MOD}_GEN` → `gen` (DEC-210):
+     * `ADM_RBAC` → `adm.rbac.*` (IAM has `RBAC`), `SLS_EXCH` → `sls.exch.*` (PRC has `EXCH`) — DEC-222.
+     */
+    public const PREFIXED = ['ADM_RBAC', 'SLS_EXCH'];
+
     /** `sls.bkng.cr` from IAM codes and an activity (upper-case name or already short). */
     public static function make(string $module, string $process, string $activity): string
     {
         $module = strtoupper($module);
         $process = strtoupper($process);
-        $process = $process === $module.'_GEN' ? 'GEN' : $process;
+        $process = $process === $module.'_GEN' || in_array($process, self::PREFIXED, true) ? substr($process, strlen($module) + 1) : $process;
 
         return strtolower($module).'.'.strtolower($process).'.'.self::activity($activity);
     }
@@ -96,8 +104,8 @@ final class PermissionCode
         'utl.comm.recording_download' => 'Download call recordings',
         'utl.comm.send' => 'Send messages to customers from templates',
         'utl.comm.sms_raw' => 'Send free-text SMS (not from a template)',
-        'utl.comm.wa_inbox' => 'Use the shared WhatsApp inbox',
         'utl.docs.upload' => 'Upload documents',
+        'utl.docs.fldr' => 'Create and change company folders in My Docs',
         'utl.noty.broadcast' => 'Broadcast notifications to many users',
         'utl.supp.exec' => 'Work on support requests as a support executive',
         'utl.tckt.desk' => 'Work the ticket desk: pick up, assign and resolve tickets',
@@ -120,7 +128,7 @@ final class PermissionCode
 
         return [
             'module' => $module,
-            'process' => $process === 'GEN' ? $module.'_GEN' : $process,
+            'process' => $process === 'GEN' || in_array($module.'_'.$process, self::PREFIXED, true) ? $module.'_'.$process : $process,
             'activity' => array_search($activity, self::ACTIVITIES, true) ?: strtoupper($activity),
         ];
     }

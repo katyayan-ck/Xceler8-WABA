@@ -31,7 +31,7 @@
                             <td class="small">{{ $call->duration_seconds !== null ? gmdate('i:s', $call->duration_seconds) : '—' }}</td>
                             <td>
                                 @if ($call->recording_doc_id)
-                                    <audio controls preload="none" class="w-100" style="height: 32px;"><source src="{{ route('utils.calls.recording', $call->id) }}"></audio>
+                                    <audio controls preload="none" class="xl-h-32 w-100" ><source src="{{ route('utils.calls.recording', $call->id) }}"></audio>
                                     @can('utl.comm.recording_download') <a href="{{ route('utils.calls.recording', ['callId' => $call->id, 'download' => 1]) }}" class="small">download</a> @endcan
                                 @elseif ($call->recording_missing)
                                     <span class="badge bg-red-lt">missing</span>

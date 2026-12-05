@@ -7,6 +7,7 @@ namespace App\Services\Org;
 use App\Models\Admin\Division;
 use App\Models\Admin\Employee;
 use App\Models\Admin\Location;
+use App\Models\User;
 use App\Rules\EmployeeCode;
 use App\Support\Entity\EntityService;
 use App\Support\Entity\Field;
@@ -44,24 +45,35 @@ final class EmployeeService extends EntityService
             Field::reference('person_code', 'xlr8_admin_person', 20, 'person_code')->label(__('org.fields.person_code'))->required()->immutable(),
             Field::reference('designation_code', 'xlr8_admin_designation', 20)->label(__('org.fields.designation_code')),
             Field::code('desig_code', 20)->format('Legacy mirror of designation_code'),
-            Field::reference('primary_branch_code', 'xlr8_admin_branch', 10)->label(__('org.fields.primary_branch_code')),
-            Field::reference('primary_loc_code', 'xlr8_admin_location', 10)->label(__('org.fields.primary_loc_code')),
+            Field::reference('primary_branch_code', 'xlr8_admin_branch', 10)->synonyms('Branch')->label(__('org.fields.primary_branch_code')),
+            Field::reference('primary_loc_code', 'xlr8_admin_location', 10)->synonyms('Location')->label(__('org.fields.primary_loc_code')),
             Field::reference('primary_dept_code', 'xlr8_admin_department', 10)->label(__('org.fields.primary_dept_code')),
-            Field::reference('primary_div_code', 'xlr8_admin_division', 10)->label(__('org.fields.primary_div_code')),
+            Field::reference('primary_div_code', 'xlr8_admin_division', 10)->synonyms('Division')->label(__('org.fields.primary_div_code')),
             Field::reference('vertical_code', 'xlr8_admin_vertical', 10)->label(__('org.fields.vertical_code')),
-            Field::reference('segment_code', 'xlr8_vehicle_segment', 10)->label(__('org.fields.primary_segment_code')),
-            Field::reference('sub_segment_code', 'xlr8_vehicle_subsegment', 10)->label(__('org.fields.primary_sub_segment_code')),
+            Field::reference('segment_code', 'xlr8_vehicle_segment', 10)->synonyms('Segment')->label(__('org.fields.primary_segment_code')),
+            Field::reference('sub_segment_code', 'xlr8_vehicle_subsegment', 10)->synonyms('SubSegment')->label(__('org.fields.primary_sub_segment_code')),
             Field::code('reporting_manager_code', 20)->label('Reporting Manager'),
             Field::code('reporting_emp_code', 20)->label('Reporting Employee'),
             Field::text('oem_id', 50)->label('OEM ID'),
             Field::text('mile_id', 30)->label('OEM Mile ID'),
+            // DEC-289 (owner 22-11): the UserData workbook's new columns, captured as given — their rules come later
+            Field::text('mile_training_status', 50)->label('Mile training status'),
+            Field::date('mile_training_expiry')->label('Mile training expiry date'),
+            Field::text('actual_skill_status', 50)->label('Actual skill status'),
+            Field::text('expense_rule_approval', 150)->label('Expense Rule Approval'),
+            Field::text('expense_authenticator', 150)->label('Expense Authenticator'),
+            Field::text('cug_sim_number', 20)->label('CUG Sim Number'),
+            Field::text('hrms_employee_type', 50)->label('Employee Type (HRMS)'),
+            Field::text('hrms_employee_status', 50)->label('Employee Status (HRMS)'),
+            Field::text('sub_department', 100)->label('Sub Department'),
+            Field::text('office_location', 150)->label('Office Location'),
             Field::choice('employment_type', self::EMPLOYMENT_TYPES)->label(__('org.fields.employment_type'))->required()->default('permanent'),
             Field::choice('employment_status', self::EMPLOYMENT_STATUSES)->label('Employee Status')->required()->default('active'),
             Field::date('joining_date')->label(__('org.fields.date_of_joining')),
             Field::date('confirmation_date'),
             Field::date('separation_date')->rules('after_or_equal:joining_date'),
             Field::text('separation_reason', 150),
-            Field::make('blood_group')->format('A+, A-, B+, B-, AB+, AB-, O+, O-')->transform('trim', 'uppercase')
+            Field::make('blood_group')->format('A+, A-, B+, B-, AB+, AB-, O+, O- ("B Positive" / "O -ve" read as B+ / O-)')->transform('trim', 'blood_group')
                 ->rules('in:A+,A-,B+,B-,AB+,AB-,O+,O-'),
             Field::name('nationality', 50),
             Field::name('father_name', 100)->label('Father Name'),
@@ -124,6 +136,14 @@ final class EmployeeService extends EntityService
         $data['code'] ??= $this->nextCode();
         $this->checkPrimaries($data, null);
         $this->checkManager($data, null);
+    }
+
+    /** DEC-213: an employee with a login cannot be deleted (delete or re-link the user first). */
+    protected function beforeDelete(Model $model): void
+    {
+        if (User::query()->where('emp_code', $model->getAttribute('code'))->exists()) {
+            $this->fail('code', 'This employee has a login — delete or re-link the user first.');
+        }
     }
 
     protected function beforeUpdate(Model $model, array &$data): void

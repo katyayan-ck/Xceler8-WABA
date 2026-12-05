@@ -45,6 +45,7 @@ class SiteSettingsApplyTest extends TestCase
 
     public function test_an_uploaded_favicon_replaces_the_built_in_icons(): void
     {
+        app(SettingsService::class)->set('dealership.favicon', '');   // the copy may carry an uploaded icon (DEC-220)
         $this->get('/admin/login')->assertSee('favicon-32x32.png', false);
 
         app(SettingsService::class)->set('dealership.favicon', 'https://cdn.example.com/fav.png');
@@ -57,5 +58,16 @@ class SiteSettingsApplyTest extends TestCase
         app(SettingsService::class)->set('dealership.legal_name', 'Zeta Motors Pvt Ltd');
 
         $this->assertSame('Zeta Motors Pvt Ltd', dealership('legal_name'));
+    }
+
+    public function test_the_settings_screen_shows_current_images_and_no_site_name_or_slogan(): void
+    {
+        $this->actingAs($this->superadmin(), 'backpack');
+        app(SettingsService::class)->set('branding.logo', null);   // the data may hold an uploaded logo; this checks the built-in one
+
+        $this->get('/admin/utils/settings')->assertOk()
+            ->assertSee('images/Logo-108x75.png', false)->assertSee('Built-in')
+            ->assertSee('<code>dealership.tagline</code>', false)->assertSee('<code>branding.menu_logo</code>', false)
+            ->assertDontSee('<code>site.name</code>', false)->assertDontSee('<code>site.slogan</code>', false);
     }
 }

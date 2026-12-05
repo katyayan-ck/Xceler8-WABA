@@ -5,24 +5,36 @@ declare(strict_types=1);
 namespace App\Services\Platform\Settings;
 
 use App\Models\User;
+use App\Models\Vehicle\Pricing\TcsConfig;
 use App\Services\IAM\MyAccountService;
+use App\Services\Vehicle\Pricing\PricingHoldService;
+use App\Services\Vehicle\Pricing\Rules\TcsConfigService;
 use App\Support\Result;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The categorised Settings interface (DEC-091, to-do W13): which tabs a user may open, the keys of each section with
  * their current values, and saving a section. The layout comes from `config/settings_ui.php`; values, types, defaults
  * and every write stay with SettingsService (the only writer). Keys stored or seeded but not in the layout are shown in
  * the "Other" tab, except the superseded legacy keys in `settings_ui.hidden`. Service-backed sections (`handler`) show
- * and save values owned by another service (none on the lite edition, DEC-120: the pricing holds / TCS tab was removed).
+ * and save values owned by another service: price-list holds (PricingHoldService) and TCS (TcsConfigService).
  */
 final class SettingsCatalogue
 {
     /** @var array<string, array<string, mixed>>|null key => admin-list row */
     private ?array $rows = null;
 
-    /** Inject the settings service the Settings screen's tabs read. */
-    public function __construct(private readonly SettingsService $settings) {}
+    /**
+     * Service-backed sections and the class each needs: a section whose service is not installed is left out (the WABA
+     * edition carries no pricing, DEC-355). The services are resolved only when their section is used.
+     */
+    private const HANDLER_SERVICES = ['pricing_holds' => PricingHoldService::class, 'tcs' => TcsConfigService::class];
+
+    /** Inject the settings service, the only writer of the plain keys. */
+    public function __construct(
+        private readonly SettingsService $settings,
+    ) {}
 
     /**
      * Tabs the user may open, with their sections and resolved keys (label, type, value, input, overrides …).
@@ -39,6 +51,9 @@ final class SettingsCatalogue
             $sections = [];
             foreach ($def['sections'] as $section => $sectionDef) {
                 if (isset($sectionDef['handler'])) {
+                    if (! $this->handlerAvailable($sectionDef['handler'])) {
+                        continue;
+                    }
                     $sections[$section] = ['label' => $sectionDef['label'], 'handler' => $sectionDef['handler'], 'keys' => [],
                         'data' => $this->handlerData($sectionDef['handler'])];
 
@@ -91,8 +106,7 @@ final class SettingsCatalogue
                 'can_change_password' => (bool) $get('account.can_change_password', true),
             ],
             'ui' => [
-                'appearance_enabled' => false,   // lite edition (DEC-120): no Appearance panel
-                'menu_logo' => (string) $get('branding.menu_logo', 'logo'),
+                'appearance_enabled' => (bool) $get('ui.appearance_enabled', true), 'menu_logo' => (string) $get('branding.menu_logo', 'logo'),
                 'date_format' => (string) $get('display.date_format', 'd-M-Y'), 'time_format' => (string) $get('display.time_format', 'H:i'),
             ],
             'pricing_last_updated_at' => (string) $get('pricing.last_updated_at', ''),
@@ -231,6 +245,12 @@ final class SettingsCatalogue
         return $tabs;
     }
 
+    /** Whether a service-backed section's service is installed (DEC-355). */
+    private function handlerAvailable(string $handler): bool
+    {
+        return ! isset(self::HANDLER_SERVICES[$handler]) || class_exists(self::HANDLER_SERVICES[$handler]);
+    }
+
     /**
      * Current values of a service-backed section.
      *
@@ -238,16 +258,60 @@ final class SettingsCatalogue
      */
     private function handlerData(string $handler): array
     {
+        if ($handler === 'pricing_holds') {
+            return ['lists' => PricingHoldService::LISTS, 'held' => app(PricingHoldService::class)->heldLists()];
+        }
+        if ($handler === 'tcs') {
+            $current = TcsConfig::current();
+
+            return ['limit_amount' => $current->getAttribute('limit_amount'), 'rate_pct' => $current->getAttribute('rate_pct')];
+        }
+
         return [];
     }
 
     /**
-     * Save a service-backed section (none on the lite edition).
+     * Save a service-backed section: holds put on / reopen only the lists that changed; TCS goes through its entity
+     * service (its field rules apply).
      *
      * @param  array<string, mixed>  $input
      */
     private function saveHandler(string $handler, array $input, int $userId): Result
     {
+        if (! $this->handlerAvailable($handler)) {
+            return Result::fail('SETTINGS_NOT_FOUND', __('errors.SETTINGS_NOT_FOUND'));
+        }
+        if ($handler === 'pricing_holds') {
+            $holds = app(PricingHoldService::class);
+            $wanted = array_values(array_intersect(array_keys(PricingHoldService::LISTS), array_map('strtoupper', (array) ($input['held'] ?? []))));
+            $current = $holds->heldLists();
+            $on = array_values(array_diff($wanted, $current));
+            $off = array_values(array_diff($current, $wanted));
+            if ($on !== []) {
+                $holds->hold($on, null, 'Settings → Pricing', $userId);
+            }
+            if ($off !== []) {
+                $holds->reopen($off, 'Settings → Pricing', $userId);
+            }
+
+            return Result::ok(['saved' => array_merge($on, $off)]);
+        }
+
+        if ($handler === 'tcs') {
+            $data = ['limit_amount' => $input['limit_amount'] ?? null, 'rate_pct' => $input['rate_pct'] ?? null];
+            $before = $this->handlerData('tcs');
+            if ((float) $before['limit_amount'] === (float) $data['limit_amount'] && (float) $before['rate_pct'] === (float) $data['rate_pct']) {
+                return Result::ok(['saved' => []]);
+            }
+            try {
+                app(TcsConfigService::class)->saveCurrent($data);
+            } catch (ValidationException $e) {
+                return Result::fail('VALIDATION_FAILED', __('errors.VALIDATION_FAILED'), ['errors' => $e->errors()]);
+            }
+
+            return Result::ok(['saved' => ['tcs']]);
+        }
+
         return Result::fail('SETTINGS_NOT_FOUND', __('errors.SETTINGS_NOT_FOUND'));
     }
 

@@ -40,7 +40,7 @@ final class KeyvalueService extends EntityService
     {
         return [
             Field::reference('keyword_code', 'xlr8_utils_keyword_master', 50)->label('Keyword')->required()->immutable(),
-            Field::code('code', 150)->label('Code')->required()->unique(['keyword_code'])->immutable(),
+            Field::code('code', 150)->family('keyword_value')->label('Code')->required()->unique(['keyword_code'])->immutable(),
             Field::make('key')->format('Upper-case, max 255')->transform('trim', 'uppercase')->rules('string', 'max:255'),
             Field::make('value')->label('Value')->format('Text; repeated spaces collapsed')->transform('trim_spaces')->rules('string')->required(),
             Field::text('details', 5000)->transform('trim_spaces'),
@@ -74,6 +74,29 @@ final class KeyvalueService extends EntityService
         }
 
         return $data;
+    }
+
+    /**
+     * DEC-207 F-04: `is_active` is the one active flag (every reader filters on it); `status` (1 / 0) follows it, so the
+     * two can never disagree.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function beforeCreate(array &$data): void
+    {
+        $data['status'] = ($data['is_active'] ?? true) ? 1 : 0;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function beforeUpdate(Model $model, array &$data): void
+    {
+        if (array_key_exists('is_active', $data)) {
+            $data['status'] = $data['is_active'] ? 1 : 0;
+        } elseif (array_key_exists('status', $data)) {
+            $data['is_active'] = (bool) $data['status'];   // an old caller setting only status still moves the real flag
+        }
     }
 
     /** @param  Keyvalue  $model */

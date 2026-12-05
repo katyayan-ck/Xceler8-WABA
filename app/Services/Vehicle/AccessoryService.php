@@ -8,11 +8,21 @@ use App\Models\Vehicle\AccessoryScope;
 use App\Models\Vehicle\Segment;
 use App\Models\Vehicle\Variant;
 use App\Models\Vehicle\VehicleModel;
+use App\Services\Utils\ImportLogService;
+use App\Services\Utils\SynonymService;
+use App\Services\Vehicle\Accessories\AccessoryItemService;
+use App\Services\Vehicle\Accessories\AccessoryScopeService;
+use App\Services\Vehicle\Pricing\PricingHistoryService;
+use App\Support\Workbook\HeaderRow;
+use App\Support\Workbook\SheetAliases;
+use App\Support\Workbook\WorkbookLists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Throwable;
 
 /**
@@ -37,7 +47,19 @@ class AccessoryService
 
     protected int $skipped = 0;
 
+    /** Labels every accessory sheet's header row carries (DEC-199: found below blank rows too). */
+    private const HEADER_LABELS = ['PART NO.', 'ITEM NAME'];
+
+    /** @var array<string, string> DEC-215: the catalogue sheets' columns (field code => title), registered as sheet ACCESSORIES */
+    public const COLUMNS = [
+        'part_no' => 'PART NO.', 'item_name' => 'ITEM NAME', 'mrp' => 'MRP (ROUNDED)', 'discount' => 'Discount',
+        'segment' => 'SEGMENT', 'model' => 'MODEL', 'variant' => 'VARIANT', 'permit' => 'PERMIT',
+    ];
+
     protected int $userId = 1;
+
+    /** DEC-217 (BUG-301): the date from which this import's new / changed prices apply (default: today). */
+    protected string $wef = '';
 
     protected ?ImportLog $log = null;
 
@@ -74,12 +96,15 @@ class AccessoryService
     // ─────────────────────────────────────────────────────────────
 
     /**
-     * Import multi-sheet workbook. Always purges existing catalog first.
+     * Import multi-sheet workbook. BUG-299: the catalogue is deactivated first (never deleted) and every part / scope the
+     * workbook lists is switched back on — a part dropped from the workbook stays inactive, so old bookings and
+     * quotations still find its name.
      *
      * @return array{success:bool,message:string,total_records:int,imported_count:int,skipped_count:int,errors_count:int,warnings:array}
      */
-    public function importExcel(string $path, int $userId = 1): array
+    public function importExcel(string $path, int $userId = 1, ?string $wef = null): array
     {
+        $this->wef = $wef ?: now()->toDateString();
         $this->resetCounters();
         $this->userId = $userId;
         $this->startLog($userId, basename($path));
@@ -89,12 +114,12 @@ class AccessoryService
                 throw new \InvalidArgumentException("File not found: {$path}");
             }
 
-            $sheets = Excel::toCollection(null, $path);
+            $sheets = Excel::toCollection($this->calculatedImport(), $path);   // BUG-266: formula cells as their values
 
             DB::transaction(function () use ($sheets) {
-                // Hard purge — fresh catalog every import
-                AccessoryScope::withTrashed()->forceDelete();   // every row, soft-deleted ones too; no model events
-                Accessory::withTrashed()->forceDelete();
+                // BUG-299: switch the catalogue off, never delete it; the rows below switch back on
+                AccessoryScope::query()->where('status', '!=', 0)->update(['status' => 0, 'updated_by' => $this->userId]);
+                Accessory::query()->where('status', '!=', 0)->update(['status' => 0, 'updated_by' => $this->userId]);
 
                 foreach ($sheets as $sheetName => $collection) {
                     $type = $this->resolveSheetType((string) $sheetName);
@@ -108,11 +133,19 @@ class AccessoryService
                         continue;
                     }
 
-                    $headers = $collection->first()->toArray();
-                    $collection->skip(1)->each(function ($row, $index) use ($headers, $type) {
-                        $rowNo = $index + 2;
+                    // DEC-199: the header may sit below blank rows; row numbers are the sheet's own (1-based)
+                    // DEC-215: registered alias titles read as the catalogue's own (header search only; data rows untouched)
+                    $top = $collection->map(fn ($r) => SheetAliases::apply(SheetAliases::ACCESSORIES, $r->toArray(), self::COLUMNS))->all();
+                    $at = HeaderRow::find($top, self::HEADER_LABELS);
+                    if ($at === null) {
+                        $this->warnings[] = "Sheet '{$sheetName}': header row (".implode(', ', self::HEADER_LABELS).') not found — skipped.';
+
+                        continue;
+                    }
+                    $headers = $top[$at];
+                    $collection->slice($at + 1)->each(function ($row, $index) use ($headers, $type) {
                         $assoc = $this->mapRowWithHeaders($row->toArray(), $headers);
-                        $this->processRow($rowNo, $assoc, $type);
+                        $this->processRow($index + 1, $assoc, $type);
                     });
                 }
             });
@@ -140,6 +173,15 @@ class AccessoryService
         ];
     }
 
+    /**
+     * DEC-239 (owner 06-11): Kazam and RTO tape are dealer charges (Dealer Charges - Segment Wise), never accessory items —
+     * the part number or the item name tells (KAZAM …, "RTO Tape").
+     */
+    public static function isDealerCharge(string $partNo, string $item): bool
+    {
+        return preg_match('/KAZAM|RTO\s*TAPE/i', $partNo.' '.$item) === 1;
+    }
+
     protected function processRow(int $rowNo, array $row, string $type): void
     {
         $this->total++;
@@ -155,6 +197,13 @@ class AccessoryService
             if ($partNo === '' || $item === '') {
                 $this->skipped++;
                 $this->warnings[] = "Row {$rowNo} [{$type}]: skipped (part/item missing)";
+
+                return;
+            }
+            if (self::isDealerCharge($partNo, $item)) {
+                // DEC-239 (owner 06-11): Kazam and RTO tape are priced only from Dealer Charges, never as accessory items
+                $this->skipped++;
+                $this->warnings[] = "Row {$rowNo} [{$type}]: {$item} ({$partNo}) is a dealer charge — priced from Dealer Charges, not imported as an accessory";
 
                 return;
             }
@@ -179,39 +228,44 @@ class AccessoryService
             // Permit only on GPS VLTD / RTO Tape; blank elsewhere → ANY
             $permitRaw = (string) ($this->cell($row, ['permit', 'Permit', 'PERMIT']) ?? '');
 
-            Accessory::updateOrCreate(
-                ['part_no' => $partNo],
-                [
-                    'type' => $type,
-                    'display_name' => null,
-                    'item' => $item,
-                    'ndp' => null,
-                    'mrp' => $mrp,
-                    'set_qty' => 1,
-                    'discount' => $discount,
+            // BUG-310: scopes first — a row whose names are all unknown is rejected before anything is saved
+            $scopes = $this->expandScopes($segRaw, $modelRaw, $variantRaw, $permitRaw, $rowNo);
+
+            // DEC-217 (BUG-301): a new part or a new MRP / discount gets this import's WEF and a history row; an unchanged
+            // price keeps its WEF (the catalogue is switched off first, so `status` is not compared)
+            $part = Accessory::firstOrNew(['part_no' => $partNo]);
+            $before = $part->exists ? ['type' => (string) $part->type, 'item' => (string) $part->item, 'mrp' => (float) $part->mrp, 'discount' => (float) $part->discount] : null;
+            $after = ['type' => $type, 'item' => $item, 'mrp' => (float) $mrp, 'discount' => (float) $discount];
+            $repriced = $before === null || abs($before['mrp'] - $after['mrp']) > 0.004 || abs($before['discount'] - $after['discount']) > 0.00004;
+            app(AccessoryItemService::class)->save($part->fill([
+                'type' => $type,
+                'display_name' => null,
+                'item' => $item,
+                'ndp' => null,
+                'mrp' => $mrp,
+                'set_qty' => 1,
+                'discount' => $discount,
+                'status' => 1,
+                'updated_by' => $this->userId,
+                'created_by' => $this->userId,
+            ] + ($repriced ? ['wef_date' => $this->wef] : [])));
+            if ($repriced && class_exists(PricingHistoryService::class)) {   // DEC-355: no pricing history in the WABA edition
+                app(PricingHistoryService::class)->accessory((int) $part->getKey(), $partNo, $this->wef, ['before' => $before, 'after' => $after],
+                    $before === null ? 'insert' : 'update');
+            }
+
+            foreach ($scopes as $scope) {
+                app(AccessoryScopeService::class)->save(AccessoryScope::firstOrNew([
+                    'part_no' => $partNo,
+                    'segment_code' => $scope['segment_code'],
+                    'model_code' => $scope['model_code'],
+                    'variant_code' => $scope['variant_code'],
+                    'permit' => $scope['permit'],
+                ])->fill([
                     'status' => 1,
                     'updated_by' => $this->userId,
                     'created_by' => $this->userId,
-                ]
-            );
-
-            $scopes = $this->expandScopes($segRaw, $modelRaw, $variantRaw, $permitRaw, $rowNo);
-
-            foreach ($scopes as $scope) {
-                AccessoryScope::updateOrCreate(
-                    [
-                        'part_no' => $partNo,
-                        'segment_code' => $scope['segment_code'],
-                        'model_code' => $scope['model_code'],
-                        'variant_code' => $scope['variant_code'],
-                        'permit' => $scope['permit'],
-                    ],
-                    [
-                        'status' => 1,
-                        'updated_by' => $this->userId,
-                        'created_by' => $this->userId,
-                    ]
-                );
+                ]));
             }
 
             $this->imported++;
@@ -281,10 +335,12 @@ class AccessoryService
         $rows = [];
         foreach ($segCodes as $seg) {
             foreach ($mdlCodes as $mdl) {
+                // BUG-267: a named model decides the segment — "PERSONAL" (→ PV) on a BE 6 row must not hide it from BEV
+                $rowSeg = $mdl !== null ? ($this->modelSegment($mdl) ?? $seg) : $seg;
                 foreach ($varCodes as $var) {
                     foreach ($permits as $permit) {
                         $rows[] = [
-                            'segment_code' => $seg,
+                            'segment_code' => $rowSeg,
                             'model_code' => $mdl,
                             'variant_code' => $var,
                             'permit' => $permit,
@@ -297,6 +353,29 @@ class AccessoryService
         return array_values(array_unique($rows, SORT_REGULAR));
     }
 
+    /**
+     * BUG-266: the owner's MRP (ROUNDED) cells are formulas; read without calculation they arrive as "=ROUND(…)" text and
+     * every MRP became 0. This import object asks Laravel Excel for the calculated values.
+     */
+    protected function calculatedImport(): WithCalculatedFormulas
+    {
+        return new class implements WithCalculatedFormulas {};
+    }
+
+    /** @var array<string, string|null> model code => its segment code (memo for one import) */
+    protected array $modelSegments = [];
+
+    /** The segment a model belongs to (BUG-267), null when the model is unknown. */
+    protected function modelSegment(string $modelCode): ?string
+    {
+        if (! array_key_exists($modelCode, $this->modelSegments)) {
+            $segment = VehicleModel::query()->where('code', $modelCode)->value('segment_code');
+            $this->modelSegments[$modelCode] = $segment !== null ? strtoupper((string) $segment) : null;
+        }
+
+        return $this->modelSegments[$modelCode];
+    }
+
     protected function resolveSegments(string $raw, int $rowNo): array
     {
         if ($raw === '' || strtoupper(trim($raw)) === 'ANY' || strtoupper(trim($raw)) === 'ALL') {
@@ -304,7 +383,7 @@ class AccessoryService
         }
 
         $out = [];
-        foreach ($this->splitList($raw) as $piece) {
+        foreach ($this->splitList($raw, true) as $piece) {
             $key = strtoupper($piece);
             if (array_key_exists($key, $this->segmentAliases)) {
                 $out[] = $this->segmentAliases[$key];
@@ -318,12 +397,16 @@ class AccessoryService
             if ($code) {
                 $out[] = strtoupper($code);
             } else {
-                $this->warnings[] = "Row {$rowNo}: segment '{$piece}' not found → ANY";
-                $out[] = null;
+                // BUG-310: an unknown segment is skipped, never widened to ANY
+                $this->warnings[] = "Row {$rowNo}: segment '{$piece}' is not in the vehicle master — skipped";
             }
         }
 
-        return $out ?: [null];
+        if ($out === []) {
+            throw new \InvalidArgumentException('none of its names is in the vehicle master — row not imported (BUG-310)');
+        }
+
+        return $out;
     }
 
     protected function resolveModels(string $raw, int $rowNo): array
@@ -333,21 +416,27 @@ class AccessoryService
         }
 
         $out = [];
-        foreach ($this->splitList($raw) as $piece) {
+        foreach ($this->splitList($raw, true) as $piece) {
             $code = $this->matchModelCode($piece);
             if ($code) {
                 $out[] = $code;
             } else {
                 // Segment names sometimes appear in MODEL column (BEV, PERSONAL…) — treat as ANY quietly
                 $upper = strtoupper(trim($piece));
-                if (! isset($this->segmentAliases[$upper]) && ! in_array($upper, ['BEV', 'PV', 'CV', 'LMM'], true)) {
-                    $this->warnings[] = "Row {$rowNo}: model '{$piece}' not found → ANY";
+                if (isset($this->segmentAliases[$upper]) || in_array($upper, ['BEV', 'PV', 'CV', 'LMM'], true)) {
+                    $out[] = null;   // a segment name in the MODEL column means the whole segment (deliberate)
+                } else {
+                    // BUG-310: an unknown model is skipped, never widened to ANY
+                    $this->warnings[] = "Row {$rowNo}: model '{$piece}' is not in the vehicle master — skipped";
                 }
-                $out[] = null;
             }
         }
 
-        return $out ?: [null];
+        if ($out === []) {
+            throw new \InvalidArgumentException('none of its names is in the vehicle master — row not imported (BUG-310)');
+        }
+
+        return $out;
     }
 
     protected function resolveVariants(string $raw, int $rowNo): array
@@ -372,12 +461,16 @@ class AccessoryService
             if ($rec) {
                 $out[] = $rec->code;
             } else {
-                $this->warnings[] = "Row {$rowNo}: variant '{$piece}' not found → ANY";
-                $out[] = null;
+                // BUG-310: an unknown variant is skipped, never widened to ANY
+                $this->warnings[] = "Row {$rowNo}: variant '{$piece}' is not in the vehicle master — skipped";
             }
         }
 
-        return $out ?: [null];
+        if ($out === []) {
+            throw new \InvalidArgumentException('none of its names is in the vehicle master — row not imported (BUG-310)');
+        }
+
+        return $out;
     }
 
     protected function resolvePermits(string $raw): array
@@ -413,45 +506,12 @@ class AccessoryService
             return null;
         }
 
-        // Common Excel → master code aliases (0 vs O, spacing, marketing names)
-        $aliases = [
-            'BE 6' => 'BE6',
-            'BE6' => 'BE6',
-            'XEV 9E' => 'XEV9E',
-            'XEV9E' => 'XEV9E',
-            'XEV 9S' => 'XEV9S',
-            'XEV9S' => 'XEV9S',
-            'XUV 3X0' => 'XUV 3XO',
-            'XUV3X0' => 'XUV 3XO',
-            'XUV 3XO' => 'XUV 3XO',
-            'XUV3XO' => 'XUV 3XO',
-            'XUV 3XO EV' => 'XUV3XO EV',
-            'XUV3XOEV' => 'XUV3XO EV',
-            'XUV 400' => 'XUV400',
-            'XUV400' => 'XUV400',
-            'XUV 700' => 'XUV700',
-            'XUV700' => 'XUV700',
-            'XUV 7XO' => 'XUV7XO',
-            'XUV7XO' => 'XUV7XO',
-            'XUV 9S' => 'XUV9S', // may not exist — fall through to DB
-            'THAR ROXX' => 'THAR ROXX',
-            'THARROXX' => 'THAR ROXX',
-            'SCORPIO N' => 'SCORPIO-N',
-            'SCORPIO-N' => 'SCORPIO-N',
-            'SCORPION' => 'SCORPIO-N',
-            'SCORPIO CLASSIC' => 'SCORPIO',
-            'SCORPIOCLASSIC' => 'SCORPIO',
-            'BOLERO NEO' => 'BOLERO NEO',
-            'BOLERONEO' => 'BOLERO NEO',
-            'MAXX HD' => 'MAXX HD',
-            'MAXX CITY' => 'MAXX CITY',
-        ];
-
-        $upperKey = strtoupper($piece);
-        if (isset($aliases[$upperKey])) {
-            $piece = $aliases[$upperKey];
+        // DEC-153: known spellings ("3-X0", "3OO", "SCORPIO CLASSIC" …) come from the synonym service (entity type
+        // Model, canonical = model code); the list that lived here moved into the synonym table
+        $synonym = app(SynonymService::class)->getSynonym('Model', $piece);
+        if ($synonym !== null && VehicleModel::query()->where('code', $synonym)->exists()) {
+            return $synonym;
         }
-
         $normalized = strtoupper(preg_replace('/[\s\-_]+/', '', $piece));
 
         // 1) Exact / normalized match on code
@@ -683,6 +743,24 @@ class AccessoryService
     }
 
     /**
+     * Item names of a comma-separated part-number list (a booking's `accessories`), in the list's order; unknown part
+     * numbers are skipped. One query; deleted items still named (DEC-161 — replaces the empty booking accessory table).
+     *
+     * @return list<string>
+     */
+    public function itemNames(?string $partNos): array
+    {
+        $parts = array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $partNos)))));
+        if ($parts === []) {
+            return [];
+        }
+        $items = Accessory::withTrashed()->whereIn('part_no', $parts)->pluck('item', 'part_no')
+            ->mapWithKeys(fn ($item, $part) => [strtoupper((string) $part) => (string) $item]);
+
+        return array_values(array_filter(array_map(fn ($p) => $items[strtoupper($p)] ?? null, $parts)));
+    }
+
+    /**
      * Full bundle for a vehicle (excludes RTO_Tape + Kazam).
      * All four scope args are required (use 'ANY' for catalog-wide).
      */
@@ -885,23 +963,34 @@ class AccessoryService
 
     protected function resolveSheetType(string $sheetName): ?string
     {
-        // Excel may pass numeric index when using toCollection — try title if available
         $key = strtolower(trim($sheetName));
-        if (isset($this->sheetTypeMap[$key])) {
-            return $this->sheetTypeMap[$key];
-        }
 
-        // Numeric index: map by order if sheet name is "0","1",...
-        // Caller should prefer named sheets; fallback null
-        return null;
+        return $this->sheetTypeMap[$key] ?? null;   // unknown title → the caller falls back to the sheet's position
+    }
+
+    /**
+     * The workbook's sheet titles in order (BUG-265: `Excel::toCollection()` keys sheets by position only).
+     *
+     * @return list<string> empty when the file cannot be read this way
+     */
+    protected function sheetNames(string $path): array
+    {
+        try {
+            $reader = IOFactory::createReaderForFile($path);
+
+            return method_exists($reader, 'listWorksheetNames') ? array_values($reader->listWorksheetNames($path)) : [];   // CSV has no sheet names
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     /**
      * When Maatwebsite returns numeric sheet keys, map by position.
      * Order matches the Accessories.xlsx workbook.
      */
-    public function importExcelWithSheetOrder(string $path, int $userId = 1): array
+    public function importExcelWithSheetOrder(string $path, int $userId = 1, ?string $wef = null): array
     {
+        $this->wef = $wef ?: now()->toDateString();
         $this->resetCounters();
         $this->userId = $userId;
         $this->startLog($userId, basename($path));
@@ -916,20 +1005,25 @@ class AccessoryService
             6 => Accessory::TYPE_KAZAM,
         ];
 
+        $fatal = false;
         try {
             if (! is_file($path)) {
                 throw new \InvalidArgumentException("File not found: {$path}");
             }
 
-            $sheets = Excel::toCollection(null, $path);
+            $sheets = Excel::toCollection($this->calculatedImport(), $path);   // BUG-266: formula cells as their values
+            $names = $this->sheetNames($path);
 
-            DB::transaction(function () use ($sheets, $orderMap) {
-                AccessoryScope::withTrashed()->forceDelete();   // every row, soft-deleted ones too; no model events
-                Accessory::withTrashed()->forceDelete();
+            DB::transaction(function () use ($sheets, $orderMap, $names) {
+                // BUG-299: switch the catalogue off, never delete it; the rows below switch back on
+                AccessoryScope::query()->where('status', '!=', 0)->update(['status' => 0, 'updated_by' => $this->userId]);
+                Accessory::query()->where('status', '!=', 0)->update(['status' => 0, 'updated_by' => $this->userId]);
 
                 $index = 0;
                 foreach ($sheets as $sheetName => $collection) {
-                    $type = $this->resolveSheetType((string) $sheetName)
+                    // BUG-265: toCollection keys sheets by position, so the real title comes from the workbook
+                    $sheetName = $names[$index] ?? (string) $sheetName;
+                    $type = $this->resolveSheetType($sheetName)
                         ?? ($orderMap[$index] ?? null);
                     $index++;
 
@@ -941,14 +1035,24 @@ class AccessoryService
                         continue;
                     }
 
-                    $headers = $collection->first()->toArray();
-                    $collection->skip(1)->each(function ($row, $rowIndex) use ($headers, $type) {
+                    // DEC-199: the header may sit below blank rows; row numbers are the sheet's own (1-based)
+                    // DEC-215: registered alias titles read as the catalogue's own (header search only; data rows untouched)
+                    $top = $collection->map(fn ($r) => SheetAliases::apply(SheetAliases::ACCESSORIES, $r->toArray(), self::COLUMNS))->all();
+                    $at = HeaderRow::find($top, self::HEADER_LABELS);
+                    if ($at === null) {
+                        $this->warnings[] = "Sheet '{$sheetName}': header row (".implode(', ', self::HEADER_LABELS).') not found — skipped.';
+
+                        continue;
+                    }
+                    $headers = $top[$at];
+                    $collection->slice($at + 1)->each(function ($row, $rowIndex) use ($headers, $type) {
                         $assoc = $this->mapRowWithHeaders($row->toArray(), $headers);
-                        $this->processRow($rowIndex + 2, $assoc, $type);
+                        $this->processRow($rowIndex + 1, $assoc, $type);
                     });
                 }
             });
         } catch (Throwable $e) {
+            $fatal = true;
             $this->errors[] = $e->getMessage();
             Log::error('AccessoryService::importExcelWithSheetOrder failed', [
                 'error' => $e->getMessage(),
@@ -957,11 +1061,12 @@ class AccessoryService
 
         $this->finishLog();
 
-        $success = count($this->errors) === 0;
+        // DEC-237 (X60): a row that cannot be imported is reported and skipped — only a failure of the whole import fails it
+        $success = ! $fatal;
 
         return [
             'success' => $success,
-            'message' => $success ? 'Import completed' : 'Import completed with errors',
+            'message' => ! $success ? 'Import failed' : ($this->errors === [] ? 'Import completed' : 'Import completed — '.count($this->errors).' row(s) not imported'),
             'total_records' => $this->total,
             'imported_count' => $this->imported,
             'skipped_count' => $this->skipped,
@@ -999,9 +1104,11 @@ class AccessoryService
         return null;
     }
 
-    protected function splitList(string $raw): array
+    protected function splitList(string $raw, bool $slash = false): array
     {
-        return array_values(array_filter(array_map('trim', preg_split('/[,;|]+/', $raw))));
+        // DEC-160: a piece picked from the export's dropdown reads `CODE : Name`; keep its code.
+        // DEC-237: model / segment lists also split on "/" ("XUV7XO/ SCORPIO") — names there never hold a slash.
+        return array_values(array_filter(array_map(fn (string $piece) => trim((string) WorkbookLists::code(trim($piece))), preg_split($slash ? '#[,;|/]+#' : '/[,;|]+/', $raw) ?: [])));
     }
 
     protected function toDecimal(mixed $v): ?float
@@ -1043,12 +1150,10 @@ class AccessoryService
             return;
         }
         try {
-            $this->log = ImportLog::forceCreate([
+            $this->log = app(ImportLogService::class)->start([   // DEC-177
                 'user_id' => $userId,
                 'filename' => $filename,
                 'import_type' => 'vehicle_accessories',
-                'status' => 'processing',
-                'started_at' => now(),
                 'warnings' => ['module' => 'vehicle_accessories'],
             ]);
         } catch (Throwable) {
@@ -1062,7 +1167,7 @@ class AccessoryService
             return;
         }
         try {
-            $this->log->forceFill([
+            app(ImportLogService::class)->finish($this->log, [   // DEC-177
                 'total_records' => $this->total,
                 'imported_count' => $this->imported,
                 'skipped_count' => $this->skipped,
@@ -1072,7 +1177,7 @@ class AccessoryService
                 'status' => count($this->errors) ? 'partial' : 'success',
                 'completed_at' => now(),
                 'duration_seconds' => optional($this->log->started_at)->diffInSeconds(now()),
-            ])->save();
+            ]);
         } catch (Throwable) {
             // ignore log failures
         }

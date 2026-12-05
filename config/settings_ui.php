@@ -10,7 +10,7 @@
 | the "Other" tab, so nothing is hidden.
 |
 | Tab `permissions`: any one of them opens the tab (DEC-091: utl.settings.mg for all; pricing also prc.wkfl.mg).
-| A section may instead name a `handler`: its values live in their own service, not in settings (none on the lite edition).
+| A section may instead name a `handler` (pricing_holds, tcs): its values live in their own service, not in settings.
 | Key options: input = text | url | email | number | switch | select | textarea | secret | image | json | readonly;
 | `options` (select), `min` / `max` (number), `help`.
 */
@@ -76,14 +76,35 @@ return [
                     'sms.otp_max_per_15min' => ['input' => 'number', 'min' => 1, 'max' => 20],
                 ]],
                 'whatsapp' => ['label' => 'WhatsApp & calls', 'keys' => [
-                    'whatsapp.driver' => ['input' => 'text'], 'whatsapp.session_hours' => ['input' => 'number', 'min' => 1, 'max' => 72],
-                    'whatsapp.webhook_secret' => ['input' => 'secret'], 'telephony.driver' => ['input' => 'text'],
+                    // DEC-292: WhatsApp sends through the WABA module; only the facade defaults are settings here
+                    'whatsapp.default_account' => ['input' => 'text'], 'whatsapp.notify_template' => ['input' => 'text'], 'whatsapp.send_per_minute' => ['input' => 'number', 'min' => 1, 'max' => 1000],
+                    'whatsapp.spoof' => ['input' => 'select', 'options' => ['auto' => 'auto', 'on' => 'on', 'off' => 'off']],
+                    'telephony.driver' => ['input' => 'text'],
                     'telephony.mask' => ['input' => 'switch'], 'telephony.recording_grace_minutes' => ['input' => 'number', 'min' => 0, 'max' => 1440],
                 ]],
                 'delivery' => ['label' => 'Delivery rules', 'keys' => [
-                    'notify.quiet_hours' => ['input' => 'text'], 'comms.promo_window' => ['input' => 'text'],
+                    'notify.quiet_hours' => ['input' => 'text'], 'notify.business_enabled' => ['input' => 'switch'], 'comms.promo_window' => ['input' => 'text'],
                     'comms.max_attempts' => ['input' => 'number', 'min' => 1, 'max' => 10], 'comms.webhook_secret' => ['input' => 'secret'],
                     'templates.strict_locale' => ['input' => 'switch'],
+                ]],
+            ],
+        ],
+
+        'pricing' => [
+            'label' => 'Pricing', 'icon' => 'la-rupee-sign', 'permissions' => ['utl.settings.mg', 'prc.wkfl.mg'],
+            'sections' => [
+                // service-backed (DEC-091 owner answer 2): holds through PricingHoldService, TCS through TcsConfigService
+                'holds' => ['label' => 'Price-list hold', 'handler' => 'pricing_holds'],
+                'tcs' => ['label' => 'TCS', 'handler' => 'tcs'],
+                'insurance' => ['label' => 'Insurance', 'keys' => [
+                    'pricing.insurance.od_discount_pct' => ['input' => 'number', 'min' => 0, 'max' => 100],
+                    'pricing.insurance.gst_pct' => ['input' => 'number', 'min' => 0, 'max' => 100],
+                    'pricing.insurance.goods_tp_gst_pct' => ['input' => 'number', 'min' => 0, 'max' => 100],
+                ]],
+                'onroad' => ['label' => 'RTO & dealer charges', 'keys' => [
+                    'pricing.rto.round_up_to' => ['input' => 'number', 'min' => 1, 'max' => 100000],
+                    'pricing.dealer_charges.include_cod' => ['input' => 'switch'],
+                    'pricing.last_updated_at' => ['input' => 'readonly'],
                 ]],
             ],
         ],
@@ -91,7 +112,8 @@ return [
         'users' => [
             'label' => 'User behaviour', 'icon' => 'la-user-cog', 'permissions' => $manage,
             'sections' => [
-                'appearance' => ['label' => 'Density', 'keys' => [
+                'appearance' => ['label' => 'Appearance', 'keys' => [
+                    'ui.appearance_enabled' => ['input' => 'switch'],
                     'ui.density.text' => ['input' => 'select', 'options' => ['xs' => 'Extra small', 'sm' => 'Small', 'md' => 'Standard', 'lg' => 'Large']],
                     'ui.density.space' => ['input' => 'select', 'options' => ['compact' => 'Compact', 'cozy' => 'Cozy', 'comfortable' => 'Comfortable']],
                 ]],
@@ -120,6 +142,8 @@ return [
                     'security.idle_warning_seconds' => ['input' => 'number', 'min' => 10, 'max' => 600],
                     'security.screen_lock_enabled' => ['input' => 'switch'],
                     'security.unlock_max_attempts' => ['input' => 'number', 'min' => 1, 'max' => 20],
+                    'security.impersonation_enabled' => ['input' => 'switch'],
+                    'security.impersonation_minutes' => ['input' => 'number', 'min' => 5, 'max' => 240],
                     'security.csp_mode' => ['input' => 'select', 'options' => ['off' => 'Off', 'report' => 'Report only', 'enforce' => 'Enforce']],
                 ]],
                 'data' => ['label' => 'Data access', 'keys' => [
@@ -153,6 +177,24 @@ return [
                     'monitor.disk_free_min_pct' => ['input' => 'number', 'min' => 1, 'max' => 90],
                     'monitor.queue_max_wait_minutes' => ['input' => 'number', 'min' => 5, 'max' => 1440],
                     'monitor.errors_per_hour_max' => ['input' => 'number', 'min' => 1, 'max' => 10000],
+                ]],
+                'fleet' => ['label' => 'Fleet / GPS (DEC-140)', 'keys' => [
+                    'fleet.gps.webhook_secret' => ['input' => 'secret', 'help' => 'Shared with the GPS service; it signs every webhook. Blank = webhooks accepted only on local / test machines.'],
+                    'fleet.gps.offline_minutes' => ['input' => 'number', 'min' => 1, 'max' => 1440],
+                    'fleet.odometer_tolerance_km' => ['input' => 'number', 'min' => 0, 'max' => 100],
+                    'fleet.gps.live_refresh_seconds' => ['input' => 'number', 'min' => 5, 'max' => 600],
+                    'fleet.gps.track_minutes' => ['input' => 'number', 'min' => 0, 'max' => 1440],
+                    'fleet.gps.retention_days' => ['input' => 'number', 'min' => 30, 'max' => 3650],
+                    'fleet.gps.sandbox_enabled' => ['input' => 'switch', 'help' => 'Devices of the SANDBOX provider drive loops around Bikaner. Off unless turned on (DEC-345); keep off on production.'],
+                    'fleet.gps.generic.mode' => ['input' => 'select', 'options' => ['webhook' => 'The service pushes (webhook)', 'pull' => 'We ask every minute (pull)']],
+                    'fleet.gps.generic.base_url' => ['input' => 'url'],
+                    'fleet.gps.generic.latest_path' => ['input' => 'text'],
+                    'fleet.gps.generic.auth_header' => ['input' => 'text'],
+                    'fleet.gps.generic.auth_prefix' => ['input' => 'text'],
+                    'fleet.gps.generic.token' => ['input' => 'secret'],
+                    'fleet.gps.generic.list_path' => ['input' => 'text'],
+                    'fleet.gps.generic.field_map' => ['input' => 'json', 'help' => 'e.g. {"device_id": "imei", "recorded_at": "gps_time", "lat": "position.latitude", "lng": "position.longitude", "speed_kmh": "speed", "ignition": "acc"}; unmapped fields use the platform names.'],
+                    'fleet.gps.generic.speed_factor' => ['input' => 'text'],
                 ]],
             ],
         ],

@@ -9,7 +9,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** A user type a person holds (employee, customer, DSA…), one of them primary. */
+/**
+ * A user type a person holds (employee, customer, DSA…), one of them primary.
+ *
+ * @property mixed $is_active
+ * @property mixed $is_primary
+ * @property mixed $meta
+ * @property mixed $person_code
+ * @property mixed $user_id
+ * @property mixed $user_type
+ */
 class PersonUserType extends BaseModel
 {
     use CrudTrait, SoftDeletes;
@@ -24,6 +33,12 @@ class PersonUserType extends BaseModel
         'Associate',
         'Promoter',
         'Referrer',
+    ];
+
+    /** DEC-286: the shown name of each type code (the Person list's Person Type column). */
+    public const TYPE_NAMES = [
+        'Emp' => 'Employee', 'Cust' => 'Customer', 'DSA' => 'DSA', 'Insurer' => 'Insurer',
+        'Associate' => 'Associate', 'Promoter' => 'Promoter', 'Referrer' => 'Referrer',
     ];
 
     protected $fillable = [
@@ -54,7 +69,11 @@ class PersonUserType extends BaseModel
         return $this->belongsTo(Person::class, 'person_code', 'person_code');
     }
 
-    /** The login user linked to this user type, if any. */
+    /**
+     * The login user linked to this user type, if any.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -83,18 +102,5 @@ class PersonUserType extends BaseModel
     public function scopeForPerson(Builder $query, string $personCode): Builder
     {
         return $query->where('person_code', $personCode);
-    }
-
-    /** Make this the person's primary user type (the others lose the flag). */
-    public function makePrimary(): void
-    {
-        static::where('person_code', $this->person_code)
-            ->where('is_primary', true)
-            ->where('id', '!=', $this->id)
-            ->whereNull('deleted_at')
-            ->update(['is_primary' => false]);
-
-        $this->is_primary = true;
-        $this->save();
     }
 }

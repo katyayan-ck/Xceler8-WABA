@@ -39,7 +39,7 @@ class VehicleEntityServicesTest extends TestCase
         ]);
 
         $this->assertSame('ZETA-ROXX-PLUS', $model->code);
-        $this->assertSame('Zeta Roxx', $model->name);
+        $this->assertSame('zeta roxx', $model->name);   // DEC-252: names keep the case they were typed in
         $this->assertSame($sub->code, $model->sub_segment_code);
         $this->assertTrue((bool) $model->is_active);
     }
@@ -93,10 +93,8 @@ class VehicleEntityServicesTest extends TestCase
     public function test_taxi_price_accepts_only_yes_or_no(): void
     {
         $sub = $this->aSubSegment();
-        $model = VehicleModel::where('segment_code', $sub->segment_code)->where('sub_segment_code', $sub->code)->value('code');
-        if (! $model) {
-            $this->markTestSkipped('No model under the chosen sub segment.');
-        }
+        $model = VehicleModel::where('segment_code', $sub->segment_code)->where('sub_segment_code', $sub->code)->value('code')
+            ?? app(VehicleModelService::class)->create(['segment_code' => $sub->segment_code, 'sub_segment_code' => $sub->code, 'code' => 'ZTTAXIM', 'name' => 'Zeta Taxi'])->code;
 
         $this->expectException(ValidationException::class);
         app(VariantService::class)->create(['segment_code' => $sub->segment_code, 'sub_segment_code' => $sub->code, 'model_code' => $model, 'code' => '1ZTTAXI', 'oem_name' => 'X', 'taxi_price' => 'maybe']);
@@ -109,5 +107,24 @@ class VehicleEntityServicesTest extends TestCase
         $model = new VehicleModel(['code' => 'thar roxx', 'name' => 'thar roxx', 'segment_code' => 'pv']);
         $model->applyColumnTransformations();
         $this->assertSame('THAR-ROXX', $model->code);
+    }
+
+    /** DEC-154: moving a model to another sub-segment carries its variants (they must match their model). */
+    public function test_a_model_moved_to_another_sub_segment_carries_its_variants(): void
+    {
+        $subs = SubSegment::query()->where('is_active', true)->get(['code', 'segment_code'])->groupBy('segment_code')->first(fn ($g) => $g->count() >= 2);
+        if (! $subs) {
+            $this->markTestSkipped('No segment with two sub-segments on the test copy.');
+        }
+        [$from, $to] = [$subs[0], $subs[1]];
+        $models = app(VehicleModelService::class);
+        $model = $models->create(['segment_code' => $from->segment_code, 'sub_segment_code' => $from->code, 'code' => 'ZT-MOVE', 'name' => 'Zeta Move']);
+        $variant = app(VariantService::class)->create(['segment_code' => $from->segment_code, 'sub_segment_code' => $from->code, 'model_code' => 'ZT-MOVE', 'code' => '1ZTMOVEWH', 'oem_name' => 'Zeta Move AX']);
+
+        $models->update($model, ['sub_segment_code' => $to->code]);
+
+        $this->assertSame($to->code, $variant->fresh()->sub_segment_code);
+        app(VariantService::class)->update($variant->fresh(), ['oem_name' => 'Zeta Move AX2']);   // still editable
+        $this->assertSame('ZETA MOVE AX2', strtoupper((string) $variant->fresh()->oem_name));
     }
 }

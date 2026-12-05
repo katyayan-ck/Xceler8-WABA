@@ -4,7 +4,10 @@ namespace App\Models\IAM;
 
 use App\Models\BaseModel;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * OtpToken Model
@@ -18,14 +21,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $user_id Foreign key to users table
  * @property string $mobile 10-digit mobile number
  * @property string $otp_hash Bcrypt hashed OTP
- * @property \Carbon\Carbon $expires_at ISO 8601 timestamp
- * @property \Carbon\Carbon|null $used_at ISO 8601 timestamp when OTP was consumed
+ * @property Carbon $expires_at ISO 8601 timestamp
+ * @property Carbon|null $used_at ISO 8601 timestamp when OTP was consumed
  * @property int|null $created_by User who created the record
  * @property int|null $updated_by User who updated the record
  * @property int|null $deleted_by User who deleted the record
- * @property \Carbon\Carbon $created_at ISO 8601 creation timestamp
- * @property \Carbon\Carbon $updated_at ISO 8601 update timestamp
- * @property \Carbon\Carbon|null $deleted_at ISO 8601 soft delete timestamp
+ * @property Carbon $created_at ISO 8601 creation timestamp
+ * @property Carbon $updated_at ISO 8601 update timestamp
+ * @property Carbon|null $deleted_at ISO 8601 soft delete timestamp
  *
  * @method static where(...$args) Query builder
  * @method static create(array $data) Create new record
@@ -42,7 +45,7 @@ class OtpToken extends BaseModel
     /**
      * Mass assignable attributes
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'user_id',
@@ -73,7 +76,7 @@ class OtpToken extends BaseModel
     /**
      * Hidden attributes (not shown in JSON responses)
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'otp_hash', // Never expose hashed OTP
@@ -82,7 +85,7 @@ class OtpToken extends BaseModel
     /**
      * Enable soft deletes for audit trail
      */
-    use \Illuminate\Database\Eloquent\SoftDeletes;
+    use SoftDeletes;
 
     // ╔════════════════════════════════════════════════════════╗
     // ║ RELATIONSHIPS ║
@@ -90,8 +93,6 @@ class OtpToken extends BaseModel
 
     /**
      * Relationship: User who owns this OTP token
-     *
-     * @return BelongsTo
      */
     public function user(): BelongsTo
     {
@@ -100,8 +101,6 @@ class OtpToken extends BaseModel
 
     /**
      * Relationship: User who created this record
-     *
-     * @return BelongsTo
      */
     public function createdByUser(): BelongsTo
     {
@@ -110,8 +109,6 @@ class OtpToken extends BaseModel
 
     /**
      * Relationship: User who updated this record
-     *
-     * @return BelongsTo
      */
     public function updatedByUser(): BelongsTo
     {
@@ -125,8 +122,8 @@ class OtpToken extends BaseModel
     /**
      * Scope: Get only unexpired OTPs
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Builder  $query
+     * @return Builder
      */
     public function scopeNotExpired($query)
     {
@@ -136,8 +133,8 @@ class OtpToken extends BaseModel
     /**
      * Scope: Get only unused OTPs
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Builder  $query
+     * @return Builder
      */
     public function scopeNotUsed($query)
     {
@@ -147,9 +144,9 @@ class OtpToken extends BaseModel
     /**
      * Scope: Get OTP for specific mobile
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @param string $mobile 10-digit mobile number
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Builder  $query
+     * @param  string  $mobile  10-digit mobile number
+     * @return Builder
      */
     public function scopeForMobile($query, string $mobile)
     {
@@ -159,9 +156,9 @@ class OtpToken extends BaseModel
     /**
      * Scope: Get OTP for specific user
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @param int $userId User ID
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Builder  $query
+     * @param  int  $userId  User ID
+     * @return Builder
      */
     public function scopeForUser($query, int $userId)
     {
@@ -174,8 +171,6 @@ class OtpToken extends BaseModel
 
     /**
      * Check if OTP is expired
-     *
-     * @return bool
      */
     public function isExpired(): bool
     {
@@ -184,39 +179,9 @@ class OtpToken extends BaseModel
 
     /**
      * Check if OTP is used
-     *
-     * @return bool
      */
     public function isUsed(): bool
     {
         return $this->used_at !== null;
-    }
-
-    /**
-     * Mark OTP as used
-     *
-     * @return bool
-     */
-    public function markAsUsed(): bool
-    {
-        return $this->update([
-            'used_at' => now(),
-            'updated_by' => auth()->id() ?? $this->user_id,
-        ]);
-    }
-
-    /**
-     * Get human-readable expiration time remaining
-     *
-     * @return string|null
-     */
-    public function getExpirationRemaining(): ?string
-    {
-        if ($this->isExpired()) {
-            return 'Expired';
-        }
-
-        $minutes = now()->diffInMinutes($this->expires_at);
-        return $minutes . ' minute' . ($minutes !== 1 ? 's' : '');
     }
 }

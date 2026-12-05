@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Models\CRM\Campaign;
+use App\Models\Module\Booking\Booking;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -20,21 +20,18 @@ class BaseModelAuditDetailsTest extends TestCase
         $user = User::role('superadmin')->firstOrFail();
         $this->app['auth']->guard('backpack')->setUser($user);
 
-        $record = Campaign::withoutDataScope()->create(['name' => 'Audit test', 'activity_code' => 'TEST', 'start_date' => '2026-10-01', 'end_date' => '2026-10-31',
-            'branch_code' => '', 'location_code' => '', 'segment_code' => '', 'model_code' => '',
-            'created_by' => $user->id,   // tests run in the console, where BaseModel stamps no actor (lite: campaigns stand in for bookings)
-        ]);
+        $booking = Booking::create(['pending_remark' => '', 'booking_amount' => 10000]);
 
-        $details = $record->fresh()->getCreationDetails();
+        $details = $booking->fresh()->getCreationDetails();
         $this->assertSame($user->id, (int) $details['created_by_id']);
         $this->assertSame($user->display_name, $details['created_by_name']);
     }
 
     public function test_a_record_without_an_actor_reads_system(): void
     {
-        $record = new Campaign(['name' => 'Audit test']);
+        $booking = new Booking(['pending_remark' => '']);
 
-        $this->assertNull($record->created_by);
-        $this->assertSame('System', $record->getCreationDetails()['created_by_name']);
+        $this->assertNull($booking->created_by);
+        $this->assertSame('System', $booking->getCreationDetails()['created_by_name']);
     }
 }

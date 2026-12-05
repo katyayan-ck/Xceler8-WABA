@@ -55,7 +55,7 @@
                 <div class="list-group-item"><i class="la la-list text-primary me-2"></i>Multi-selects: <code>&lt;x-ui.select multiple&gt;</code> (Select2). Uploads: <code>&lt;x-ui.upload&gt;</code>.</div>
                 <div class="list-group-item"><i class="la la-table text-primary me-2"></i>AG-Grid: don't pass <code>theme</code>; the global hook applies the Tabler-bound theme.</div>
                 <div class="list-group-item"><i class="la la-mobile text-primary me-2"></i>Responsive: grid classes, <code>.table-responsive</code>, no fixed pixel widths, tap targets ≥ 40px.</div>
-                <div class="list-group-item"><i class="la la-chart-bar text-primary me-2"></i>Charts: ApexCharts via <code>@@basset</code> (pinned 3.54.1), colours from the Tabler CSS variables — see the dashboard source.</div>
+                <div class="list-group-item"><i class="la la-chart-bar text-primary me-2"></i>Charts: ApexCharts via <code>@@basset</code> (pinned 3.54.1), colours from <code>XL.theme.token()</code>, re-render on <code>XL.theme.onChange</code> — see the dashboard source.</div>
             </div>
         </div>
     </div>

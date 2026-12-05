@@ -69,14 +69,14 @@ return [
         /**
          * The color mode used by default.
          */
-        'defaultColorMode' => 'light', // system, light, dark
+        'defaultColorMode' => 'system', // system, light, dark
 
         /**
          * When true, a switch is displayed to let admins choose their favorite theme mode.
          * When false, the theme will only use the "defaultColorMode" set above.
          * In case "defaultColorMode" is null, system is the default.
          */
-        'showColorModeSwitcher' => false,   // lite edition (DEC-120)
+        'showColorModeSwitcher' => true,
 
         /**
          * Fix the top-header component (present in "vertical_transparent") and the menu when the layout type is set as "horizontal".

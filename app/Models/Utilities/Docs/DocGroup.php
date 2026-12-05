@@ -10,7 +10,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/** A user's document group / pack (also the download cart); audited. */
+/**
+ * A user's document group / pack (also the download cart); audited.
+ *
+ * @property mixed $description
+ * @property mixed $name
+ * @property mixed $user_id
+ */
 class DocGroup extends BaseModel implements Auditable
 {
     use AuditableTrait;
@@ -33,7 +39,11 @@ class DocGroup extends BaseModel implements Auditable
         return $this->belongsTo(User::class);
     }
 
-    /** The documents in the group. */
+    /**
+     * The documents in the group.
+     *
+     * @return BelongsToMany<Document, $this>
+     */
     public function documents(): BelongsToMany
     {
         return $this->belongsToMany(Document::class, 'xlr8_utils_docs_group_pivot', 'doc_group_id', 'document_id')->withTimestamps();

@@ -20,13 +20,10 @@ return [
     'client_id' => env('GOOGLE_CLIENT_ID'),
     'client_secret' => env('GOOGLE_CLIENT_SECRET'),
     'redirect_uri' => env('GOOGLE_REDIRECT'),
-    'access_type' => 'online',
-    'prompt' => 'auto',
-	'scopes'           => [\Google_Service_Sheets::DRIVE, \Google_Service_Sheets::SPREADSHEETS],
-	//    'scopes'           => [\Google_Service_Sheets::DRIVE_READONLY, \Google_Service_Sheets::SPREADSHEETS_READONLY],
-	'access_type'      => 'offline',
-	'approval_prompt'  => 'force',
-	'prompt'           => 'consent', //"none", "consent", "select_account" default:none
+    'scopes' => [Google_Service_Sheets::DRIVE, Google_Service_Sheets::SPREADSHEETS],
+    'access_type' => 'offline',
+    'approval_prompt' => 'force',
+    'prompt' => 'consent', // "none", "consent", "select_account" default:none
 
     /*
     |----------------------------------------------------------------------------
@@ -48,8 +45,27 @@ return [
     | app engine or compute engine will be used.
     |
     */
+    /*
+    |----------------------------------------------------------------------------
+    | Spreadsheets the imports pull (DEC-221)
+    |----------------------------------------------------------------------------
+    |
+    | The RTO sheet (tabs RTO Manual, HSRP BKN, HSRP CHR, Vaahan (TC0056), TC0281), the Insurance and the
+    | Finance sheets (DEC-234; tabs by gid) —
+    | App\Services\Sales\Booking\Import\GoogleSheetPullService (DEC-234).
+    |
+    */
+    'sheets' => [
+        'rto' => env('GOOGLE_SHEET_RTO', '1pZAC7e7uxc-5nco2ERABj6dWPqfK511m0tQPcXGyhZk'),
+        'insurance' => env('GOOGLE_SHEET_INSURANCE', '1n4aJilDZo1WtY0QPYOp9dzQqKHyOJFm6qfA3gewADm4'),
+        'finance' => env('GOOGLE_SHEET_FINANCE', '1148dQQ35IOZNwLVeJ-cfXZpnhqFeJu5i5KTaSeDOWsc'),
+        // DEC-295: the service add-on sheets — Maxicare Service; Shield and RSA (two tabs of one spreadsheet)
+        'maxicare' => env('GOOGLE_SHEET_MAXICARE', '1W6TMUW_BLBVumkyeUanJV8FnBR1NLgTGoTE3HyinRnk'),
+        'shield_rsa' => env('GOOGLE_SHEET_SHIELD_RSA', '1xvm3SwO3gD6gTnjiB01USjsfRv4ySTOoZxfcecvoMK8'),
+    ],
+
     'service' => [
-	/*
+        /*
         | Enable service account auth or not.
         */
         'enable' => env('GOOGLE_SERVICE_ENABLED', true),
@@ -74,6 +90,6 @@ return [
     |
     */
     'config' => [],
-	'post_spreadsheet_id' => env('POST_SPREADSHEET_ID'),
-	'post_sheet_id'       => env('POST_SHEET_ID'),
+    'post_spreadsheet_id' => env('POST_SPREADSHEET_ID'),
+    'post_sheet_id' => env('POST_SHEET_ID'),
 ];

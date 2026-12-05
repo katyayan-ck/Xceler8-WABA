@@ -29,7 +29,7 @@
         @elseif($ext == 'pdf')
 
         <div class="pdf-preview-btn xl-media-tile xl-media-tile-file" data-url="{{ $url }}" data-type="pdf">
-            <i class="la la-file-pdf-o text-danger" style="font-size:30px"></i>
+            <i class="la la-file-pdf-o text-danger xl-fs-30"></i>
         </div>
 
         @endif

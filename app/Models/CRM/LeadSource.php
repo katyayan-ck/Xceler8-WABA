@@ -3,10 +3,15 @@
 namespace App\Models\CRM;
 
 use App\Models\BaseModel;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
+use App\Services\Sales\Lead\LeadSourceService;
 
-/** A lead source master (code, name, order, active flag). */
+/**
+ * A lead source master (code, name, order, active flag).
+ *
+ * @property string|null $code
+ * @property string|null $name
+ * @property mixed $is_active
+ */
 class LeadSource extends BaseModel
 {
     protected $table = 'xlr8_crm_lead_sources';
@@ -28,10 +33,8 @@ class LeadSource extends BaseModel
         ]);
     }
 
-    protected array $columnTransformations = [
-        'code' => 'uppercase|trim',
-        'name' => 'trim',
-    ];
+    /** DEC-050 / DEC-177: the field rules and transforms live in the entity service (the only write path). */
+    protected string $entityService = LeadSourceService::class;
 
     // ==================== RELATIONSHIPS ====================
     /** The leads from this source. */
@@ -42,22 +45,4 @@ class LeadSource extends BaseModel
 
     // Note: scopeActive() is already available from BaseModel
     // No need to redefine it here
-
-    // ==================== CACHING ====================
-    /** Active lead sources, cached for an hour. */
-    public static function getActiveCached(): Collection
-    {
-        return Cache::remember('crm_lead_sources_active', 3600, function () {
-            return self::active()                    // ← comes from BaseModel
-                ->orderBy('sort_order')
-                ->orderBy('name')
-                ->get(['id', 'code', 'name']);
-        });
-    }
-
-    /** Forget the cached active lead sources. */
-    public static function clearCache(): void
-    {
-        Cache::forget('crm_lead_sources_active');
-    }
 }

@@ -31,6 +31,29 @@ class AuditLogService
     public const VALUE_MAX = 200;
 
     /**
+     * Write one audit row by hand, for an event no model save produces (e.g. "Login As" started / ended, DEC-117).
+     * The only place app code writes `audits` (DEC-177; owen-it writes the rows of `Auditable` saves itself).
+     *
+     * @param  array<string, mixed>  $values  shown as the row's new values
+     */
+    public function record(string $event, Model $actor, Model $subject, array $values, ?string $tags = null): void
+    {
+        Audit::query()->create([
+            'user_type' => $actor::class,
+            'user_id' => $actor->getKey(),
+            'event' => $event,
+            'auditable_type' => $subject::class,
+            'auditable_id' => $subject->getKey(),
+            'old_values' => [],
+            'new_values' => $values,
+            'url' => request()->fullUrl(),
+            'ip_address' => request()->ip(),
+            'user_agent' => mb_substr((string) request()->userAgent(), 0, 1023),
+            'tags' => $tags,
+        ]);
+    }
+
+    /**
      * Record types that have audits or are audited now, labelled for the filter ("Vehicle model", "Rto rule"…).
      *
      * @return array<string, string>

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Sales\Enquiry;
 
-use App\Models\Admin\PinCodes;
 use App\Models\CRM\CreFollowup;
 use App\Models\CRM\Enquiry;
 use App\Models\CRM\EnquiryFilter;
-use App\Models\Module\Booking\XlFinancier;
+use App\Models\Module\Booking\Financier;
 use App\Models\User;
 use App\Services\EnquiryReferenceService;
 use App\Services\OrgService;
@@ -48,7 +47,7 @@ class EnquiryAudienceService
         'model' => ['Model', 'model_code', null],
         'variant' => ['Variant', 'variant_code', null],
         'territory' => ['Territory', 'territory', null],
-        'state' => ['State', null, null],   // derived from the pincode (zipcode)
+        'state' => ['State', 'city', null],   // DEC-198: the enquiry form stores the PIN look-up's state in `city`
         'district' => ['District', 'district', null],
         'tehsil' => ['Tehsil', 'tehsil', null],
         'origin' => ['Enquiry Origin', 'origin', null],
@@ -79,12 +78,10 @@ class EnquiryAudienceService
 
     private const CACHE_SECONDS = 600;
 
-    /** @var array<string, string>|null pincode => state name, per request */
-    private ?array $pincodeStates = null;
-
     /** @var array<string, string> person / employee code => user name, per request */
     private array $userNames = [];
 
+    /** Inject `EnquiryReferenceService`. */
     public function __construct(private readonly EnquiryReferenceService $references) {}
 
     /**
@@ -113,13 +110,6 @@ class EnquiryAudienceService
         return Cache::remember('enquiry_audience.options', self::CACHE_SECONDS, function (): array {
             $out = [];
             foreach (self::LIST_FILTERS as $key => [, $column, $keyword]) {
-                if ($key === 'state') {
-                    $states = array_values(array_unique($this->pincodeStates()));
-                    sort($states);
-                    $out[$key] = array_combine($states, $states);
-
-                    continue;
-                }
                 $expr = $this->expression($key, (string) $column);
                 $values = Enquiry::withoutDataScope()->toBase()->whereRaw("{$expr} IS NOT NULL AND {$expr} != ''")
                     ->selectRaw("DISTINCT {$expr} AS v")->pluck('v')->map(fn ($v) => (string) $v)->all();
@@ -181,11 +171,6 @@ class EnquiryAudienceService
         foreach (self::LIST_FILTERS as $key => [, $column]) {
             $values = $filters[$key] ?? [];
             if ($values === []) {
-                continue;
-            }
-            if ($key === 'state') {
-                $query->whereIn('zipcode', $this->pincodesFor($values));
-
                 continue;
             }
             $expr = $this->expression($key, (string) $column);
@@ -254,33 +239,24 @@ class EnquiryAudienceService
     {
         $exprs = [];
         foreach ($keys as $key) {
-            $exprs[$key] = $key === 'state' ? 'zipcode' : $this->expression($key, (string) self::LIST_FILTERS[$key][1]);
+            $exprs[$key] = $this->expression($key, (string) self::LIST_FILTERS[$key][1]);
         }
         $counts = array_fill_keys($keys, []);
         $select = [];
-        $aliases = [];
         foreach (array_values($exprs) as $i => $expr) {
             $select[] = "{$expr} AS f{$i}";
-            $aliases[] = "f{$i}";
         }
         $query = $this->query($filters)->toBase();
-        // Group by the select aliases, not the raw expressions: under ONLY_FULL_GROUP_BY, MySQL
-        // does not always match COALESCE(NULLIF(col, ''), ...) in SELECT against the same text
-        // in GROUP BY and rejects the query (error 1055).
         $rows = $exprs === []
             ? collect([(object) ['n' => $query->count()]])
-            : $query->selectRaw(implode(', ', $select).', COUNT(*) AS n')->groupByRaw(implode(', ', $aliases))->get();
+            : $query->selectRaw(implode(', ', $select).', COUNT(*) AS n')->groupByRaw(implode(', ', array_values($exprs)))->get();
 
-        $states = in_array('state', $keys, true) ? $this->pincodeStates() : [];
         $total = 0;
         foreach ($rows as $row) {
             $n = (int) $row->n;
             $total += $n;
             foreach (array_keys($exprs) as $i => $key) {
                 $value = trim((string) ($row->{"f{$i}"} ?? ''));
-                if ($key === 'state') {
-                    $value = $states[$value] ?? '';
-                }
                 if ($value !== '') {
                     $counts[$key][$value] = ($counts[$key][$value] ?? 0) + $n;
                 }
@@ -415,7 +391,7 @@ class EnquiryAudienceService
 
     /** Columns read for an output row. */
     private const COLUMNS = ['id', 'enquiry_date', 'segment', 'segment_code', 'model', 'model_code', 'variant', 'variant_code', 'territory',
-        'zipcode', 'district', 'tehsil', 'origin', 'enquiry_type', 'source_code', 'stage', 'x8_sc_code', 'x8_sc_mile_id', 'sc_name', 'assigned_cre_code', 'assigned_crm_code', 'name',
+        'zipcode', 'city', 'district', 'tehsil', 'origin', 'enquiry_type', 'source_code', 'stage', 'x8_sc_code', 'x8_sc_mile_id', 'sc_name', 'assigned_cre_code', 'assigned_crm_code', 'name',
         'email', 'mobile'];
 
     /**
@@ -425,7 +401,6 @@ class EnquiryAudienceService
     private function map(array $enquiries): array
     {
         $cre = $this->latestCre(array_map(fn (Enquiry $e) => (int) $e->id, $enquiries));
-        $states = $this->pincodeStates();
         $out = [];
         foreach ($enquiries as $e) {
             $get = fn (string $column): string => trim((string) $e->getAttribute($column));
@@ -438,7 +413,7 @@ class EnquiryAudienceService
                 'model' => $code('model_code', 'model', OrgService::modelName(...)),
                 'variant' => $code('variant_code', 'variant', OrgService::variantName(...)),
                 'territory' => $get('territory'),
-                'state' => $states[$get('zipcode')] ?? '',
+                'state' => $get('city'),   // DEC-198: the state from the PIN look-up
                 'district' => $get('district'),
                 'tehsil' => $get('tehsil'),
                 'enquiry_origin' => $get('origin'),
@@ -491,7 +466,7 @@ class EnquiryAudienceService
     private function financiers(): array
     {
         return Cache::remember('enquiry_audience.financiers', self::CACHE_SECONDS,
-            fn () => XlFinancier::query()->toBase()->pluck('name', 'id')->mapWithKeys(fn ($n, $id) => [(string) $id => (string) $n])->all());
+            fn () => Financier::query()->toBase()->pluck('name', 'id')->mapWithKeys(fn ($n, $id) => [(string) $id => (string) $n])->all());
     }
 
     /** A user's name by person / employee code or Mile ID (blank when unknown). */
@@ -533,36 +508,5 @@ class EnquiryAudienceService
             ->mapWithKeys(fn (User $u) => [$u->id => (string) $u->display_name])->all();
 
         return array_map(fn (int $userId) => $names[$userId] ?? '', $latest);
-    }
-
-    /**
-     * Pincode => state name, from the pincode master (STATE → DISTRICT → TEHSIL → POSTOFFICE), cached for a day.
-     *
-     * @return array<string, string>
-     */
-    private function pincodeStates(): array
-    {
-        return $this->pincodeStates ??= Cache::remember('enquiry_audience.pincode_states', 86400,
-            fn () => PinCodes::withoutGlobalScopes()->toBase()->from('bmpl_pincodes as po')
-                ->join('bmpl_pincodes as t', 't.id', '=', 'po.parent')
-                ->join('bmpl_pincodes as d', 'd.id', '=', 't.parent')
-                ->join('bmpl_pincodes as s', 's.id', '=', 'd.parent')
-                ->where('po.level', 'POSTOFFICE')->where('s.level', 'STATE')->whereNull('po.deleted_at')
-                ->distinct()->pluck('s.name', 'po.pincode')
-                ->mapWithKeys(fn ($state, $pin) => [(string) $pin => (string) $state])->all());
-    }
-
-    /**
-     * The pincodes of the given states.
-     *
-     * @param  list<string>  $states
-     * @return list<string>
-     */
-    private function pincodesFor(array $states): array
-    {
-        $wanted = array_flip(array_map('strtoupper', $states));
-        $pins = array_keys(array_filter($this->pincodeStates(), fn (string $state) => isset($wanted[strtoupper($state)])));
-
-        return $pins === [] ? ['-'] : array_map('strval', $pins);
     }
 }

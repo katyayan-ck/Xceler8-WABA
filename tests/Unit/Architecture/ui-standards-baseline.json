@@ -1,8 +1,226 @@
 {
-    "components/ui/select.blade.php": {
-        "list-box": 1
+    "admin/account/lock-screen.blade.php": {
+        "inline-style": 1
     },
-    "components/ui/upload.blade.php": {
-        "file-input": 1
+    "admin/account/show.blade.php": {
+        "inline-style": 2
+    },
+    "admin/accounts/journal-voucher/create.blade.php": {
+        "inline-style": 1
+    },
+    "admin/accounts/receipt/create.blade.php": {
+        "inline-style": 7
+    },
+    "admin/dev/ui/dashboard.blade.php": {
+        "inline-style": 1
+    },
+    "admin/dev/ui/elements.blade.php": {
+        "inline-style": 4
+    },
+    "admin/dev/ui/lists.blade.php": {
+        "inline-style": 1
+    },
+    "admin/pricing/process/index.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales-cashier/rto-charges-list.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales-cashier/special-discount-list.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/add.blade.php": {
+        "inline-style": 19
+    },
+    "admin/sales/booking/amount.blade.php": {
+        "inline-style": 2
+    },
+    "admin/sales/booking/delivery-edit.blade.php": {
+        "inline-style": 4
+    },
+    "admin/sales/booking/doedit.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/erroneousBookings.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/erroneousFinance.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/erroneousInsurance.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/erroneousRTO.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/exch-edit.blade.php": {
+        "inline-style": 14
+    },
+    "admin/sales/booking/exchange-not-interested.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/exchange.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/finance-edit.blade.php": {
+        "inline-style": 10
+    },
+    "admin/sales/booking/finance-not-interested.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/finance-payout-completed.blade.php": {
+        "inline-style": 3
+    },
+    "admin/sales/booking/finance-payout.blade.php": {
+        "inline-style": 3
+    },
+    "admin/sales/booking/finance-retail.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/finance-view.blade.php": {
+        "bootstrap4-class": 1,
+        "inline-style": 6
+    },
+    "admin/sales/booking/insurance-edit.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/int-in-finance.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/list.blade.php": {
+        "inline-style": 5
+    },
+    "admin/sales/booking/otf-form.blade.php": {
+        "inline-style": 80
+    },
+    "admin/sales/booking/payout-edit.blade.php": {
+        "bootstrap4-class": 1,
+        "inline-style": 6
+    },
+    "admin/sales/booking/pendedit.blade.php": {
+        "inline-style": 5
+    },
+    "admin/sales/booking/pending-deliveries.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/pending-dms.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/pending-do.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/pending-insurance.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/pending-invoices.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/pending-kyc.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/pending-payment.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/pending-refund.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/pending-registration.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/pending-rto.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/preview.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/recedit.blade.php": {
+        "inline-style": 4
+    },
+    "admin/sales/booking/refunded.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/rejected.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/retail-edit.blade.php": {
+        "inline-style": 9
+    },
+    "admin/sales/booking/rto-edit.blade.php": {
+        "inline-style": 8
+    },
+    "admin/sales/booking/scrappage.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/booking/show.blade.php": {
+        "inline-style": 12
+    },
+    "admin/sales/booking/transaction-list.blade.php": {
+        "inline-style": 3
+    },
+    "admin/sales/campaign/create.blade.php": {
+        "inline-style": 2
+    },
+    "admin/sales/enquiry/create.blade.php": {
+        "inline-style": 54
+    },
+    "admin/sales/enquiry/enquiry-grid.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/enquiry/exchange.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/enquiry/finance-list.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/enquiry/hyperlocal-enquiry.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/enquiry/list.blade.php": {
+        "inline-style": 4
+    },
+    "admin/sales/enquiry/otf-bookings.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/enquiry/reference-create.blade.php": {
+        "inline-style": 3
+    },
+    "admin/sales/enquiry/reference-enquiry.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/enquiry/view.blade.php": {
+        "inline-style": 63
+    },
+    "admin/sales/enquiry/virtual-number-enquiry.blade.php": {
+        "inline-style": 1
+    },
+    "admin/sales/lead/list.blade.php": {
+        "inline-style": 2
+    },
+    "admin/sales/quotation/create.blade.php": {
+        "inline-style": 79
+    },
+    "admin/sales/quotation/history.blade.php": {
+        "inline-style": 2
+    },
+    "admin/spare-request/create.blade.php": {
+        "inline-style": 1
+    },
+    "admin/spare-request/list.blade.php": {
+        "inline-style": 1
+    },
+    "admin/spare-request/orderingreport.blade.php": {
+        "inline-style": 1
+    },
+    "admin/spare-request/partwise.blade.php": {
+        "inline-style": 1
+    },
+    "components/approval/topic-tree.blade.php": {
+        "inline-style": 1
+    },
+    "partials/entity-history.blade.php": {
+        "inline-style": 2
+    },
+    "vendor/backpack/crud/columns/color.blade.php": {
+        "inline-style": 2
     }
 }

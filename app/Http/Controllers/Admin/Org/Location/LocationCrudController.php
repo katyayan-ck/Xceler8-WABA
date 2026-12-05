@@ -4,22 +4,37 @@ namespace App\Http\Controllers\Admin\Org\Location;
 
 use App\Models\Admin\Branch;
 use App\Models\Admin\Location;
+use App\Services\Org\LocationService;
+use App\Support\Ui\RowAction;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
+use Backpack\CRUD\app\Http\Controllers\Operations\CreateOperation;
+use Backpack\CRUD\app\Http\Controllers\Operations\DeleteOperation;
 use Backpack\CRUD\app\Http\Controllers\Operations\ListOperation;
+use Backpack\CRUD\app\Http\Controllers\Operations\UpdateOperation;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
+use Illuminate\Http\Request;
 
 /** Foundation → Location: list / form screens over LocationService (DEC-050). */
 class LocationCrudController extends CrudController
 {
+    use CreateOperation;
+    use DeleteOperation;
     use ListOperation {
         search as traitSearch;
         showDetailsRow as traitShowDetailsRow;
+    }
+    use UpdateOperation;
+
+    /** Inject the services this controller uses. */
+    public function __construct(private LocationService $locations)
+    {
+        parent::__construct();
     }
 
     /** The location list data for the grid (Backpack search). */
     public function search()
     {
-        $this->authorizeManage();
+        $this->authorizeActivity('vw');
 
         return $this->traitSearch();
     }
@@ -27,7 +42,7 @@ class LocationCrudController extends CrudController
     /** The expandable detail row of one location in the list (needs the manage permission). */
     public function showDetailsRow($id)
     {
-        $this->authorizeManage();
+        $this->authorizeActivity('vw');
 
         return $this->traitShowDetailsRow($id);
     }
@@ -42,7 +57,7 @@ class LocationCrudController extends CrudController
 
     protected function setupListOperation()
     {
-        $this->authorizeManage();
+        $this->authorizeActivity('vw');
 
         $this->crud->setListView('admin.org.location.list');
     }
@@ -50,7 +65,7 @@ class LocationCrudController extends CrudController
     /** The location list screen. */
     public function index()
     {
-        $this->authorizeManage();
+        $this->authorizeActivity('vw');
 
         $this->crud->setListView('admin.org.location.list');
 
@@ -102,6 +117,10 @@ class LocationCrudController extends CrudController
                 ? '<img src="'.$imageUrl.'" style="height:36px;width:36px;object-fit:cover;border-radius:6px;">'
                 : '<span class="text-muted">—</span>';
 
+            $editUrl = backpack_url("org/location/{$loc->id}/edit");
+
+            $mapped['action'] = RowAction::group(RowAction::link('edit', $editUrl));   // DEC-118
+
             return $mapped;
         })->values();
 
@@ -130,16 +149,86 @@ class LocationCrudController extends CrudController
                     ['field' => 'is_office_only', 'headerName' => 'Is Office Only'],
                     ['field' => 'is_mwh', 'headerName' => 'Is MWH'],
                     ['field' => 'is_lmmws', 'headerName' => 'LMMWS'],
+                    ['field' => 'action',    'headerName' => 'Actions'],
                 ],
                 'data' => $gridData,
             ],
         ]);
     }
 
-    private function authorizeManage(): void
+    /** The new-location form. */
+    public function create()
     {
-        if (! backpack_user()->can('org.entity.mg')) {
-            abort(403, 'Unauthorized. You do not have permission to manage org entities.');
+        $this->authorizeActivity('cr');
+
+        // Updated view reference
+        $this->crud->setCreateView('admin.org.location.form');
+
+        return view('admin.org.location.form', [
+            'title' => 'Add New Location',
+            'branches' => Branch::orderBy('name')->get(),
+        ]);
+    }
+
+    /** The edit form of one location. */
+    public function edit($id)
+    {
+        $this->authorizeActivity('ed');
+
+        // Updated view reference
+        $this->crud->setEditView('admin.org.location.form');
+
+        $location = Location::findOrFail($id);
+
+        $branches = Branch::orderBy('name')->get();
+
+        return view('admin.org.location.form', [
+            'title' => 'Edit Location - '.$location->name,
+            'location' => $location,
+            'branches' => $branches,
+        ]);
+    }
+
+    /** Create through LocationService, the only write path (DEC-050/052). */
+    public function store(Request $request)
+    {
+        $this->authorizeActivity('cr');
+
+        $this->locations->create($request->all());
+
+        \Alert::success(__('org.flash.location_created_successfully'))->flash();
+
+        return redirect(backpack_url('org/location'));
+    }
+
+    /** Update through LocationService (validation and business rules raise field errors). */
+    public function update(Request $request, $id)
+    {
+        $this->authorizeActivity('ed');
+
+        $this->locations->update(Location::findOrFail($id), $request->all());
+
+        \Alert::success(__('org.flash.location_updated_successfully'))->flash();
+
+        return redirect(backpack_url('org/location'));
+    }
+
+    /** Delete one location. */
+    public function destroy($id)
+    {
+        $this->authorizeActivity('dl');
+
+        return $this->crud->delete($id);
+    }
+
+    /**
+     * DEC-151 #2 (owner 13-10): this screen checks its own codes — `org.locn.vw` list / details, `.cr` add, `.ed` edit,
+     * `.dl` delete (it used `org.entity.mg` for everything).
+     */
+    private function authorizeActivity(string $activity): void
+    {
+        if (! backpack_user()->can('org.locn.'.$activity)) {
+            abort(403, 'Unauthorized. You do not have permission to perform this action.');
         }
     }
 }

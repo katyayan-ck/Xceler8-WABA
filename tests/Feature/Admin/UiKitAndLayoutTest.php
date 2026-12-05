@@ -46,4 +46,20 @@ class UiKitAndLayoutTest extends TestCase
 
         $this->get('/admin/dev/ui')->assertRedirect();
     }
+
+    public function test_layout_cookie_switches_to_a_whitelisted_layout(): void
+    {
+        config(['platform.dev_ui_kit' => true]);
+
+        $this->withUnencryptedCookie('xl_layout', 'vertical_dark')->get('/admin/dev/ui')
+            ->assertOk()->assertSee('bp-layout="vertical-dark"', false)->assertSee('data-bs-theme="dark"', false);
+    }
+
+    public function test_unknown_layout_cookie_keeps_the_default_layout(): void
+    {
+        config(['platform.dev_ui_kit' => true, 'backpack.theme-tabler.layout' => 'horizontal']);
+
+        $this->withUnencryptedCookie('xl_layout', 'plain')->get('/admin/dev/ui')
+            ->assertOk()->assertSee('bp-layout="horizontal"', false);
+    }
 }

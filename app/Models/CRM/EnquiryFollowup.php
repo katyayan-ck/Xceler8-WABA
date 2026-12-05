@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $followup_status
  * @property ?string $planned_followup_date
  * @property ?string $actual_followup_date
+ * @property ?string $fup_role FSC / CRE / CRM (DEC-125 / DEC-135)
  */
 class EnquiryFollowup extends BaseModel
 {

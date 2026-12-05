@@ -7,13 +7,12 @@ namespace App\Services\IAM;
 use App\Models\IAM\DeviceSession;
 use App\Models\IAM\WebSession;
 use App\Models\User;
+use App\Services\AuthService;
 use App\Support\Result;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Laravel\Sanctum\PersonalAccessToken;
 use Throwable;
 
 /**
@@ -174,8 +173,7 @@ class WebSessionService
             return Result::fail('IAM_DEVICE_NOT_FOUND', __('iam.flash.device_not_found'));
         }
         DB::transaction(function () use ($user, $device) {
-            $this->deviceTokens($user, (string) $device->getAttribute('device_id'))->each->delete();
-            $device->delete();
+            app(AuthService::class)->revokeDevice($user, $device);   // DEC-177: device rows + tokens have one writer
         });
 
         return Result::ok([], __('iam.flash.device_signed_out'), 'IAM_DEVICE_SIGNED_OUT');
@@ -193,8 +191,7 @@ class WebSessionService
                 ->update(['signed_out_at' => now()]);
             $devices = DeviceSession::query()->where('user_id', $user->getKey())->get();
             foreach ($devices as $device) {
-                $this->deviceTokens($user, (string) $device->getAttribute('device_id'))->each->delete();
-                $device->delete();
+                app(AuthService::class)->revokeDevice($user, $device);   // DEC-177
             }
 
             return $web + $devices->count();
@@ -222,16 +219,6 @@ class WebSessionService
         return WebSession::query()->withTrashed()
             ->where(fn ($q) => $q->where('last_active_at', '<', now()->subDays(self::RETENTION_DAYS))->orWhereNull('last_active_at'))
             ->forceDelete();
-    }
-
-    /**
-     * The user's Sanctum tokens bound to one app device (`device_id:<id>` ability, AuthService).
-     *
-     * @return Collection<int, PersonalAccessToken>
-     */
-    private function deviceTokens(User $user, string $deviceId): Collection
-    {
-        return $user->tokens()->get()->filter(fn (PersonalAccessToken $t) => in_array("device_id:{$deviceId}", (array) $t->getAttribute('abilities'), true));
     }
 
     /** "Chrome on Windows" from a user agent (a short label only — no fingerprinting). */

@@ -33,7 +33,7 @@ class VerticalService extends EntityService
     public function fields(): array
     {
         return [
-            Field::code('code', 10)->label('Vertical Code')->rules('min:2')->required()->unique()->immutable(),
+            Field::code('code', 10)->family('vertical')->label('Vertical Code')->rules('min:2')->required()->unique()->immutable(),
             Field::name('name')->label('Vertical Name')->required(),
             Field::text('description', 5000)->label('Description'),
             Field::flag('is_active')->label('Active'),

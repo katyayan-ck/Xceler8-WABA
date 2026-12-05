@@ -7,8 +7,8 @@ namespace App\Support;
 /**
  * Screen density (go-live to-do U3): the site default text size and spacing scale, set in Settings
  * (`ui.density.text`, `ui.density.space`). The render-blocking bootstrap (`inc/theme_styles.blade.php`) puts them on
- * `<html data-xl-text data-xl-space>` before the first paint
- * (lite edition, DEC-120: no per-user choice; the site default applies). The CSS lives in `public/css/xl-ui.css`.
+ * `<html data-xl-text data-xl-space>` before the first paint; a user's own choice from the Appearance panel
+ * (`public/js/xl-theme.js`, saved per browser) wins over them. The CSS lives in `public/css/xl-ui.css`.
  *
  *   UiDensity::defaults();   // ['text' => 'sm', 'space' => 'compact']
  */

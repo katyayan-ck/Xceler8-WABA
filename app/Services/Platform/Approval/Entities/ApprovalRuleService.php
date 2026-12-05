@@ -30,6 +30,20 @@ class ApprovalRuleService extends EntityService
         return ['id'];
     }
 
+    /**
+     * The power-sheet import's purge-replace (FRS §8.4): every rule of the topic and their levels go before the sheet's
+     * rules are created. Returns the rules removed.
+     */
+    public function purgeTopic(int $topicId): int
+    {
+        $old = ApprovalRule::query()->where('topic_id', $topicId)->pluck('id');
+        ApprovalRuleLevel::query()->whereIn('rule_id', $old)->delete();
+        $rules = ApprovalRule::query()->whereIn('id', $old)->get();
+        $rules->each(fn (ApprovalRule $rule) => $this->delete($rule));
+
+        return $rules->count();
+    }
+
     /** Field definitions of an approval rule (DEC-050): topic, scope codes, validity dates, note, levels. */
     public function fields(): array
     {

@@ -6,7 +6,21 @@ use App\Models\BaseModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A direct message between two users (inbox kind M), optionally a reply. */
+/**
+ * A direct message between two users (inbox kind M), optionally a reply.
+ *
+ * @property mixed $id
+ * @property mixed $message_text
+ * @property mixed $message_type
+ * @property mixed $receiver_id
+ * @property mixed $is_read
+ * @property mixed $read_at
+ * @property mixed $attachments
+ * @property mixed $created_at
+ * @property mixed $updated_at
+ * @property-read ?User $sender
+ * @property-read ?User $receiver
+ */
 class Message extends BaseModel
 {
     protected $table = 'xlr8_utils_noty_message';
@@ -89,30 +103,6 @@ class Message extends BaseModel
     }
 
     // ========== METHODS ==========
-
-    /** Mark the message read (with the time). */
-    public function markAsRead(): self
-    {
-        $this->update([
-            'is_read' => true,
-            'read_at' => now(),
-            'updated_by' => auth()->id(),
-        ]);
-
-        return $this;
-    }
-
-    /** Mark the message pushed via FCM (with the time). */
-    public function markAsSent(): self
-    {
-        $this->update([
-            'is_sent_via_fcm' => true,
-            'sent_at' => now(),
-            'updated_by' => auth()->id(),
-        ]);
-
-        return $this;
-    }
 
     /** The first 100 characters of the message. */
     public function getSummary(): string

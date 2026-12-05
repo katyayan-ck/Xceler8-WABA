@@ -67,7 +67,7 @@ trait OrgEntityConcerns
             return;
         }
 
-        $blockers = OrgEntityGuard::blockersForDisabling((bool) $model->is_active, (bool) $data['is_active'], $model->code, $dependents);
+        $blockers = OrgEntityGuard::blockersForDisabling((bool) $model->getAttribute('is_active'), (bool) $data['is_active'], (string) $model->getAttribute('code'), $dependents);
         if ($blockers) {
             $this->fail('is_active', "Cannot disable this {$entity} — it still has ".implode(' and ', $blockers).'. Disable those first.');
         }

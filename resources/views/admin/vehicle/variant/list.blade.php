@@ -4,9 +4,14 @@
 
 @push('after_scripts')
     <x-ui.ag-grid-script />
+    @basset('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')
+    @basset('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+    @basset('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js')
 
     <script>
         const ALL_COLUMNS = @json($gridConfig['columns'] ?? []);
+        // report A4: the row actions come once; each row's id goes in place of __ID__
+        const ACTION_TEMPLATE = @json($gridConfig['actionTemplate'] ?? '');
 
         function getCols(fields) {
             return ALL_COLUMNS.filter(col => fields.includes(col.field));
@@ -25,13 +30,16 @@
                 'oem_name',
                 'custom_name',
                 'display_name',
+                'colours',
+                'colour_count',
 
                 'fuel_type',
                 'seating_capacity',
 
                 'transmission',
 
-                'is_active'
+                'status',   // DEC-278: the status is the only on-sale flag
+                'action'
             ];
 
         // ==================== COLUMN DEFINITION (FLAT - No Grouping) ====================
@@ -45,8 +53,15 @@
 
         //     ...getCols(['seating_capacity', 'wheels', 'gvw', 'cc_capacity']),
 
-        //     ...getCols(['is_active']),
 
+        //     ...getCols(['action']).map(col => {
+        //         col.pinned = 'right';
+        //         col.width = 140;
+        //         col.sortable = false;
+        //         col.filter = false;
+        //         col.cellRenderer = 'htmlRenderer';
+        //         return col;
+        //     })
         // ];
         const columnDefs = [
 
@@ -57,12 +72,18 @@
                 'model'
             ]),
 
+            // DEC-276: the full OEM codes (each colour) are not a column — the Code column's search text carries them, so
+            // Smart Search finds a vehicle by any full code with colour
+            ...getCols(['code']).map(col => Object.assign(col, { getQuickFilterText: p => (p.value || '') + ' ' + (p.data && p.data.full_codes || '') })),
             ...getCols([
-                'code',
                 'oem_name',
                 'custom_name',
                 'display_name'
             ]),
+
+            // DEC-248 / DEC-249: the colour names from the vehicle's `colours` (all of them on hover) and their count
+            ...getCols(['colours']).map(col => Object.assign(col, { tooltipField: 'colours' })),
+            ...getCols(['colour_count']),
 
             ...getCols([
                 'permit',
@@ -83,10 +104,18 @@
                 'transmission',
                 'drivetrain',
                 'is_csd',
-                'csd_index',
-                'is_active'
+                'csd_index'
             ]),
 
+            ...getCols(['action']).map(col => {
+                col.pinned = 'right';
+                col.width = 140;
+                col.sortable = false;
+                col.filter = false;
+                col.valueGetter = params => params.data ? ACTION_TEMPLATE.replaceAll('__ID__', params.data.id) : '';
+                col.cellRenderer = 'htmlRenderer';
+                return col;
+            })
         ];
         const allFlatColumns = ALL_COLUMNS;
 
@@ -104,7 +133,8 @@
                 filter: true,
                 resizable: true,
                 headerClass: 'center-header',
-                cellStyle: { textAlign: 'center' },
+                // DEC-249: text centred as before; numeric columns (marked by the shared grid hook) right-aligned
+                cellStyle: p => ({ textAlign: p.api && p.api.__xlNumCols && p.api.__xlNumCols[p.column.getColId()] ? 'right' : 'center' }),
             },
 
             components: {
@@ -165,6 +195,10 @@
                     checkbox.disabled = true;
                 }
 
+                // Disable action column
+                if (col.field === 'action') {
+                    checkbox.disabled = true;
+                }
 
                 checkbox.addEventListener('change', () => {
                     gridApi.setColumnsVisible([col.field], checkbox.checked);
@@ -245,8 +279,58 @@
             });
 
             
+            document.getElementById('exportCsv')?.addEventListener('click', () => {
+                const visibleColumns = gridApi.getAllDisplayedColumns()
+                    .map(col => col.getColDef())
+                    .filter(col => col.field && col.field !== 'action');
+
+                const rows = [];
+                gridApi.forEachNodeAfterFilterAndSort(node => {
+                    const row = {};
+                    visibleColumns.forEach(col => {
+                        row[col.headerName] = node.data[col.field] ?? '';
+                    });
+                    rows.push(row);
+                });
+
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.json_to_sheet(rows);
+                XLSX.utils.book_append_sheet(wb, ws, "Variants");
+                XLSX.writeFile(wb, `variants-${new Date().toISOString().slice(0, 10)}.xlsx`);
+            });
 
             
+            document.getElementById('exportPdf')?.addEventListener('click', () => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('l', 'pt', 'a4');
+
+                const visibleColumns = gridApi.getAllDisplayedColumns()
+                    .map(col => col.getColDef())
+                    .filter(col => col.field && col.field !== 'action');
+
+                const exportCols = visibleColumns.map(col => ({
+                    header: col.headerName,
+                    dataKey: col.field
+                }));
+
+                const rows = [];
+                gridApi.forEachNodeAfterFilterAndSort(node => {
+                    const row = {};
+                    visibleColumns.forEach(col => row[col.field] = node.data[col.field] ?? '');
+                    rows.push(row);
+                });
+
+                doc.text('All Variants Report', 40, 30);
+                doc.autoTable({
+                    columns: exportCols,
+                    body: rows,
+                    startY: 50,
+                    styles: { fontSize: 8 },
+                    headStyles: { fillColor: [41, 128, 185] },
+                });
+
+                doc.save(`variants-${new Date().toISOString().slice(0, 10)}.pdf`);
+            });
         });
     </script>
 @endpush
@@ -263,6 +347,9 @@
                     </h2>
 
                     <div class="d-flex align-items-center gap-3 flex-nowrap">
+                        <a href="{{ backpack_url('vehicle/variant/create') }}" class="btn btn-blue btn-sm fw-bold shadow-sm">
+                            <i class="la la-plus me-1"></i> Add New Variant
+                        </a>
                     </div>
                 </div>
 
@@ -299,6 +386,14 @@
                             <button id="btnAllHeaders" class="btn btn-blue btn-sm text-nowrap">All Headers</button>
                         </div>
 
+                        <div class="d-flex gap-2 flex-nowrap">
+                            <button id="exportCsv" class="btn btn-sm btn-outline-success">
+                                <i class="la la-file-excel" aria-hidden="true"></i><span>Excel</span>
+                            </button>
+                            <button id="exportPdf" class="btn btn-sm btn-outline-danger">
+                                <i class="la la-file-pdf" aria-hidden="true"></i><span>PDF</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- AG Grid -->

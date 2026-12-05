@@ -4,6 +4,9 @@
 
 @push('after_scripts')
 <x-ui.ag-grid-script />
+@basset('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')
+@basset('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+@basset('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js')
 
 <script>
     const ALL_COLUMNS = @json($gridConfig['columns'] ?? []);
@@ -24,6 +27,14 @@
 
         ...getCols(['is_active']),
 
+        ...getCols(['action']).map(col => {
+            col.pinned = 'right';
+            col.width = 140;
+            col.sortable = false;
+            col.filter = false;
+            col.cellRenderer = 'htmlRenderer';
+            return col;
+        })
     ];
 
     const gridOptions = {
@@ -46,7 +57,7 @@
         onGridReady: params => {
             gridApi = params.api;
 
-            const defaultFields = ['serial_no', 'code', 'name', 'segment','is_active'];
+            const defaultFields = ['serial_no', 'code', 'name', 'segment','is_active', 'action'];
 
             const allCols = gridApi.getAllGridColumns().map(col => col.getColId());
 
@@ -66,7 +77,8 @@
 
         const allFlatColumns = [
             ...getCols(['serial_no', 'code', 'name', 'segment']),
-            ...getCols(['is_active'])
+            ...getCols(['is_active']),
+            ...getCols(['action'])
         ];
 
         allFlatColumns.forEach(col => {
@@ -86,6 +98,9 @@
             }
 
             
+            if (col.field === 'action') {
+                checkbox.disabled = true;
+            }
 
             checkbox.addEventListener('change', () => {
                 gridApi.setColumnsVisible([col.field], checkbox.checked);
@@ -147,7 +162,7 @@
 
         
         document.getElementById('btnDefaultHeaders').addEventListener('click', () => {
-            const defaultFields = ['serial_no', 'code', 'name', 'brand', 'segment','is_active'];
+            const defaultFields = ['serial_no', 'code', 'name', 'brand', 'segment','is_active', 'action'];
             const allCols = [];
             gridApi.getAllGridColumns().forEach(col => allCols.push(col.getColId()));
             gridApi.setColumnsVisible(allCols, false);
@@ -156,8 +171,51 @@
         });
 
         
+        document.getElementById('exportCsv').addEventListener('click', () => {
+            const visibleColumns = gridApi.getAllDisplayedColumns()
+                .map(col => col.getColDef())
+                .filter(col => col.field && col.field !== 'action');
+
+            const rows = [];
+            gridApi.forEachNodeAfterFilterAndSort(node => {
+                const row = {};
+                visibleColumns.forEach(col => {
+                    row[col.headerName] = node.data[col.field] ?? '';
+                });
+                rows.push(row);
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(rows);
+            XLSX.utils.book_append_sheet(wb, ws, "SubSegments");
+            XLSX.writeFile(wb, `subsegments-${new Date().toISOString().slice(0,10)}.xlsx`);
+        });
 
         
+        document.getElementById('exportPdf').addEventListener('click', () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            const visibleColumns = gridApi.getAllDisplayedColumns()
+                .map(col => col.getColDef())
+                .filter(col => col.field && col.field !== 'action');
+
+            const headers = visibleColumns.map(col => col.headerName);
+
+            const rows = [];
+            gridApi.forEachNodeAfterFilterAndSort(node => {
+                rows.push(visibleColumns.map(col => node.data[col.field] ?? ''));
+            });
+
+            doc.autoTable({
+                head: [headers],
+                body: rows,
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [41, 128, 185] },
+            });
+
+            doc.save(`subsegments-${new Date().toISOString().slice(0,10)}.pdf`);
+        });
     });
 </script>
 @endpush
@@ -174,6 +232,9 @@
                 </h2>
 
                 <div class="d-flex align-items-center gap-3 flex-nowrap">
+                    <a href="{{ backpack_url('vehicle/sub-segment/create') }}" class="btn btn-blue btn-sm fw-bold shadow-sm">
+                        <i class="la la-plus me-1"></i> Add New Sub Segment
+                    </a>
                 </div>
             </div>
 
@@ -210,6 +271,14 @@
                         <button id="btnAllHeaders" class="btn btn-blue btn-sm text-nowrap">All Headers</button>
                     </div>
 
+                    <div class="d-flex gap-2 flex-nowrap">
+                        <button id="exportCsv" class="btn btn-sm btn-outline-success">
+                            <i class="la la-file-excel" aria-hidden="true"></i><span>Excel</span>
+                        </button>
+                        <button id="exportPdf" class="btn btn-sm btn-outline-danger">
+                            <i class="la la-file-pdf" aria-hidden="true"></i><span>PDF</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- AG Grid -->

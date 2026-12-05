@@ -7,6 +7,7 @@ namespace App\Services\Platform\Comms;
 use App\Events\Platform\OutboxAccepted;
 use App\Jobs\Platform\SendOutboxMessageJob;
 use App\Models\Comms\CommOutbox;
+use App\Models\Comms\CommWebhookEvent;
 use App\Services\Platform\Comms\Drivers\ChannelDriver;
 use App\Services\Platform\Comms\Drivers\DriverRegistry;
 use App\Services\Platform\Settings\SettingsService;
@@ -113,7 +114,50 @@ final class OutboxService
         return Result::fail($final ? 'SEND_FAILED' : 'RETRY', (string) $outbox->error, ['status' => $outbox->status]);
     }
 
-    /** Vendor-normalised status (EML-08, SMS-07). */
+    /**
+     * A row the channel service sent itself (WhatsApp through the WABA module, DEC-292): SENT with the provider's message
+     * id, so the provider's delivery statuses find it (`markByProviderId`).
+     */
+    public function markSent(int $outboxId, string $providerMessageId): void
+    {
+        $outbox = CommOutbox::query()->find($outboxId);
+        if (! $outbox) {
+            return;
+        }
+        $outbox->forceFill(['status' => 'SENT', 'attempts' => $outbox->attempts + 1, 'error' => null,
+            'provider_message_id' => $providerMessageId !== '' ? $providerMessageId : null, 'sent_at' => now()])->save();
+        OutboxAccepted::dispatch($outbox->id, $outbox->channel, $outbox->status);
+    }
+
+    /** The queue gave up on a delivery (tries / timeout used up): a queued or retrying row is marked FAILED with the error. */
+    public function markFailed(int $outboxId, string $error): void
+    {
+        CommOutbox::query()->whereKey($outboxId)->whereIn('status', ['QUEUED', 'RETRY'])
+            ->update(['status' => 'FAILED', 'error' => mb_substr($error, 0, 500)]);
+    }
+
+    /**
+     * Record a provider webhook event once (channel + event id unique; a repeat throws the unique-key violation the
+     * webhook answers "already received" to). The payload is stored redacted by the caller.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function recordWebhook(string $channel, string $eventId, array $payload): void
+    {
+        CommWebhookEvent::query()->insert(['channel' => $channel, 'event_id' => mb_substr($eventId, 0, 150), 'payload' => json_encode($payload), 'created_at' => now()]);
+    }
+
+    /** The outcome of a recorded webhook event. */
+    public function webhookResult(string $channel, string $eventId, Result $result): void
+    {
+        CommWebhookEvent::query()->where('channel', $channel)->where('event_id', mb_substr($eventId, 0, 150))
+            ->update(['result' => mb_substr(($result->ok ? 'OK ' : 'FAIL ').$result->message, 0, 250)]);
+    }
+
+    /**
+     * Delivery state of one outbox row: ok `{status, provider_message_id, attempts, error, sent_at, delivered_at}`
+     * (ISO-8601 dates) · fail `NOT_FOUND`.
+     */
     public function status(int $outboxId): Result
     {
         $outbox = CommOutbox::query()->find($outboxId);
@@ -133,6 +177,10 @@ final class OutboxService
         }
         if ($outbox->template_code === 'otp.sms') {
             return Result::fail('NOT_RESENDABLE', 'OTP messages are never resent; request a new OTP.');
+        }
+        if ($outbox->channel === 'WHATSAPP') {
+            // DEC-292: WhatsApp is sent by the WABA module, not an outbox driver — resend from the WhatsApp inbox
+            return Result::fail('NOT_RESENDABLE', 'Resend WhatsApp messages from WhatsApp → Inbox.');
         }
         $copies = CommOutbox::query()->where('parent_outbox_id', $outbox->parent_outbox_id ?? $outbox->id)->count();
 

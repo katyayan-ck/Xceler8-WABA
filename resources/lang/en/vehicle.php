@@ -3,7 +3,7 @@
 /**
  * Vehicle module field labels - single source of truth for validation error
  * messages across all 6 Admin\Vehicle\* sub-modules, per
- * the project label convention. Mirrors resources/lang/en/booking.php.
+ * the project UI rules (site date format, labels). Mirrors resources/lang/en/booking.php.
  */
 return [
 
@@ -21,6 +21,16 @@ return [
         'notes' => 'Notes',
         // Shared across most Vehicle sub-modules
         'code' => 'Code',
+        // DEC-233 Incomplete / Inactive vehicle lists
+        'vehicle_info_file' => 'Vehicle Info workbook',
+        // DEC-236 variant = price point
+        'stem_code' => 'Model Code (without colour)',
+        'colours' => 'Colours',
+        'accessories_pack' => 'Accessories Pack',   // DEC-277
+        'merged_into' => 'Merged into',
+        'vehicles' => 'Vehicles',
+        'bulk_values' => 'Values',
+        'color_hex' => 'Colour Hex',
         'name' => 'Name',
         'description' => 'Description',
         'is_active' => 'Active Status',
@@ -29,6 +39,7 @@ return [
         'service_waba_id' => 'Service WhatsApp ID',
         'insurance_waba_id' => 'Insurance WhatsApp ID',
         'segment_code' => 'Segment',
+        'image' => 'Image',
         'sub_segment_code' => 'Sub-Segment',
         'sub_segment_id' => 'Sub-Segment',
         'segment_id' => 'Segment',
@@ -58,6 +69,32 @@ return [
         'wheels' => 'Number of Wheels',
     ],
 
+    // DEC-233: the vehicle lists of Admin → Vehicles Info
+    'lists' => [
+        'incomplete' => 'Incomplete Vehicles',
+        'inactive' => 'Inactive Vehicles',
+        // DEC-272: opened from Run Price List
+        'only_new' => 'Showing only the :count new vehicle(s) from Run Price List. Fill every highlighted field and save, then go back to the run and press Analyse again.',
+        'show_all' => 'Show all',
+        'back_to_run' => 'Back to Run Price List',
+    ],
+
+    // DEC-240: the editable grid of the vehicle lists
+    'grid' => [
+        'save' => 'Save changes',
+        'discard' => 'Discard changes',
+        'discard_confirm' => 'Discard the unsaved changes?',
+        'set_selected' => 'Set for selected',
+        'active' => 'Active',
+        'active_tip' => 'On = on sale (only when nothing is missing); off = Inactive',
+        'incomplete_tip' => 'Fill the missing fields first',
+        'pending' => ':count unsaved change(s)',
+        'saving' => 'Saving…',
+        'leave' => 'There are unsaved changes.',
+        'help' => 'Click a cell to edit it (lists open as dropdowns); changed cells are highlighted until you save. A blank cell keeps the stored value. The Active switch takes a vehicle on or off sale — Active only when nothing is missing. To set one value on many rows, select them and use "Set for selected".',
+        'locked' => 'Editing is off while an old item-by-item Pricing Process is open.',
+    ],
+
     // Flash messages shown on admin screens (to-do W6): wording lives here, controllers call __('vehicle.flash.key').
     'flash' => [
         // DEC-092 vehicle content
@@ -68,6 +105,10 @@ return [
         'brochure_saved' => 'Brochure saved.',
         'file_removed' => 'File removed.',
         'import_failed' => 'Import failed: :message',
+        // DEC-233 Incomplete / Inactive vehicle lists
+        'bulk_edit_done' => ':vehicles vehicle(s) updated — :completed complete, :incomplete still incomplete, :rejected rejected.',
+        'vehicle_info_import_queued' => 'Import queued — the progress shows below.',
+        'vehicle_info_locked' => 'A Pricing Process is open — complete vehicles on its Vehicle Info step, or finish / discard it first.',
         'brand_updated_successfully' => 'Brand updated successfully!',
         'color_created_successfully' => 'Color created successfully!',
         'color_updated_successfully' => 'Color updated successfully!',

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Utilities\Noty\Alert;
 use App\Models\Utilities\Noty\Notification;
 use App\Services\FirebaseService;
+use App\Services\Platform\Notify\NotifyService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -53,7 +54,7 @@ class SendPushNotificationJob implements ShouldQueue
         );
 
         if (($result['success'] ?? 0) > 0) {
-            $row->forceFill(['is_sent_via_fcm' => true, 'sent_at' => now()])->save();
+            app(NotifyService::class)->markPushed($row);   // DEC-177
         }
     }
 

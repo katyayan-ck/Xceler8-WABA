@@ -1,60 +1,105 @@
-# Dependencies and builds
-/vendor
+/vendor/
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Laravel 4 specific
+bootstrap/compiled.php
+app/storage/
+
+# Laravel 5 & Lumen specific
+public/storage
+public/hot
+
+# Laravel 5 & Lumen specific with changed public path
+public_html/storage
+public_html/hot
+
+storage/*.key
+.env
+Homestead.yaml
+Homestead.json
+/.vagrant
+.phpunit.result.cache
+
+/public/build
+/storage/pail
+.env.backup
+.env.production
+.phpactor.json
+auth.json
+
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.fleet
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
 /node_modules
 /public/build
 /public/hot
 /public/storage
-npm-debug.log
-yarn-error.log
-
-# Environment and secrets
-.env
-.env.backup
-.env.production
-auth.json
-gscreds.json
 /storage/*.key
-
-# Database dumps and data files (shared privately, never committed)
-*.sql
-!/database/schema/*.sql
-*.sql.gz
-*.sql.zip
-/database/dumps/
-/_import/
-/storage/*.xlsx
-/storage/*.csv
-/*.xlsx
-/*.csv
-
-# Runtime files
 /storage/pail
-/storage/basset
-/storage/media-library
-/storage/framework/lsp-*.php
-/public/Uploads
+/vendor
+/codebackup
+Homestead.json
+Homestead.yaml
+Thumbs.db
+gscreds.json
+
+.changes.zip
+
+# local screenshot previews (never commit)
 /public/_preview
-*.log
-.phpunit.result.cache
-/.phpunit.cache
+
+# DEC-086: superseded docs, kept on disk only
+/_backup
+
+# Owner sample workbooks for to-do W14 (reference only, never committed)
+/Vehicle_Specifications.xlsx
+/Vehicle-Features.xlsx
+
+# Playwright (DEC-095 #34)
 /test-results
 /playwright-report
 
-# Editors and local tools
-.DS_Store
-Thumbs.db
-.phpactor.json
-/.fleet
-/.idea
-/.nova
-/.vscode
-/.zed
-/.claude
-/.ai
-/_backup
-/scripts
-Homestead.json
-Homestead.yaml
+# local data files for one-off loads (user / vehicle data — never commit, DEC-106)
+/_import/
 
-# per-machine test logins written by `php artisan waba:test-users` (never commit)
-*.local.md
+# booking team's local DB dumps — never commit (customer data; one slipped into feature/gps af38f34d)
+/booking.sql
+/docs/db-updated-booking/
+
+# local restore dumps (working-copy load, 13-10) — never committed
+/backups/
+# owner source workbooks (personal data: Aadhaar, phone numbers) — never committed
+/docs/source-data/
+# working-copy table dumps (real users / enquiry customers) — kept locally, never committed (DEC-155)
+/docs/sample-data/*.sql
+/docs/sample-data/*.sql.zip
+# editor / office temp files (14-10) — the PHP language server's scratch file and Excel lock files (~$Book.xlsx)
+/storage/framework/lsp-*.php
+~$*
+# local archives at the project root (a 1.7 GB project zip appeared 14-10) — never committed
+/*.zip
+# personal-data workbooks and local copies — never committed (DEC-193; a commit of them was removed from history 19-10)
+/docs/inputs/Data_Emp*.xlsx
+/docs/sample-data/Data_Emp*.xlsx
+/docs/**/* - Copy.*
+/docs/* - Copy.*
+/storage/media-library/temp/
+
+# DEC-217 (L-1): legacy upload scratch folder, never tracked again
+/public/Uploads/temp/
+
+# Local test logins written by php artisan waba:test-users (DEC-355) — never commit
+TEST-ACCOUNTS.local.md

@@ -5,7 +5,7 @@ namespace Tests\Unit\Architecture;
 use PHPUnit\Framework\TestCase;
 
 /**
- * DEC-118 (project UI rule): row actions in grids and tables are icon buttons from the one registry
+ * DEC-118 (project rule the project UI rules): row actions in grids and tables are icon buttons from the one registry
  * (`App\Support\Ui\RowAction`, `<x-ui.row-action>`, `XL.rowAction()`), never text-labelled buttons. A ratchet on
  * `row-actions-baseline.json`: no file may add a text-labelled row button; converted files lower their count.
  * Regenerate after converting: UPDATE_ROW_ACTIONS_BASELINE=1 vendor/bin/phpunit tests/Unit/Architecture/RowActionsTest.php
@@ -62,7 +62,7 @@ class RowActionsTest extends TestCase
                 : [$src];   // controllers build button HTML only for grid cells, so any text-labelled button counts
             $n = 0;
             foreach ($regions as $region) {
-                preg_match_all(self::TEXT_BUTTON, str_replace('->', '-~', $region), $m);   // PHP `$x->id` inside a tag is not its end
+                preg_match_all(self::TEXT_BUTTON, str_replace(['->', '=>'], ['-~', '=~'], $region), $m);   // PHP `$x->id` / `['id' => …]` inside a tag is not its end
                 foreach ($m['body'] as $body) {
                     if (trim(html_entity_decode(strip_tags($body))) !== '') {
                         $n++;

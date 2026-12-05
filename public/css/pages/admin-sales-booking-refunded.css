@@ -1,0 +1,11 @@
+/* Moved verbatim from resources/views/admin/sales/booking/refunded.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .ag-pinned-left-cols-container .ag-header-group-cell-label,
+    .ag-pinned-right-cols-container .ag-header-group-cell-label {
+        justify-content: center !important;
+    }
+
+    .ag-pinned-left-cols-container .ag-header-group-cell,
+    .ag-pinned-right-cols-container .ag-header-group-cell {
+        background-color: rgba(var(--tblr-danger-rgb), 0.12) !important;
+        font-weight: 600;
+    }

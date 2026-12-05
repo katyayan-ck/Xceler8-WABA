@@ -14,9 +14,6 @@ parameters:
         # dead backup copies (never autoloaded); its duplicate App\Models\User confused Larastan (BUG-140)
         - app/Models_backup (?)
     level: 5
-    # model columns come from the structure-only schema (the data comes from a privately shared dump)
-    squashedMigrationsPath:
-        - database/schema
     phpVersion: 80300
     parallel:
         maximumNumberOfProcesses: 1

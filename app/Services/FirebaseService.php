@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\IAM\UserDeviceToken;
 use App\Models\User;
 use App\Models\Utilities\Noty\Message;
-use App\Models\Utilities\Noty\Notification;
 use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -115,7 +114,7 @@ class FirebaseService
 
             $result = $this->messaging->send($message);
 
-            $device->recordNotificationSent();
+            $this->recordNotificationSent($device);   // DEC-177: device tokens have one writer
 
             Log::info('FCM message sent to device', [
                 'device_id' => $device->device_id,
@@ -308,25 +307,6 @@ class FirebaseService
     }
 
     /**
-     * Log notification sending
-     */
-    public function logNotificationSent(Notification $notification, array $fcmResult): void
-    {
-        $notification->update([
-            'is_sent_via_fcm' => true,
-            'sent_at' => now(),
-            'updated_by' => auth()->id(),
-        ]);
-
-        Log::info('Notification sent via FCM', [
-            'notification_id' => $notification->id,
-            'user_id' => $notification->user_id,
-            'type' => $notification->type,
-            'fcm_result' => $fcmResult,
-        ]);
-    }
-
-    /**
      * Get active devices for user
      */
     public function getUserActiveDevices(User $user): Collection
@@ -343,7 +323,7 @@ class FirebaseService
     public function revokeDevice(UserDeviceToken $device): bool
     {
         try {
-            $device->deactivate();
+            $this->deactivate($device);   // DEC-177
 
             Log::info('Device token revoked', [
                 'device_id' => $device->device_id,
@@ -413,5 +393,27 @@ class FirebaseService
                 'message' => $e->getMessage(),
             ];
         }
+    }
+
+    /** Remove a device token for good (the app unregisters the device — v1 API). */
+    public function removeDevice(UserDeviceToken $device): void
+    {
+        $device->delete();
+    }
+
+    /** Count one more notification sent to a device token, with the time (formerly a model method). */
+    private function recordNotificationSent(UserDeviceToken $device): void
+    {
+        $device->update([
+            'notification_count' => $device->notification_count + 1,
+            'last_notification_sent_at' => now(),
+            'updated_by' => auth()->id(),
+        ]);
+    }
+
+    /** Switch a device token off (formerly a model method). */
+    private function deactivate(UserDeviceToken $device): void
+    {
+        $device->update(['is_active' => false, 'updated_by' => auth()->id()]);
     }
 }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\IAM;
 
 use App\Models\Admin\UserScope;
+use App\Models\User;
+use App\Services\Platform\Notify\BusinessNotifier;
 use App\Support\Entity\EntityService;
 use App\Support\Entity\Field;
 use Illuminate\Support\Fluent;
@@ -50,7 +52,7 @@ final class UserScopeService extends EntityService
     {
         $exists = [];
         foreach (self::TYPES as $type => $table) {
-            $exists[] = Rule::when(fn (Fluent $in) => $in->scope_type === $type, [Rule::exists($table, 'code')->whereNull('deleted_at')]);
+            $exists[] = Rule::when(fn (Fluent $in) => $in->get('scope_type') === $type, [Rule::exists($table, 'code')->whereNull('deleted_at')]);
         }
 
         return [
@@ -127,6 +129,9 @@ final class UserScopeService extends EntityService
         foreach ($stale as $scope) {
             $this->revoke($scope);
             $counts['deactivated']++;
+        }
+        if (array_sum($counts) > 0 && ($user = User::query()->find($userId)) !== null) {
+            app(BusinessNotifier::class)->accessChanged($user, 'data scope ('.strtolower($type).')');   // DEC-214 H3
         }
 
         return $counts;

@@ -84,12 +84,12 @@ class VehicleCompletenessTest extends TestCase
         try {
             app(VariantService::class)->create([
                 'segment_code' => $model->segment_code, 'sub_segment_code' => $model->sub_segment_code, 'model_code' => $model->code,
-                'code' => 'ZQCOMPL'.strtoupper(substr(uniqid(), -4)).'WH', 'oem_name' => 'ZETA', 'color_code' => 'WH', 'is_active' => true,
+                'code' => 'ZQCOMPL'.strtoupper(substr(uniqid(), -4)).'WH', 'oem_name' => 'ZETA', 'color_code' => 'WH', 'status_id' => Variant::statusId('ACTIVE'),   // DEC-278
             ]);
             $this->fail('An incomplete vehicle was activated.');
         } catch (ValidationException $e) {
-            $this->assertArrayHasKey('is_active', $e->errors());
-            $this->assertStringContainsString('Missing:', $e->errors()['is_active'][0]);
+            $this->assertArrayHasKey('status_id', $e->errors());
+            $this->assertStringContainsString('Missing:', $e->errors()['status_id'][0]);
         }
     }
 }

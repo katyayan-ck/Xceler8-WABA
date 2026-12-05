@@ -4,322 +4,267 @@ declare(strict_types=1);
 
 namespace App\Services\Platform\Comms;
 
-use App\Events\Platform\ChannelLinked;
-use App\Models\Comms\WaMessage;
-use App\Models\Comms\WaThread;
-use App\Models\User;
-use App\Models\Utilities\Docs\Document;
+use App\Exceptions\Waba\WabaApiException;
+use App\Models\Comms\CommOutbox;
+use App\Models\Waba\WabaAccount;
+use App\Models\Waba\WabaConversation;
+use App\Models\Waba\WabaMessage;
+use App\Models\Waba\WabaTemplate;
 use App\Services\Platform\Chat\ChatService;
-use App\Services\Platform\Comms\Drivers\ChannelDriver;
-use App\Services\Platform\Comms\Drivers\DriverRegistry;
-use App\Services\Platform\Docs\DocsService;
-use App\Services\Platform\Notify\NotifyService;
+use App\Services\Platform\Comms\Drivers\WhatsApp\WhatsAppSpoofDriver;
 use App\Services\Platform\Settings\SettingsService;
-use App\Services\Platform\Templates\TemplateService;
+use App\Services\Waba\WabaInboxService;
+use App\Services\Waba\WabaTemplateService;
 use App\Support\Result;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
- * WhatsApp service (FRS §15): template (HSM) sends at any time, session sends only inside the
- * customer-care window; polls degrade to a numbered list when the driver has none; inbound media
- * goes to Docs (wa-inbound); STOP flips consent. Threads are the agent inbox.
+ * WhatsApp — the one entry point (DEC-292, owner 24-11; FRS §15). Feature code (Notify's WhatsApp channel, business
+ * notifications, quotation / booking messages) sends WhatsApp only through this service / the `WhatsApp` facade; it
+ * never calls the WABA services or a provider itself.
+ *
+ * `send()` resolves the number (ContactService), honours STOP / refused consent, writes the `xlr8_comm_outbox` audit row,
+ * then sends through the WABA module on the chosen account (`account`, else Settings `whatsapp.default_account`, else
+ * the first active account): an APPROVED WABA template at any time, free text only inside the 24-hour window. The message
+ * lands in the customer's WABA conversation (the one WhatsApp inbox) and, with `ref_type` / `ref_id`, a `WHATSAPP_SENT`
+ * event on that record's timeline. Delivery statuses reach the outbox row through the WABA webhook.
+ *
+ *   WhatsApp::send(['to' => '+919876543210', 'template' => 'quotation_ready', 'vars' => ['Amit', 'XQ-1201'],
+ *       'ref_type' => 'QUOTATION', 'ref_id' => 1201]);                  // Result data: {outbox_id, status, message_id, conversation_code, provider_message_id}
+ *   WhatsApp::send(['to' => $personCode, 'text' => 'Your car is ready']);   // fails SESSION_CLOSED outside the window
+ *
+ * Spoof (DEC-293): Settings `whatsapp.spoof` — `auto` (default) records the message in the Comms sandbox instead of
+ * failing when there is no active account or the template is not approved yet; `on` spoofs every send; `off` never.
+ * A spoofed send answers ok with `spoofed: true` and `reason`; nothing reaches the customer.
+ *
+ * Failure codes: INVALID_MSISDN, CONSENT_DENIED, NO_ACCOUNT, TEMPLATE_NOT_FOUND, TEMPLATE_NO_EXTRA_TEXT, INVALID_TYPE,
+ * SESSION_CLOSED, EMPTY, INVALID (a WABA validation message), SEND_FAILED (the provider refused).
  */
 final class WhatsAppService
 {
-    public const SESSION_TYPES = ['TEXT', 'IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'LOCATION', 'POLL', 'INTERACTIVE'];
-
-    /** Inject the template, outbox, contact and settings services WhatsApp sends use. */
+    /** Inject the contact, outbox, chat and settings services and the WABA inbox / template services it sends through. */
     public function __construct(
-        private readonly TemplateService $templates,
-        private readonly OutboxService $outbox,
         private readonly ContactService $contacts,
-        private readonly SettingsService $settings,
+        private readonly OutboxService $outbox,
         private readonly ChatService $chat,
-        private readonly DocsService $docs,
-        private readonly DriverRegistry $drivers,
-        private readonly NotifyService $notify,
+        private readonly SettingsService $settings,
+        private readonly WabaInboxService $inbox,
+        private readonly WabaTemplateService $templates,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $options  see FRS §15.4
-     * @return Result data: {outbox_id, message_id, status, degraded?}
+     * Send one WhatsApp message.
+     *
+     * @param  array{to: int|string, template?: string, vars?: array<int|string, scalar|null>, text?: string, type?: string, account?: string, name?: string, ref_type?: string, ref_id?: int, idempotency_key?: string}  $options
+     *                                                                                                                                                                                                                              `template` = WABA template code or name; `vars` = values by placeholder key (`body.1`), by variable (`1`, `name`) or in order
      */
     public function send(array $options, ?int $actorId = null): Result
     {
         $actorId ??= auth(backpack_guard_name())->id() ?? auth()->id();
-        $resolved = $this->contacts->resolve($options['to'] ?? '', 'WHATSAPP');
+        $resolved = $this->contacts->resolve($options['to'], 'WHATSAPP');
         if ($resolved['address'] === null) {
             return Result::fail('INVALID_MSISDN', 'The destination is not a valid WhatsApp number.');
         }
-        $waId = ltrim($resolved['address'], '+');
-        $thread = WaThread::query()->firstOrCreate(['wa_id' => $waId], ['person_code' => $resolved['person_code'], 'label' => 'OPEN']);
-        $refType = isset($options['ref_type']) ? strtoupper((string) $options['ref_type']) : $thread->ref_type;
-        $refId = $options['ref_id'] ?? $thread->ref_id;
-
         if ($this->contacts->suppressed('WHATSAPP', $resolved['address']) || $this->contacts->hasOptedOut($resolved['person_code'], 'WHATSAPP')) {
             return Result::fail('CONSENT_DENIED', 'This contact opted out of WhatsApp.');
         }
+        // DEC-293: spoof (sandbox) instead of a real send — `on` always, `auto` only when it cannot go out for real yet
+        $spoof = strtolower((string) $this->settings->get('whatsapp.spoof', 'auto'));
+        $account = $this->account($options['account'] ?? null);
+        if (! $account) {
+            return $spoof !== 'off'
+                ? $this->spoof($options, $resolved, $actorId, 'No active WhatsApp account yet.')
+                : Result::fail('NO_ACCOUNT', 'No active WhatsApp account: add one on WhatsApp → Accounts.');
+        }
+        if ($spoof === 'on') {
+            return $this->spoof($options, $resolved, $actorId, 'Settings whatsapp.spoof = on.');
+        }
+        $phone = ltrim($resolved['address'], '+');
+        $conversation = $this->inbox->conversation($account, $phone, $options['name'] ?? null);
 
-        $degraded = false;
+        $template = null;
+        $values = [];
+        $text = trim((string) ($options['text'] ?? ''));
         if (! empty($options['template'])) {
-            // WA-02: a template send carries variables only
-            if (! empty($options['text'])) {
+            if ($text !== '') {
                 return Result::fail('TEMPLATE_NO_EXTRA_TEXT', 'A template message cannot carry extra text; use its variables.');
             }
-            $render = $this->templates->render((string) $options['template'], 'WHATSAPP', (array) ($options['vars'] ?? []), $options['locale'] ?? null);
-            if (! $render->ok) {
-                return $render;
+            $template = $this->template($account, (string) $options['template']);
+            if (! $template) {
+                return $spoof === 'auto'
+                    ? $this->spoof($options, $resolved, $actorId, 'Template "'.$options['template'].'" is not approved on account '.$account->name.' yet.')
+                    : Result::fail('TEMPLATE_NOT_FOUND', 'No approved WhatsApp template "'.$options['template'].'" on account '.$account->name.'.');
             }
-            if ($render->get('category') === 'PROMOTIONAL' && ! $this->contacts->consented($resolved['person_code'], 'WHATSAPP')) {
-                return Result::fail('CONSENT_DENIED', 'No WhatsApp consent for promotional messages.');
+            if ($template->category === 'MARKETING' && ! $this->contacts->consented($resolved['person_code'], 'WHATSAPP')) {
+                return Result::fail('CONSENT_DENIED', 'No WhatsApp consent for promotional messages (send marketing through a campaign).');
             }
-            $type = 'TEMPLATE';
-            $text = (string) $render->get('text');
-            $payload = ['to' => $waId, 'kind' => 'TEMPLATE', 'template' => $render->get('wa_payload'), 'media_doc_ids' => $this->docIds($options['attach'] ?? [])];
-            $templateCode = $render->get('template_code');
-            $templateVersion = $render->get('template_version');
-            $category = $render->get('category');
+            $values = $this->values($template, (array) ($options['vars'] ?? []));
         } else {
-            $type = strtoupper((string) ($options['type'] ?? 'TEXT'));
-            if (! in_array($type, self::SESSION_TYPES, true)) {
-                return Result::fail('INVALID_TYPE', 'Unknown WhatsApp message type.');
+            if (strtoupper((string) ($options['type'] ?? 'TEXT')) !== 'TEXT') {
+                return Result::fail('INVALID_TYPE', 'Only text or a template can be sent here; send files from the WhatsApp inbox.');
             }
-            // WA-01: free-form only inside the customer-care window
-            if (! $thread->sessionOpen()) {
+            if (! $conversation->windowOpen()) {
                 return Result::fail('SESSION_CLOSED', 'The 24-hour window is closed; send an approved template instead.');
             }
-            $text = trim((string) ($options['text'] ?? ''));
-            $payload = ['to' => $waId, 'kind' => 'SESSION', 'type' => $type, 'text' => $text, 'media_doc_ids' => $this->docIds($options['attach'] ?? [])];
-            if ($type === 'POLL') {
-                $poll = (array) ($options['poll'] ?? []);
-                if (trim((string) ($poll['question'] ?? '')) === '' || count((array) ($poll['options'] ?? [])) < 2) {
-                    return Result::fail('INVALID_POLL', 'A poll needs a question and at least two options.');
-                }
-                $driver = $this->drivers->for('WHATSAPP');
-                if (! ($driver instanceof ChannelDriver && $driver->supports('poll'))) {
-                    // WA-05: degrade to a numbered list and parse the numeric reply
-                    $degraded = true;
-                    $text = $poll['question']."\n".collect($poll['options'])->values()->map(fn ($o, $i) => ($i + 1).'. '.$o)->implode("\n")."\nReply with the number.";
-                    $payload = ['to' => $waId, 'kind' => 'SESSION', 'type' => 'TEXT', 'text' => $text];
-                } else {
-                    $payload['poll'] = $poll;
-                }
-            }
-            if ($text === '' && $payload['media_doc_ids'] === [] && $type !== 'LOCATION') {
+            if ($text === '') {
                 return Result::fail('EMPTY', 'Nothing to send.');
             }
-            $templateCode = null;
-            $templateVersion = null;
-            $category = 'OPERATIONAL';
         }
 
         $queued = $this->outbox->queue([
-            'channel' => 'WHATSAPP', 'to_address' => '+'.$waId, 'to_person_code' => $thread->person_code ?? $resolved['person_code'],
-            'envelope' => ['kind' => $payload['kind'], 'type' => $type], 'body_preview' => mb_substr($text, 0, 500), 'payload' => $payload,
-            'template_code' => $templateCode, 'template_version' => $templateVersion, 'category' => $category,
-            'ref_type' => $refType, 'ref_id' => $refId, 'idempotency_key' => $options['idempotency_key'] ?? null,
-        ]);
+            'channel' => 'WHATSAPP', 'to_address' => '+'.$phone, 'to_person_code' => $resolved['person_code'],
+            'driver' => 'waba.'.strtolower($account->provider), 'envelope' => ['kind' => $template ? 'TEMPLATE' : 'SESSION', 'type' => 'TEXT'],
+            'body_preview' => mb_substr($template ? $template->body_text : $text, 0, 500),
+            'payload' => ['to' => $phone, 'account' => $account->code, 'template' => $template?->code, 'values' => $values ?: null, 'text' => $template ? null : $text],
+            'template_code' => $template?->code, 'category' => $template?->category === 'MARKETING' ? 'PROMOTIONAL' : 'OPERATIONAL',
+            'ref_type' => isset($options['ref_type']) ? strtoupper((string) $options['ref_type']) : null, 'ref_id' => $options['ref_id'] ?? null,
+            'idempotency_key' => $options['idempotency_key'] ?? null, 'actor_id' => $actorId,
+        ], dispatch: false);
         if (! $queued->ok || $queued->get('duplicate') || $queued->get('switched_off')) {
             return $queued;
         }
-        $message = WaMessage::create([
-            'thread_id' => $thread->id, 'direction' => 'OUT', 'type' => $type, 'text' => $text, 'doc_id' => $payload['media_doc_ids'][0] ?? null,
-            'payload' => array_filter(['poll' => $options['poll'] ?? null, 'degraded' => $degraded ?: null, 'template' => $templateCode]),
-            'status' => 'QUEUED', 'outbox_id' => $queued->get('outbox_id'), 'actor_id' => $actorId,
-        ]);
-        $thread->update(['last_message_at' => now()]);
-        if ($templateCode) {
-            $this->templates->recordUse($templateCode, 'WHATSAPP', (int) $templateVersion);
+        $outboxId = (int) $queued->get('outbox_id');
+
+        try {
+            $message = $template
+                ? $this->inbox->sendTemplate($conversation, $template->code, $values, $actorId)
+                : $this->inbox->sendText($conversation, $text, $actorId);
+        } catch (ValidationException $e) {
+            $error = (string) collect($e->errors())->flatten()->first();
+            $this->outbox->markFailed($outboxId, $error);
+
+            return Result::fail($template ? 'INVALID' : 'SESSION_CLOSED', $error, ['outbox_id' => $outboxId]);
+        } catch (WabaApiException $e) {
+            $this->outbox->markFailed($outboxId, $e->getMessage());
+
+            return Result::fail('SEND_FAILED', $e->getMessage(), ['outbox_id' => $outboxId]);
         }
-        if ($refType && $refId && ($model = $this->chat->resolve($refType, (int) $refId))) {
-            $this->chat->event($model, 'WHATSAPP_SENT', 'WhatsApp '.strtolower($type).' to '.$this->contacts->mask('+'.$waId), ['outbox_id' => $queued->get('outbox_id')], $actorId);
+        $this->outbox->markSent($outboxId, (string) $message->wa_message_id);
+
+        if (isset($options['ref_type'], $options['ref_id']) && ($model = $this->chat->resolve(strtoupper((string) $options['ref_type']), (int) $options['ref_id']))) {
+            $this->chat->event($model, 'WHATSAPP_SENT', 'WhatsApp '.($template ? 'template '.$template->name : 'message').' to '.$this->contacts->mask('+'.$phone),
+                ['outbox_id' => $outboxId, 'conversation' => $conversation->code], $actorId);
         }
 
-        return Result::ok($queued->data + ['message_id' => $message->id, 'thread_id' => $thread->id, 'degraded' => $degraded]);
+        return Result::ok(['outbox_id' => $outboxId, 'status' => 'SENT', 'message_id' => $message->id,
+            'conversation_code' => $conversation->code, 'provider_message_id' => $message->wa_message_id]);
     }
 
     /**
-     * Inbound message from the webhook (WA-03/04/08): idempotent on the provider id, opens the
-     * session window, stores media in Docs, flips consent on STOP, remarks on a linked record.
+     * The messages with a number (all accounts, or one), oldest first (WA-06).
      *
-     * @param  array{from: string, id: string, type?: string, text?: string, media_base64?: string, media_name?: string, media_mime?: string, group_id?: string}  $event
+     * @return LengthAwarePaginator<int, WabaMessage>
      */
-    public function inbound(array $event): Result
+    public function thread(string $phone, ?string $accountCode = null, ?string $since = null, int $perPage = 50): LengthAwarePaginator
     {
-        if (WaMessage::query()->where('provider_message_id', $event['id'])->exists()) {
-            return Result::ok(['duplicate' => true]);
-        }
-        $from = $this->contacts->normalise((string) $event['from'], 'WHATSAPP');
-        if ($from === null) {
-            return Result::fail('INVALID_MSISDN', 'Unknown sender.');
-        }
-        $waId = ltrim($event['group_id'] ?? $from, '+');
-        $thread = WaThread::query()->firstOrCreate(['wa_id' => $waId], [
-            'is_group' => isset($event['group_id']), 'person_code' => isset($event['group_id']) ? null : $this->contacts->personByAddress($from, 'WHATSAPP'), 'label' => 'OPEN',
-        ]);
-        $type = strtoupper((string) ($event['type'] ?? 'TEXT'));
-        $text = trim((string) ($event['text'] ?? ''));
-
-        $docId = null;
-        if (! empty($event['media_base64'])) {
-            $path = tempnam(sys_get_temp_dir(), 'wa');
-            file_put_contents($path, base64_decode((string) $event['media_base64']));
-            $file = new UploadedFile($path, $event['media_name'] ?? 'whatsapp-media', $event['media_mime'] ?? null, null, true);
-            $stored = $this->docs->attach($thread, $file, 'wa-inbound', ['title' => $event['media_name'] ?? 'WhatsApp media'], null, withEvent: false);
-            @unlink($path);
-            $docId = $stored->ok ? (int) $stored->get('id') : null;
-        }
-
-        $payload = [];
-        $lastOut = WaMessage::query()->where('thread_id', $thread->id)->where('direction', 'OUT')->latest('id')->first();
-        if ($lastOut && ($lastOut->payload['degraded'] ?? false) && preg_match('/^\d{1,2}$/', $text)) {
-            $options = (array) ($lastOut->payload['poll']['options'] ?? []);
-            $choice = $options[(int) $text - 1] ?? null;
-            if ($choice !== null) {
-                $payload['poll_answer'] = ['question' => $lastOut->payload['poll']['question'] ?? null, 'answer' => $choice, 'poll_message_id' => $lastOut->id];
-            }
-        }
-
-        $message = WaMessage::create([
-            'thread_id' => $thread->id, 'direction' => 'IN', 'type' => $type, 'text' => $text, 'doc_id' => $docId,
-            'payload' => $payload ?: null, 'sender_wa_id' => ltrim($from, '+'), 'provider_message_id' => $event['id'], 'status' => 'RECEIVED',
-        ]);
-        $thread->update([
-            'session_expires_at' => now()->addHours((int) $this->settings->get('whatsapp.session_hours', 24)),
-            'last_message_at' => now(), 'unread' => $thread->unread + 1, 'label' => $thread->label === 'DONE' ? 'OPEN' : $thread->label,
-        ]);
-
-        if (in_array(strtoupper($text), ['STOP', 'UNSUBSCRIBE', 'OPTOUT'], true)) {
-            if ($thread->person_code) {
-                $this->contacts->setConsent($thread->person_code, 'WHATSAPP', false, 'INBOUND_STOP');
-            }
-            $this->contacts->suppress('WHATSAPP', $from, 'STOP');
-        }
-        if ($thread->ref_type && $thread->ref_id && ($model = $this->chat->resolve($thread->ref_type, (int) $thread->ref_id))) {
-            $this->chat->event($model, 'WHATSAPP_INBOUND', 'WhatsApp from '.$this->contacts->mask($from).': '.mb_substr($text !== '' ? $text : '['.strtolower($type).']', 0, 200), ['wa_message_id' => $message->id, 'doc_id' => $docId]);
-        }
-        if ($thread->assigned_to) {
-            $this->notify->to((int) $thread->assigned_to)->kind('M')->about('WA_THREAD', $thread->id)->actor(null)->notifySelf()
-                ->title('WhatsApp from '.$this->contacts->mask($from))->body(mb_substr($text, 0, 200))->send();
-        }
-
-        return Result::ok(['message_id' => $message->id, 'thread_id' => $thread->id, 'doc_id' => $docId]);
-    }
-
-    /** Delivery / read status from the webhook. */
-    public function status(string $providerMessageId, string $status): Result
-    {
-        $outbox = $this->outbox->markByProviderId('WHATSAPP', $providerMessageId, $status);
-        if ($outbox) {
-            WaMessage::query()->where('outbox_id', $outbox->id)->update(['status' => strtoupper($status)]);
-        }
-
-        return $outbox ? Result::ok() : Result::fail('NOT_FOUND', 'Unknown message.');
-    }
-
-    /** Messages of one conversation, oldest first (WA-06). */
-    public function thread(string $waId, ?string $since = null, int $perPage = 50): LengthAwarePaginator
-    {
-        $thread = WaThread::query()->where('wa_id', ltrim($waId, '+'))->firstOrFail();
-
-        return WaMessage::query()->where('thread_id', $thread->id)
+        return WabaMessage::query()->whereIn('conversation_code', $this->conversationCodes($phone, $accountCode))
             ->when($since, fn ($q) => $q->where('created_at', '>=', Carbon::parse($since)))
             ->orderBy('created_at')->orderBy('id')->paginate($perPage);
     }
 
     /**
-     * History by person, group or thread, filtered by date / type / direction (FRS §15.2).
+     * History of a number, filtered by account / direction / type / dates (FRS §15.2).
      *
-     * @param  array{person?: string, group_id?: string, wa_id?: string, direction?: string, type?: string, from?: string, to?: string, with_media?: bool}  $filters
-     * @return list<array<string, mixed>>
+     * @param  array{phone: string, account?: string, direction?: string, type?: string, from?: string, to?: string, with_media?: bool}  $filters
+     * @return list<array{id: int, conversation_code: string, direction: string, type: string, body: ?string, media_id: ?string, status: string, sent_by: ?string, campaign_code: ?string, at: ?string}>
      */
     public function history(array $filters): array
     {
-        $threads = WaThread::query()
-            ->when($filters['person'] ?? null, fn ($q, $p) => $q->where('person_code', $p))
-            ->when($filters['group_id'] ?? null, fn ($q, $g) => $q->where('wa_id', ltrim($g, '+')))
-            ->when($filters['wa_id'] ?? null, fn ($q, $w) => $q->where('wa_id', ltrim($w, '+')))
-            ->pluck('id');
-
-        return WaMessage::query()->whereIn('thread_id', $threads)
-            ->when(in_array(strtoupper($filters['direction'] ?? 'ANY'), ['IN', 'OUT'], true), fn ($q) => $q->where('direction', strtoupper($filters['direction'])))
-            ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', strtoupper($t)))
+        return WabaMessage::query()->whereIn('conversation_code', $this->conversationCodes((string) $filters['phone'], $filters['account'] ?? null))
+            ->when(in_array(strtoupper($filters['direction'] ?? 'ANY'), ['IN', 'OUT'], true), fn ($q) => $q->where('direction', strtoupper((string) $filters['direction'])))
+            ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', strtolower((string) $t)))
             ->when($filters['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', Carbon::parse($d)))
             ->when($filters['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', Carbon::parse($d)->endOfDay()))
-            ->when($filters['with_media'] ?? false, fn ($q) => $q->whereNotNull('doc_id'))
+            ->when($filters['with_media'] ?? false, fn ($q) => $q->whereNotNull('media_id'))
             ->orderBy('created_at')->limit(2000)->get()
-            ->map(fn (WaMessage $m) => $m->only(['id', 'thread_id', 'direction', 'type', 'text', 'doc_id', 'status', 'sender_wa_id']) + [
-                'person_code' => $m->sender_wa_id ? $this->contacts->personByAddress('+'.$m->sender_wa_id, 'WHATSAPP') : null,
-                'at' => $m->created_at?->toIso8601String(), 'poll_answer' => $m->payload['poll_answer'] ?? null,
-            ])->all();
+            ->map(fn (WabaMessage $m) => ['id' => $m->id, 'conversation_code' => $m->conversation_code, 'direction' => $m->direction, 'type' => $m->type,
+                'body' => $m->body, 'media_id' => $m->media_id, 'status' => $m->status, 'sent_by' => $m->sent_by, 'campaign_code' => $m->campaign_code,
+                'at' => $m->created_at?->toIso8601String()])->values()->all();
     }
 
-    /** Mark an inbound WhatsApp message read → Result (NOT_FOUND when unknown). */
-    public function markRead(int $messageId): Result
+    /**
+     * DEC-293: record the message in the Comms sandbox through `WhatsAppSpoofDriver` instead of sending it — outbox row
+     * (driver `spoof`, DELIVERED), the record's timeline event; never the provider, the customer or the WABA conversation.
+     *
+     * @param  array<string, mixed>  $options
+     * @param  array{address: ?string, person_code: ?string}  $resolved
+     */
+    private function spoof(array $options, array $resolved, ?int $actorId, string $reason): Result
     {
-        $message = WaMessage::query()->find($messageId);
-        if (! $message) {
-            return Result::fail('NOT_FOUND', 'Message not found.');
+        $text = trim((string) ($options['text'] ?? ''));
+        $vars = array_map('strval', array_values((array) ($options['vars'] ?? [])));
+        $rendered = $text !== '' ? $text : '['.($options['template'] ?? 'template').'] '.implode(' · ', $vars);
+        $queued = $this->outbox->queue([
+            'channel' => 'WHATSAPP', 'to_address' => $resolved['address'], 'to_person_code' => $resolved['person_code'],
+            'driver' => WhatsAppSpoofDriver::NAME, 'envelope' => ['kind' => $text !== '' ? 'SESSION' : 'TEMPLATE', 'type' => 'TEXT', 'spoofed' => true],
+            'body_preview' => mb_substr($rendered, 0, 500),
+            'payload' => ['to' => ltrim((string) $resolved['address'], '+'), 'template' => $options['template'] ?? null, 'vars' => $options['vars'] ?? null,
+                'text' => $text !== '' ? $text : null, 'rendered' => $rendered, 'spoof_reason' => $reason],
+            'template_code' => $options['template'] ?? null, 'category' => 'OPERATIONAL',
+            'ref_type' => isset($options['ref_type']) ? strtoupper((string) $options['ref_type']) : null, 'ref_id' => $options['ref_id'] ?? null,
+            'idempotency_key' => $options['idempotency_key'] ?? null, 'actor_id' => $actorId,
+        ], dispatch: false);
+        if (! $queued->ok || $queued->get('duplicate') || $queued->get('switched_off')) {
+            return $queued;
         }
-        DB::transaction(function () use ($message) {
-            WaMessage::query()->where('thread_id', $message->thread_id)->where('direction', 'IN')->where('id', '<=', $message->id)->whereNull('read_at')->update(['read_at' => now()]);
-            WaThread::query()->whereKey($message->thread_id)->update(['unread' => WaMessage::query()->where('thread_id', $message->thread_id)->where('direction', 'IN')->whereNull('read_at')->count()]);
-        });
+        $outboxId = (int) $queued->get('outbox_id');
+        $delivered = $this->outbox->deliver(CommOutbox::query()->findOrFail($outboxId));
+        if (isset($options['ref_type'], $options['ref_id']) && ($model = $this->chat->resolve(strtoupper((string) $options['ref_type']), (int) $options['ref_id']))) {
+            $this->chat->event($model, 'WHATSAPP_SENT', 'WhatsApp (spoofed, not sent) to '.$this->contacts->mask((string) $resolved['address']),
+                ['outbox_id' => $outboxId, 'spoofed' => true], $actorId);
+        }
 
-        return Result::ok();
+        return Result::ok(['outbox_id' => $outboxId, 'status' => (string) ($delivered->get('status') ?? 'DELIVERED'), 'spoofed' => true,
+            'reason' => $reason, 'provider_message_id' => $delivered->get('provider_message_id')]);
     }
 
-    /** Link a thread to a record (WA-12): Chat CHANNEL_LINKED; later inbound lands on its timeline. */
-    public function link(int $threadId, string $refType, int $refId, ?int $actorId = null): Result
+    /** The account a send uses: the given active code, else Settings `whatsapp.default_account`, else the first active account (Meta first). */
+    public function account(?string $code = null): ?WabaAccount
     {
-        $thread = WaThread::query()->find($threadId);
-        $model = $this->chat->resolve($refType, $refId);
-        if (! $thread || ! $model) {
-            return Result::fail('NOT_FOUND', 'Thread or record not found.');
+        $active = WabaAccount::query()->where('is_active', true);
+        foreach ([$code, (string) $this->settings->get('whatsapp.default_account', '')] as $wanted) {
+            if ($wanted !== null && $wanted !== '' && ($account = (clone $active)->where('code', $wanted)->first())) {
+                return $account;
+            }
         }
-        $thread->update(['ref_type' => strtoupper($refType), 'ref_id' => $refId]);
-        $this->chat->event($model, 'CHANNEL_LINKED', 'WhatsApp conversation '.$this->contacts->mask('+'.$thread->wa_id).' linked', ['wa_thread_id' => $thread->id], $actorId);
-        ChannelLinked::dispatch($thread->id, strtoupper($refType), $refId);
 
-        return Result::ok();
+        return $active->orderByRaw("provider = 'META' desc")->orderBy('id')->first();
     }
 
-    /** Assign a WhatsApp thread to a user (null = unassign), optionally labelling it → Result. */
-    public function assign(int $threadId, ?int $userId, ?string $label = null): Result
+    /** An APPROVED template of the account by code or name. */
+    private function template(WabaAccount $account, string $codeOrName): ?WabaTemplate
     {
-        $thread = WaThread::query()->find($threadId);
-        if (! $thread) {
-            return Result::fail('NOT_FOUND', 'Thread not found.');
-        }
-        if ($label !== null && ! in_array(strtoupper($label), ['OPEN', 'PENDING', 'DONE'], true)) {
-            return Result::fail('INVALID_LABEL', 'Label must be OPEN, PENDING or DONE.');
-        }
-        if ($userId !== null && ! User::query()->whereKey($userId)->exists()) {
-            return Result::fail('INVALID_USER', 'Unknown user.');
-        }
-        $thread->update(array_filter(['assigned_to' => $userId, 'label' => $label ? strtoupper($label) : null], fn ($v) => $v !== null) + ($userId === null && $label === null ? ['assigned_to' => null] : []));
-
-        return Result::ok();
+        return WabaTemplate::query()->where('account_code', $account->code)->where('status', 'APPROVED')
+            ->where(fn ($q) => $q->where('code', $codeOrName)->orWhere('name', $codeOrName))->orderBy('id')->first();
     }
 
-    /** @return LengthAwarePaginator threads for the agent inbox */
-    public function inbox(int $userId, string $box = 'MINE', int $perPage = 25): LengthAwarePaginator
+    /**
+     * The template's values by placeholder key (`body.1`): from `vars` by full key, by variable name / number, else in order.
+     *
+     * @param  array<int|string, scalar|null>  $vars
+     * @return array<string, string>
+     */
+    private function values(WabaTemplate $template, array $vars): array
     {
-        return WaThread::query()
-            ->when(strtoupper($box) === 'MINE', fn ($q) => $q->where('assigned_to', $userId))
-            ->when(strtoupper($box) === 'QUEUE', fn ($q) => $q->whereNull('assigned_to')->where('label', '!=', 'DONE'))
-            ->when(strtoupper($box) === 'DONE', fn ($q) => $q->where('label', 'DONE'))
-            ->orderByDesc('unread')->orderByDesc('last_message_at')->paginate($perPage)->withQueryString();
+        // a plain list fills the placeholders in order ({{1}} = the first value); keyed values match by key or variable
+        $inOrder = array_values($vars);
+        $keyed = ! array_is_list($vars);
+        $values = [];
+        foreach ($this->templates->placeholders($template) as $i => $p) {
+            $variable = explode('.', $p['key'], 2)[1] ?? '';
+            $values[$p['key']] = (string) ($keyed ? ($vars[$p['key']] ?? $vars[$variable] ?? $inOrder[$i] ?? '') : ($inOrder[$i] ?? ''));
+        }
+
+        return $values;
     }
 
-    /** @return list<int> */
-    private function docIds(array $attach): array
+    /** @return list<string> conversation codes of a number (all accounts, or one) */
+    private function conversationCodes(string $phone, ?string $accountCode): array
     {
-        $ids = array_map(fn ($a) => (int) (is_array($a) ? ($a['doc_id'] ?? 0) : $a), $attach);
+        $number = ltrim((string) $this->contacts->normalise($phone, 'WHATSAPP'), '+');
 
-        return Document::query()->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        return WabaConversation::query()->where('phone', $number)->when($accountCode, fn ($q, $a) => $q->where('account_code', $a))->pluck('code')->all();
     }
 }

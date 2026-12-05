@@ -8,19 +8,21 @@ use App\Models\Comms\CommCall;
 use App\Models\Comms\CommOutbox;
 use App\Models\Comms\CommSuppression;
 use App\Models\Comms\CommTemplateVersion;
-use App\Models\Comms\WaThread;
-use App\Models\CRM\Enquiry;
+use App\Models\Module\Booking\Booking;
 use App\Models\User;
 use App\Models\Utilities\Docs\DocGroup;
 use App\Models\Utilities\Noty\Alert;
 use App\Models\Utilities\Task\Task;
 use App\Models\Utilities\Ticket\Ticket;
+use App\Models\Waba\WabaAccount;
+use App\Models\Waba\WabaTemplate;
 use App\Services\Platform\Approval\ApprovalReportService;
 use App\Services\Platform\Comms\ContactService;
 use App\Services\Platform\Comms\OutboxService;
 use App\Services\Platform\Docs\DocsService;
 use App\Services\Platform\Settings\SettingsService;
 use App\Services\Platform\Ticket\TicketService;
+use App\Services\Waba\WabaInboxService;
 use App\Support\Facades\Approval;
 use App\Support\Facades\Chat;
 use App\Support\Facades\Docs;
@@ -34,8 +36,10 @@ use App\Support\Facades\WhatsApp;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\MakesSalesRecords;
 use Tests\Feature\Platform\Concerns\PlatformFixtures;
 use Tests\TestCase;
 
@@ -44,7 +48,7 @@ use Tests\TestCase;
  */
 class PlatformAcceptanceTest extends TestCase
 {
-    use DatabaseTransactions, PlatformFixtures;
+    use DatabaseTransactions, MakesSalesRecords, PlatformFixtures;
 
     protected function setUp(): void
     {
@@ -56,10 +60,25 @@ class PlatformAcceptanceTest extends TestCase
         $settings->set('comms.webhook_secret', 'acceptance-secret');
     }
 
-    /** The record the platform facades work on (lite edition, DEC-120: an enquiry; bookings no longer exist). */
-    private function record(): Enquiry
+    private function booking(): Booking
     {
-        return Enquiry::query()->withoutGlobalScopes()->first() ?? $this->markTestSkipped('Needs an enquiry in the test database.');
+        return $this->aBooking();
+    }
+
+    /**
+     * DEC-292: WhatsApp goes through the WABA module — an active Meta account with one approved template
+     * (`zq_acc_notify`, body "{{1}}: {{2}}"), the provider faked.
+     */
+    private function whatsappAccount(): WabaAccount
+    {
+        Http::fake(['*' => Http::response(['messaging_product' => 'whatsapp', 'messages' => [['id' => 'wamid.ACC'.random_int(1000, 9999)]]])]);
+        WabaAccount::query()->update(['is_active' => false]);
+        $account = WabaAccount::create(['code' => 'WA'.random_int(9000, 9999), 'provider' => 'META', 'name' => 'ZQ Acceptance', 'display_phone' => '+91 90000 00000',
+            'phone_number_id' => 'ZQPN'.random_int(1000, 9999), 'waba_id' => 'ZQWB'.random_int(1000, 9999), 'access_token' => 't', 'api_version' => 'v23.0', 'is_active' => true]);
+        WabaTemplate::create(['code' => 'WT9'.random_int(10000, 99999), 'account_code' => $account->code, 'name' => 'zq_acc_notify', 'language' => 'en',
+            'category' => 'UTILITY', 'parameter_format' => 'POSITIONAL', 'header_type' => 'NONE', 'body_text' => '{{1}}: {{2}}', 'status' => 'APPROVED']);
+
+        return $account;
     }
 
     private function webhook(string $channel, array $body)
@@ -75,18 +94,18 @@ class PlatformAcceptanceTest extends TestCase
     {
         $staff = $this->staffWithDesignations(2);
         $this->approvalRule('extra_disc', [[$staff[1]->designation_code, 10000]]);
-        $record = $this->record();
+        $booking = $this->booking();
         $tablesBefore = count(Schema::getTableListing());
         $this->actingAs(User::find($staff[0]->id), 'backpack');
 
-        $approval = Approval::open($record, 'DISCOUNT.EXTRA', 'extra_disc', ['asked' => 5000]);
-        $file = Docs::attach($record, UploadedFile::fake()->create('pan.pdf', 10, 'application/pdf'), 'docs', ['title' => 'PAN']);
-        $remark = Chat::remark($record, 'Customer asked for more discount');
-        $task = TaskFacade::create(['title' => 'Collect PAN', 'type' => 'ASSIGNED_TASK', 'assignees' => [$staff[1]->id], 'ref_type' => 'ENQUIRY', 'ref_id' => $record->id]);
+        $approval = Approval::open($booking, 'DISCOUNT.EXTRA', 'extra_disc', ['asked' => 5000]);
+        $file = Docs::attach($booking, UploadedFile::fake()->create('pan.pdf', 10, 'application/pdf'), 'docs', ['title' => 'PAN']);
+        $remark = Chat::remark($booking, 'Customer asked for more discount');
+        $task = TaskFacade::create(['title' => 'Collect PAN', 'type' => 'ASSIGNED_TASK', 'assignees' => [$staff[1]->id], 'ref_type' => 'BOOKING', 'ref_id' => $booking->id]);
 
         $this->assertTrue($approval->ok && $file->ok && $remark->ok && $task->ok);
         $this->assertSame($tablesBefore, count(Schema::getTableListing()));
-        $actions = collect(Chat::events($record))->pluck('action');
+        $actions = collect(Chat::events($booking))->pluck('action');
         $this->assertTrue($actions->contains('APPROVAL_REQUESTED') && $actions->contains('ATTACHED') && $actions->contains('TASK_CREATED'));
     }
 
@@ -192,6 +211,8 @@ class PlatformAcceptanceTest extends TestCase
 
         $this->assertSame($events->count(), $report['totals']['accepted']);
         $this->assertEquals((float) $events->sum('e.value'), $report['totals']['granted']);
+        // DEC-173: the report export shows the topic as CODE : Title
+        $this->assertStringStartsWith('DISCOUNT.EXTRA : ', (string) app(ApprovalReportService::class)->rows(['fy' => $fy, 'topic' => 'DISCOUNT.EXTRA'])[0]['topic']);
     }
 
     public function test_09_notify_email_options_make_one_outbox_row_that_resends_after_a_driver_swap(): void
@@ -223,35 +244,28 @@ class PlatformAcceptanceTest extends TestCase
     {
         $wa = '+9198'.random_int(10000000, 99999999);
 
+        $this->whatsappAccount();
+
         $this->assertSame('SESSION_CLOSED', WhatsApp::send(['to' => $wa, 'type' => 'TEXT', 'text' => 'hi'])->code);
-        $this->assertTrue(WhatsApp::send(['to' => $wa, 'template' => 'notify.generic', 'vars' => ['title' => 'Quote ready']])->ok);
+        $this->assertTrue(WhatsApp::send(['to' => $wa, 'template' => 'zq_acc_notify', 'vars' => ['title' => 'Quote ready', 'body' => 'XQ-1']])->ok);
     }
 
     public function test_12_inbound_whatsapp_image_becomes_a_docs_row_in_the_thread(): void
     {
-        $wa = '+9198'.random_int(10000000, 99999999);
-        $image = UploadedFile::fake()->image('dent.jpg', 10, 10);
-
-        $response = $this->webhook('whatsapp', ['event_id' => 'acc-12', 'type' => 'message', 'message' => [
-            'id' => 'wamid.acc12', 'from' => $wa, 'type' => 'IMAGE', 'media_base64' => base64_encode((string) file_get_contents($image->getRealPath())), 'media_name' => 'dent.jpg', 'media_mime' => 'image/jpeg',
-        ]]);
-
-        $docId = $response->assertOk()->json('data.doc_id');
-        $this->assertNotNull($docId);
-        $this->assertTrue(collect(WhatsApp::thread($wa)->items())->contains('doc_id', $docId));
+        $this->markTestSkipped('DEC-292: inbound WhatsApp media stays at the provider and opens from WhatsApp → Inbox (WabaInboxController::media); the platform WhatsApp threads are retired.');
     }
 
     public function test_13_click_to_call_creates_call_then_recording_doc_then_chat_event(): void
     {
         [$agent, $customer] = $this->peopleWithMobiles(2)->all();
-        $record = $this->record();
+        $booking = $this->booking();
 
-        $call = CommCall::query()->find(Telephony::dial($agent->id, $customer->person_code, ['type' => 'ENQUIRY', 'id' => $record->id])->get('call_id'));
+        $call = CommCall::query()->find(Telephony::dial($agent->id, $customer->person_code, ['type' => 'BOOKING', 'id' => $booking->id])->get('call_id'));
         $this->assertSame('RINGING', $call->status);
         $this->webhook('telephony', ['event_id' => 'acc-13', 'vendor_call_id' => $call->vendor_call_id, 'status' => 'COMPLETED', 'recording_ready' => true])->assertOk();
 
         $this->assertNotNull($call->fresh()->recording_doc_id);
-        $this->assertTrue(collect(Chat::events($record))->contains('action', 'CALL_RECORDED'));
+        $this->assertTrue(collect(Chat::events($booking))->contains('action', 'CALL_RECORDED'));
     }
 
     public function test_14_only_active_templates_send_and_activating_v2_keeps_v1_snapshots(): void
@@ -279,12 +293,14 @@ class PlatformAcceptanceTest extends TestCase
         CommSuppression::query()->where('address', $mobile)->delete();
 
         $this->webhook('sms', ['event_id' => 'acc-15a', 'type' => 'inbound', 'from' => $mobile, 'text' => 'STOP'])->assertOk();
-        $this->webhook('whatsapp', ['event_id' => 'acc-15b', 'type' => 'message', 'message' => ['id' => 'wamid.acc15', 'from' => $mobile, 'text' => 'STOP']])->assertOk();
+        // DEC-292: WhatsApp inbound arrives through the WABA webhook into WabaInboxService
+        $account = $this->whatsappAccount();
+        app(WabaInboxService::class)->recordInbound($account, ['from' => ltrim($mobile, '+'), 'id' => 'wamid.acc15', 'timestamp' => (string) now()->timestamp, 'type' => 'text', 'text' => ['body' => 'STOP']]);
 
         $contacts = app(ContactService::class);
         $this->assertTrue($contacts->hasOptedOut($customer->person_code, 'SMS'));
         $this->assertSame('SUPPRESSED', Sms::send(['to' => $customer->person_code, 'template' => 'notify.generic', 'vars' => ['title' => 'x']])->get('status'));
-        $this->assertSame('CONSENT_DENIED', WhatsApp::send(['to' => $mobile, 'template' => 'notify.generic', 'vars' => ['title' => 'x']])->code);
-        $this->assertNotNull(WaThread::query()->where('wa_id', ltrim($mobile, '+'))->first());
+        $this->assertTrue($contacts->hasOptedOut($customer->person_code, 'WHATSAPP'));
+        $this->assertSame('CONSENT_DENIED', WhatsApp::send(['to' => $mobile, 'template' => 'zq_acc_notify', 'vars' => ['x', 'y']])->code);
     }
 }

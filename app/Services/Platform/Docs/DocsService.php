@@ -7,7 +7,9 @@ namespace App\Services\Platform\Docs;
 use App\Models\Admin\UserScope;
 use App\Models\User;
 use App\Models\Utilities\Docs\DocAccess;
+use App\Models\Utilities\Docs\DocFolder;
 use App\Models\Utilities\Docs\DocGroup;
+use App\Models\Utilities\Docs\DocShare;
 use App\Models\Utilities\Docs\Document;
 use App\Services\Platform\Chat\ChatService;
 use App\Services\Platform\Settings\SettingsService;
@@ -15,8 +17,10 @@ use App\Support\Result;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use ZipArchive;
 
@@ -27,18 +31,25 @@ use ZipArchive;
  * Entitlements (`docs_access.access_type`): USER (user_id), DESIGNATION, DEPARTMENT, SCOPE
  * (combo {type, code}) and PARENT (anyone who may see the record it is attached to). A document
  * without entitlements is visible to its owner and, when attached, to whoever may see the record;
- * an unattached library document without entitlements is visible to holders of utl.docs.vw.
+ * an unattached library document without entitlements is visible to holders of utl.docs.vw —
+ * except a personal file (DEC-225: in a personal folder, or unfiled with no library path), which
+ * only its owner and the people it is shared with see.
+ *
+ * Levels (DEC-225, `level()`): VIEW (preview only, DEC-224 #1) < DOWNLOAD < EDIT (details) < MANAGE
+ * (share, move, delete). The owner, `utl.docs.mg` and the superadmin manage; My Docs shares of the
+ * document, of a folder above it or of a pack holding it add their level; the rule above gives
+ * DOWNLOAD.
  */
 final class DocsService
 {
-    /** Inject the settings service upload limits and retention are read from. */
-    public function __construct(private readonly SettingsService $settings) {}
+    /** Inject the settings service (upload limits, retention) and the share reader (levels). */
+    public function __construct(private readonly SettingsService $settings, private readonly DocGrants $grants) {}
 
     /**
      * Store a file (FRS DOC-01), attached to `$model` when given, filed in the library when the
      * meta carries a path. Records a Chat ATTACHED event on the record (DOC-10).
      *
-     * @param  array{title?: string, description?: string, category_id?: int, expiry_date?: string, path_entity?: string, path_location?: string, path_category?: string, path_sub?: string, path_item?: string, fy?: string, caption?: string}  $meta
+     * @param  array{title?: string, description?: string, category_id?: int, expiry_date?: string, path_entity?: string, path_location?: string, path_category?: string, path_sub?: string, path_item?: string, fy?: string, caption?: string, folder_id?: int, doc_type?: string, reference_no?: string, issuer?: string, issue_date?: string}  $meta
      */
     public function attach(?Model $model, UploadedFile $file, string $collection = 'docs', array $meta = [], ?int $actorId = null, bool $withEvent = true): Result
     {
@@ -122,20 +133,134 @@ final class DocsService
         return Result::ok(['entitlements' => $doc->accesses()->count()]);
     }
 
-    /** The only visibility check for documents (FRS DOC-04). */
+    /** The only visibility check for documents (FRS DOC-04): the user holds at least VIEW (`level()`). */
     public function canView(int $docId, int $userId): bool
     {
-        $doc = Document::query()->with('accesses')->find($docId);
+        return $this->level($docId, $userId) !== null;
+    }
+
+    /**
+     * What the user may do with a document (DEC-225): null (nothing), VIEW (preview only), DOWNLOAD, EDIT (change the
+     * details) or MANAGE (share, move, delete).
+     */
+    public function level(int $docId, int $userId): ?string
+    {
+        $doc = Document::query()->with(['accesses', 'folder', 'groups'])->find($docId);
         $user = User::query()->with('employee')->find($userId);
         if (! $doc || ! $user) {
+            return null;
+        }
+
+        return $this->levelOf($doc, $user, $this->grants->for($user));
+    }
+
+    /**
+     * The level the user holds on each document of a list, viewer and shares loaded once (My Docs lists, zips).
+     *
+     * @param  iterable<Document>  $docs
+     * @return array<int, string> document id => level, only documents at `$min` or above
+     */
+    public function levels(iterable $docs, int $userId, string $min = 'VIEW'): array
+    {
+        $user = User::query()->with('employee')->find($userId);
+        if (! $user) {
+            return [];
+        }
+        $grants = $this->grants->for($user);
+        $out = [];
+        foreach ($docs as $doc) {
+            $doc->loadMissing(['accesses', 'folder', 'groups']);
+            $level = $this->levelOf($doc, $user, $grants);
+            if (DocShare::reaches($level, $min)) {
+                $out[(int) $doc->id] = (string) $level;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The documents of a list the user holds at least `$min` on — `canView()` for a list (DEC-224 / DEC-225).
+     *
+     * @param  iterable<Document>  $docs
+     * @return Collection<int, Document>
+     */
+    public function visible(iterable $docs, int $userId, string $min = 'VIEW'): Collection
+    {
+        $docs = collect($docs);
+        $levels = $this->levels($docs, $userId, $min);
+
+        return $docs->filter(fn (Document $doc) => isset($levels[(int) $doc->id]))->values();
+    }
+
+    /** Whether the user holds at least `$need` on the document (VIEW, DOWNLOAD, EDIT, MANAGE). */
+    public function allowsLevel(Document $doc, int $userId, string $need): bool
+    {
+        return isset($this->levels([$doc], $userId, $need)[(int) $doc->id]);
+    }
+
+    /**
+     * Whether a library file is personal (DEC-225): in a personal folder, or unfiled with no library path. Personal
+     * files are seen only by their owner and the people they are shared with.
+     */
+    public function isPersonal(Document $doc): bool
+    {
+        if ($doc->documentable_type !== null) {
             return false;
         }
-        if ($user->isSuperAdmin() || $user->can('utl.docs.mg') || (int) $doc->owner_id === $userId || (int) $doc->created_by === $userId) {
-            return true;
+        if ($doc->folder_id !== null) {
+            return $doc->folder?->kind === DocFolder::PERSONAL;
         }
+
+        return $doc->path_entity === null;
+    }
+
+    /**
+     * The user's level on a loaded document (relations `accesses`, `folder`, `groups`) with the user's grants.
+     *
+     * @param  array{DOCUMENT: array<int, string>, FOLDER: array<int, string>, GROUP: array<int, string>}  $grants
+     */
+    private function levelOf(Document $doc, User $user, array $grants): ?string
+    {
+        $userId = (int) $user->id;
+        if ($user->isSuperAdmin() || $user->can('utl.docs.mg') || (int) $doc->owner_id === $userId || (int) $doc->created_by === $userId) {
+            return 'MANAGE';
+        }
+        $level = $grants['DOCUMENT'][(int) $doc->id] ?? null;
+        $folder = $doc->folder;
+        if ($folder) {
+            foreach ($folder->pathIds() as $folderId) {
+                $level = DocShare::max($level, $grants['FOLDER'][$folderId] ?? null);
+            }
+            if ($folder->kind === DocFolder::PERSONAL && (int) $folder->owner_id === $userId) {
+                $level = 'MANAGE';
+            } elseif ($folder->kind === DocFolder::COMPANY && $user->can('utl.docs.fldr')) {
+                $level = DocShare::max($level, 'EDIT');
+            }
+        }
+        foreach ($doc->groups as $group) {
+            $level = DocShare::max($level, $grants['GROUP'][(int) $group->id] ?? null);
+        }
+        if (DocShare::reaches($level, 'DOWNLOAD')) {
+            return $level;
+        }
+
+        return DocShare::max($level, $this->baseAllows($doc, $user) ? 'DOWNLOAD' : null);
+    }
+
+    /**
+     * The FRS DOC-04 rule before shares: entitlements; else an attached file follows its record; else a company /
+     * library file follows `utl.docs.vw` and a personal file stays private (DEC-225).
+     */
+    private function baseAllows(Document $doc, User $user): bool
+    {
+        $userId = (int) $user->id;
         if ($doc->accesses->isEmpty()) {
-            // Attached files follow their record; unattached library files follow utl.docs.vw.
-            return $doc->documentable_type !== null ? $this->parentAllows($doc, $userId) : $user->can('utl.docs.vw');
+            if ($doc->documentable_type !== null) {
+                return $this->parentAllows($doc, $userId);
+            }
+
+            return ! $this->isPersonal($doc) && $user->can('utl.docs.vw');
         }
 
         $employee = $user->employee;
@@ -232,7 +357,7 @@ final class DocsService
         if ($ids === []) {
             return Result::fail('EMPTY', 'The cart is empty.');
         }
-        $group = DocGroup::create(['user_id' => $userId, 'name' => trim($name) ?: 'Pack '.now()->format('d-m-Y H:i'), 'description' => $purpose]);
+        $group = DocGroup::create(['user_id' => $userId, 'name' => trim($name) ?: 'Pack '.site_datetime(now()), 'description' => $purpose]);
         $group->documents()->sync($ids);
         $cart->documents()->detach();
 
@@ -283,6 +408,29 @@ final class DocsService
             ->map(fn (Document $d) => $this->dto($d))->all();
     }
 
+    /**
+     * Put selected documents in a pack (DEC-224): into the user's pack `$groupId`, or a new pack named `$name` → Result
+     * `{group_id, added}`; documents the user may not see are left out (FORBIDDEN when none is added).
+     *
+     * @param  list<int>  $docIds
+     */
+    public function packFrom(int $userId, array $docIds, ?int $groupId = null, ?string $name = null): Result
+    {
+        $docs = $this->visible(Document::query()->whereIn('id', array_map('intval', $docIds))->get(), $userId);
+        if ($docs->isEmpty()) {
+            return Result::fail('FORBIDDEN', 'None of these files can be added by you.');
+        }
+        $group = $groupId !== null
+            ? DocGroup::query()->where('user_id', $userId)->where('name', '!=', config('platform.docs.cart_group'))->find($groupId)
+            : $this->createGroup($userId, (string) $name);
+        if (! $group) {
+            return Result::fail('NOT_FOUND', 'Group not found.');
+        }
+        $group->documents()->syncWithoutDetaching($docs->pluck('id')->all());
+
+        return Result::ok(['group_id' => (int) $group->id, 'added' => $docs->count()]);
+    }
+
     /** Rename one of the user's document groups → Result. */
     public function renameGroup(int $userId, int $groupId, string $name): Result
     {
@@ -308,25 +456,137 @@ final class DocsService
         return Result::ok();
     }
 
-    /** Zip of a group, containing only files the user may see. Returns the zip path. */
+    /**
+     * A pack the user may open (their own, or shared with them at `$need` or above, DEC-225), else null. The cart is
+     * never returned.
+     */
+    public function packFor(int $userId, int $groupId, string $need = 'VIEW'): ?DocGroup
+    {
+        $group = DocGroup::query()->where('name', '!=', config('platform.docs.cart_group'))->find($groupId);
+        if (! $group) {
+            return null;
+        }
+        if ((int) $group->user_id === $userId) {
+            return $group;
+        }
+        $user = User::query()->with('employee')->find($userId);
+
+        return $user && DocShare::reaches($this->grants->for($user)['GROUP'][$groupId] ?? null, $need) ? $group : null;
+    }
+
+    /** Zip of a pack (the user's own or one shared with them), containing only files the user may download. */
     public function zip(int $userId, int $groupId): Result
     {
-        $group = DocGroup::query()->where('user_id', $userId)->find($groupId);
+        $group = $this->packFor($userId, $groupId);
         if (! $group) {
             return Result::fail('NOT_FOUND', 'Group not found.');
         }
+
+        return $this->writeZip($userId, $group->documents()->with('media')->get(), $group->name ?: 'pack', 'No files you may download are in this pack.');
+    }
+
+    /**
+     * Zip of selected documents (My Docs selection bar, DEC-224), containing only files the user may see → Result
+     * `{path, files}`; EMPTY when none of them may be downloaded.
+     *
+     * @param  list<int>  $docIds
+     */
+    public function zipDocuments(int $userId, array $docIds, string $name = 'documents'): Result
+    {
+        $docs = Document::query()->whereIn('id', array_map('intval', $docIds))->with('media')->get();
+
+        return $this->writeZip($userId, $docs, $name, 'None of the selected files may be downloaded.');
+    }
+
+    /**
+     * Update the details of a document (title, description, type, reference, issuer, issue and expiry dates) — the
+     * owner / creator or `utl.docs.mg` → Result with the DTO (FORBIDDEN otherwise).
+     *
+     * @param  array{title?: string, description?: string|null, doc_type?: string|null, reference_no?: string|null, issuer?: string|null, issue_date?: string|null, expiry_date?: string|null}  $meta
+     */
+    public function updateDetails(int $docId, array $meta, ?int $actorId = null): Result
+    {
+        $actorId ??= $this->actor();
+        $doc = Document::query()->find($docId);
+        if (! $doc) {
+            return Result::fail('NOT_FOUND', 'Document not found.');
+        }
+        if ($actorId === null || ! $this->allowsLevel($doc, $actorId, 'EDIT')) {
+            return Result::fail('FORBIDDEN', 'You may not change this document.');
+        }
+        $changes = [];
+        foreach (['title', 'description', 'doc_type', 'reference_no', 'issuer'] as $field) {
+            if (array_key_exists($field, $meta)) {
+                $value = trim(strip_tags((string) $meta[$field]));
+                $changes[$field] = $value === '' ? null : $value;
+            }
+        }
+        if (array_key_exists('title', $changes) && $changes['title'] === null) {
+            unset($changes['title']);
+        }
+        foreach (['issue_date', 'expiry_date'] as $field) {
+            if (array_key_exists($field, $meta)) {
+                $changes[$field] = ($meta[$field] ?? '') === '' ? null : $meta[$field];
+            }
+        }
+        $doc->update($changes);
+
+        return Result::ok($this->dto($doc->fresh('media')));
+    }
+
+    /** Whether the user owns the document (owner, creator or `utl.docs.mg`) — shares aside; see `allowsLevel()`. */
+    public function owns(Document $doc, ?int $userId): bool
+    {
+        if ($userId === null) {
+            return false;
+        }
+        if ((int) $doc->owner_id === $userId || (int) $doc->created_by === $userId) {
+            return true;
+        }
+
+        return (bool) User::query()->find($userId)?->can('utl.docs.mg');
+    }
+
+    /** @return list<string> the document types already in use (suggestions at upload, DEC-224 #8) */
+    public function docTypes(): array
+    {
+        return Document::query()->whereNotNull('doc_type')->where('doc_type', '!=', '')->distinct()->orderBy('doc_type')->limit(200)->pluck('doc_type')->all();
+    }
+
+    /**
+     * Expiry state of a date: NONE (no date), VALID, DUE (inside the widest warning window, `docs.expiry_alert_days`)
+     * or EXPIRED (before today), with the days left (negative once expired).
+     *
+     * @return array{status: string, days_left: int|null}
+     */
+    public function expiryState(?Carbon $expiry): array
+    {
+        if ($expiry === null) {
+            return ['status' => 'NONE', 'days_left' => null];
+        }
+        $days = (int) now()->startOfDay()->diffInDays($expiry->copy()->startOfDay(), false);
+        $windows = array_map('intval', array_filter(array_map('trim', explode(',', (string) $this->settings->get('docs.expiry_alert_days', '30,15,7,1,0'))), 'is_numeric'));
+        $window = $windows === [] ? 30 : max($windows);
+
+        return ['status' => $days < 0 ? 'EXPIRED' : ($days <= $window ? 'DUE' : 'VALID'), 'days_left' => $days];
+    }
+
+    /**
+     * Write a zip of the documents' files the user may see → Result `{path, files}`.
+     *
+     * @param  iterable<Document>  $docs
+     */
+    private function writeZip(int $userId, iterable $docs, string $name, string $emptyMessage): Result
+    {
         $dir = storage_path('app/temp');
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
-        $path = $dir.DIRECTORY_SEPARATOR.Str::slug($group->name ?: 'pack').'-'.Str::random(6).'.zip';
+        $path = $dir.DIRECTORY_SEPARATOR.(Str::slug($name) ?: 'documents').'-'.Str::random(6).'.zip';
         $zip = new ZipArchive;
         $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         $added = 0;
-        foreach ($group->documents()->with('media')->get() as $doc) {
-            if (! $this->canView($doc->id, $userId)) {
-                continue;
-            }
+        foreach ($this->visible($docs, $userId, 'DOWNLOAD') as $doc) {
             foreach ($doc->media as $media) {
                 if (is_file($media->getPath())) {
                     $zip->addFile($media->getPath(), $doc->id.'-'.$media->file_name);
@@ -335,8 +595,13 @@ final class DocsService
             }
         }
         $zip->close();
+        if ($added === 0) {
+            @unlink($path);
 
-        return $added > 0 ? Result::ok(['path' => $path, 'files' => $added]) : Result::fail('EMPTY', 'No files you may download are in this pack.');
+            return Result::fail('EMPTY', $emptyMessage);
+        }
+
+        return Result::ok(['path' => $path, 'files' => $added]);
     }
 
     /** Soft delete; entitlements stay for audit, the purge job removes files later (DOC-09). */
@@ -376,8 +641,7 @@ final class DocsService
         if (! $doc) {
             return Result::fail('NOT_FOUND', 'Document not found.');
         }
-        $actor = $actorId ? User::query()->find($actorId) : null;
-        if ((int) $doc->owner_id !== (int) $actorId && ! $actor?->can('utl.docs.mg')) {
+        if ($actorId === null || ! $this->allowsLevel($doc, $actorId, 'MANAGE')) {
             return Result::fail('FORBIDDEN', 'Only the owner may delete this document.');
         }
         $doc->delete();
@@ -422,6 +686,18 @@ final class DocsService
             'fy' => $doc->fy,
             'owner_id' => $doc->owner_id,
             'created_at' => $doc->created_at?->toIso8601String(),
+            // DEC-224: My Docs — home folder, the details entered at upload and the expiry state
+            'folder_id' => $doc->folder_id,
+            'doc_type' => $doc->doc_type,
+            'reference_no' => $doc->reference_no,
+            'issuer' => $doc->issuer,
+            'issue_date' => $doc->issue_date?->toDateString(),
+            'expiry_date' => $doc->expiry_date?->toDateString(),
+            'expiry' => $this->expiryState($doc->expiry_date),
+            'description' => $doc->description,
+            'ext' => $media ? strtolower(pathinfo((string) $media->file_name, PATHINFO_EXTENSION)) : null,
+            'view_url' => $media && Route::has('utils.docs.download') ? route('utils.docs.download', ['id' => $doc->id, 'inline' => 1]) : null,
+            'download_url' => $media && Route::has('utils.docs.download') ? route('utils.docs.download', ['id' => $doc->id]) : null,
         ];
     }
 
@@ -450,6 +726,11 @@ final class DocsService
             'path_item' => $meta['path_item'] ?? null,
             'fy' => $meta['fy'] ?? null,
             'owner_id' => $actorId,
+            'folder_id' => $meta['folder_id'] ?? null,
+            'doc_type' => isset($meta['doc_type']) ? mb_substr(trim(strip_tags((string) $meta['doc_type'])), 0, 100) : null,
+            'reference_no' => isset($meta['reference_no']) ? mb_substr(strip_tags((string) $meta['reference_no']), 0, 100) : null,
+            'issuer' => isset($meta['issuer']) ? mb_substr(strip_tags((string) $meta['issuer']), 0, 150) : null,
+            'issue_date' => $meta['issue_date'] ?? null,
         ];
     }
 

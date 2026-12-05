@@ -1,4 +1,6 @@
 GET sales/enquiry
+GET sales/enquiry/otf-bookings
+GET sales/enquiry/otf-bookings/7067/show
 GET sales/enquiry/60922/edit
 GET sales/enquiry/exchange/60922/edit
 GET sales/enquiry/finance/60922/edit

@@ -27,6 +27,8 @@ class WebSessionsTest extends TestCase
         if ($users->count() < 2) {
             $this->markTestSkipped('Needs two active non-superadmin users.');
         }
+        // BUG-256: start from no recorded browsers — the copy keeps rows from real sign-ins (rolled back with the test)
+        WebSession::query()->whereIn('user_id', [$users[0]->id, $users[1]->id])->delete();
 
         return [$users[0], $users[1]];
     }

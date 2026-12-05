@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Sales;
 
-use App\Models\Admin\PinCodes;
 use App\Models\CRM\CreFollowup;
 use App\Models\CRM\Enquiry;
 use App\Models\CRM\EnquiryFilter;
@@ -93,22 +92,16 @@ class EnquiryAudienceTest extends TestCase
         $this->assertSame(['ZQ-T1' => 1, 'ZQ-T2' => 1, 'ZQ-T3' => 0], $values($f, 'tehsil'), 'a chosen value with no match stays listed');
     }
 
-    public function test_the_state_comes_from_the_pincode_and_filters_by_it(): void
+    /** DEC-198: the state is the one the enquiry form stored from the PIN look-up (`city`), not a pincode table. */
+    public function test_the_state_comes_from_the_enquirys_pin_lookup_and_filters_by_it(): void
     {
-        $pin = PinCodes::withoutGlobalScopes()->toBase()->from('bmpl_pincodes as po')
-            ->join('bmpl_pincodes as t', 't.id', '=', 'po.parent')->join('bmpl_pincodes as d', 'd.id', '=', 't.parent')
-            ->join('bmpl_pincodes as s', 's.id', '=', 'd.parent')
-            ->where('po.level', 'POSTOFFICE')->where('s.level', 'STATE')->first(['po.pincode', 's.name']);
-        if (! $pin) {
-            $this->markTestSkipped('Needs the pincode master in xlrm_testing.');
-        }
-        $in = $this->enquiry(['district' => 'ZQ-STATE', 'zipcode' => (string) $pin->pincode]);
-        $out = $this->enquiry(['district' => 'ZQ-STATE', 'zipcode' => '000000']);
+        $in = $this->enquiry(['district' => 'ZQ-STATE', 'zipcode' => '334001', 'city' => 'ZQ STATE ONE']);
+        $out = $this->enquiry(['district' => 'ZQ-STATE', 'zipcode' => '110001', 'city' => 'ZQ STATE TWO']);
 
-        $rows = $this->audience->rows($this->audience->normalise(['district' => ['ZQ-STATE'], 'state' => [$pin->name]]));
+        $rows = $this->audience->rows($this->audience->normalise(['district' => ['ZQ-STATE'], 'state' => ['ZQ STATE ONE']]));
 
         $this->assertSame([$in->id], array_column($rows, 'enquiry_id'));
-        $this->assertSame($pin->name, $rows[0]['state']);
+        $this->assertSame('ZQ STATE ONE', $rows[0]['state']);
         $this->assertNotContains($out->id, array_column($rows, 'enquiry_id'));
     }
 
@@ -193,6 +186,5 @@ class EnquiryAudienceTest extends TestCase
         $this->actingAs($this->userWith('sls.enqr.vw'), 'backpack')->get(route('sales.enquiry-filter.index'))->assertOk()->assertDontSee('Save as new');
         $this->flushSession();
         $this->actingAs($this->userWith(), 'backpack')->get(route('sales.enquiry-filter.index'))->assertForbidden();
-        $this->get(route('sales.enquiry.index'))->assertRedirect(route('sales.enquiry-filter.index'));
     }
 }

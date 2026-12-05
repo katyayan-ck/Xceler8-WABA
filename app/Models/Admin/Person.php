@@ -2,10 +2,11 @@
 
 namespace App\Models\Admin;
 
-use App\Models\Core\Garage;
 use App\Models\Traits\HasColumnTransformations;
 use App\Models\User;
 use App\Services\Person\PersonRecordService;
+use App\Support\Privacy\BlindIndex;
+use App\Support\Privacy\EncryptedIdentifier;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +18,18 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * A person (natural key `person_code`): employees, customers, DSAs and referrers alike; contacts, addresses and bank accounts hang off the code. Written through PersonRecordService (DEC-053). Not audited (PII).
+ *
+ * @property mixed $created_by
+ * @property mixed $deleted_by
+ * @property mixed $display_name
+ * @property mixed $dob
+ * @property mixed $entity_type
+ * @property mixed $first_name
+ * @property mixed $last_name
+ * @property mixed $middle_name
+ * @property mixed $person_code
+ * @property mixed $salutation
+ * @property mixed $updated_by
  */
 class Person extends Model implements HasMedia
 {
@@ -63,6 +76,9 @@ class Person extends Model implements HasMedia
     ];
 
     protected $casts = [
+        // DEC-216 / D-10: encrypted at rest; the blind index serves uniqueness and exact look-ups
+        'aadhaar_no' => EncryptedIdentifier::class.':aadhaar,aadhaar_hash',
+        'pan_no' => EncryptedIdentifier::class.':pan,pan_hash',
         'dob' => 'date',
         'extra_data' => 'array',
         'created_at' => 'datetime',
@@ -78,7 +94,8 @@ class Person extends Model implements HasMedia
 
         static::creating(function (Person $p) {
             if (empty($p->person_code)) {
-                $p->person_code = static::deriveCode($p);
+                // BUG-206 / DEC-207 F-12: a generated code, never a government ID (this backstop used to take Aadhaar / PAN)
+                $p->person_code = static::generateFallbackCode();
             }
             if (auth()->check() && empty($p->created_by)) {
                 $p->created_by = auth()->id();
@@ -106,68 +123,83 @@ class Person extends Model implements HasMedia
     // ── Code derivation ───────────────────────────────────────────────────────
 
     /**
-     * The person code for a new person: PAN / TAN for a legal entity, Aadhaar / PAN for an individual, else a generated fallback — the PAN / Aadhaar-shaped keys are BUG-206.
+     * A generated person code from the next id: `PERS-` + six digits. Called from the `creating` hook, inside the save
+     * transaction: the locking read makes a second, simultaneous create wait instead of taking the same code (D-01).
      */
-    public static function deriveCode(Person $p): string
-    {
-        if ($p->entity_type === 'legal_entity') {
-            $raw = $p->pan_no
-                ?? $p->tan_no
-                ?? static::generateFallbackCode();
-        } else {
-            $raw = $p->aadhaar_no ?? $p->pan_no ?? static::generateFallbackCode();
-        }
-
-        return strtoupper(trim($raw));
-    }
-
-    /** A generated person code from the next id: `PERS-` + six digits. */
     public static function generateFallbackCode(): string
     {
-        $last = static::withTrashed()->max('id') ?? 0;
+        $last = static::withTrashed()->lockForUpdate()->max('id') ?? 0;
 
-        return 'PERS-'.str_pad($last + 1, 6, '0', STR_PAD_LEFT);
+        return 'PERS-'.str_pad((string) ($last + 1), 6, '0', STR_PAD_LEFT);
     }
 
     // ── Relationships ──────────────────────────────────────────────────────────
 
-    /** The person's contacts (mobiles, emails…). */
+    /**
+     * The person's contacts (mobiles, emails…).
+     *
+     * @return HasMany<PersonContact, $this>
+     */
     public function contacts(): HasMany
     {
         return $this->hasMany(PersonContact::class, 'person_code', 'person_code');
     }
 
-    /** The person's mobile contacts. */
+    /**
+     * The person's mobile contacts.
+     *
+     * @return HasMany<PersonContact, $this>
+     */
     public function mobileContacts(): HasMany
     {
         return $this->contacts()->where('data_type', 'Mobile');
     }
 
-    /** The person's email contacts. */
+    /**
+     * The person's email contacts.
+     *
+     * @return HasMany<PersonContact, $this>
+     */
     public function emailContacts(): HasMany
     {
         return $this->contacts()->where('data_type', 'Email');
     }
 
-    /** The person's addresses. */
+    /**
+     * The person's addresses.
+     *
+     * @return HasMany<PersonAddress, $this>
+     */
     public function addresses(): HasMany
     {
         return $this->hasMany(PersonAddress::class, 'person_code', 'person_code');
     }
 
-    /** The person's bank accounts. */
+    /**
+     * The person's bank accounts.
+     *
+     * @return HasMany<PersonBankingDetail, $this>
+     */
     public function bankingDetails(): HasMany
     {
         return $this->hasMany(PersonBankingDetail::class, 'person_code', 'person_code');
     }
 
-    /** The person's employee record, if any. */
+    /**
+     * The person's employee record, if any.
+     *
+     * @return HasOne<Employee, $this>
+     */
     public function employee(): HasOne
     {
         return $this->hasOne(Employee::class, 'person_code', 'person_code');
     }
 
-    /** The person's login user, if any. */
+    /**
+     * The person's login user, if any.
+     *
+     * @return HasOne<User, $this>
+     */
     public function user(): HasOne
     {
         return $this->hasOne(User::class, 'person_code', 'person_code');
@@ -183,12 +215,6 @@ class Person extends Model implements HasMedia
     public function headedDivisions(): HasMany
     {
         return $this->hasMany(Division::class, 'head_id');
-    }
-
-    /** Garages linked to this person. */
-    public function garages(): HasMany
-    {
-        return $this->hasMany(Garage::class);
     }
 
     // ── Accessors ─────────────────────────────────────────────────────────────
@@ -273,8 +299,9 @@ class Person extends Model implements HasMedia
                 ->orWhere('last_name', 'like', "%{$term}%")
                 ->orWhere('display_name', 'like', "%{$term}%")
                 ->orWhere('person_code', 'like', "%{$term}%")
-                ->orWhere('pan_no', 'like', "%{$term}%")
-                ->orWhere('aadhaar_no', 'like', "%{$term}%")
+                // DEC-216 / D-10: encrypted — only a full PAN / Aadhaar matches, by its blind index
+                ->orWhere('pan_hash', BlindIndex::of('pan', (string) $term))
+                ->orWhere('aadhaar_hash', BlindIndex::of('aadhaar', (string) $term))
         );
     }
 

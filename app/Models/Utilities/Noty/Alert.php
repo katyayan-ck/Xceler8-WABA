@@ -6,7 +6,21 @@ use App\Models\BaseModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** An in-app alert (inbox kind A) with a severity (info / warning / critical). */
+/**
+ * An in-app alert (inbox kind A) with a severity (info / warning / critical).
+ *
+ * @property mixed $description
+ * @property mixed $is_sent_via_fcm
+ * @property mixed $payload
+ * @property mixed $reference_id
+ * @property mixed $reference_type
+ * @property mixed $severity
+ * @property mixed $title
+ * @property mixed $user_id
+ * @property mixed $is_read
+ * @property mixed $read_at
+ * @property mixed $created_at
+ */
 class Alert extends BaseModel
 {
     protected $table = 'xlr8_utils_noty_alert';
@@ -52,7 +66,11 @@ class Alert extends BaseModel
         return $this->belongsTo(User::class);
     }
 
-    /** The user who caused the alert. */
+    /**
+     * The user who caused the alert.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
@@ -103,18 +121,6 @@ class Alert extends BaseModel
     }
 
     // ========== METHODS ==========
-
-    /** Mark the alert read (with the time). */
-    public function markAsRead(): self
-    {
-        $this->update([
-            'is_read' => true,
-            'read_at' => now(),
-            'updated_by' => auth()->id(),
-        ]);
-
-        return $this;
-    }
 
     /** Whether the alert is critical. */
     public function isCritical(): bool

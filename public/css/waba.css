@@ -1,0 +1,60 @@
+/* WABA marketing module: WhatsApp message preview and small layout helpers (Tabler tokens only). */
+.waba-phone { background: var(--tblr-bg-surface-secondary); border: 1px solid var(--tblr-border-color); border-radius: .75rem; padding: 1rem; min-height: 10rem; }
+.waba-bubble { position: relative; max-width: 22rem; background: var(--tblr-bg-surface); border-radius: .2rem .75rem .75rem .75rem; box-shadow: var(--tblr-box-shadow-sm, 0 1px 2px rgba(0, 0, 0, .08)); padding: .55rem .7rem .4rem; font-size: .875rem; }
+.waba-bubble-header { font-weight: 700; margin-bottom: .3rem; }
+.waba-bubble-media { display: flex; align-items: center; justify-content: center; height: 7.5rem; margin: -.2rem -.35rem .45rem; border-radius: .5rem; background: var(--tblr-bg-surface-tertiary, var(--tblr-border-color)); color: var(--tblr-secondary); font-size: 2.2rem; overflow: hidden; }
+.waba-bubble-media img { width: 100%; height: 100%; object-fit: cover; }
+.waba-bubble-body { white-space: pre-wrap; word-break: break-word; }
+.waba-bubble-footer { margin-top: .3rem; font-size: .75rem; color: var(--tblr-secondary); }
+.waba-bubble-buttons { max-width: 22rem; margin-top: .25rem; display: grid; gap: .25rem; }
+.waba-bubble-buttons span { display: block; text-align: center; background: var(--tblr-bg-surface); border-radius: .5rem; padding: .4rem; font-size: .85rem; color: var(--tblr-primary); box-shadow: var(--tblr-box-shadow-sm, 0 1px 2px rgba(0, 0, 0, .08)); }
+.waba-var { background: rgba(var(--tblr-primary-rgb), .12); color: var(--tblr-primary); border-radius: .25rem; padding: 0 .2rem; }
+.waba-mono { font-family: var(--tblr-font-monospace); font-size: .8rem; }
+.waba-paste { font-family: var(--tblr-font-monospace); font-size: .85rem; min-height: 12rem; }
+.waba-stat .h1 { margin-bottom: 0; }
+.waba-inline-form { display: inline; }
+
+/* Inbox: conversation list + chat thread */
+.waba-inbox { height: calc(100vh - 13rem); min-height: 30rem; overflow: hidden; }
+.waba-pane { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.waba-conv-list { flex: 1 1 auto; overflow-y: auto; }
+.waba-conv { display: flex; gap: .65rem; align-items: flex-start; padding: .65rem .8rem; border-bottom: 1px solid var(--tblr-border-color); color: inherit; text-decoration: none; }
+.waba-conv:hover { background: var(--tblr-bg-surface-secondary); color: inherit; text-decoration: none; }
+.waba-conv.active { background: rgba(var(--tblr-primary-rgb), .08); box-shadow: inset 3px 0 0 var(--tblr-primary); }
+.waba-conv-main { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.waba-conv-preview { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; color: var(--tblr-secondary); }
+.waba-conv-account { font-size: .7rem; color: var(--tblr-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.waba-thread { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .4rem; background: var(--tblr-bg-surface-secondary); }
+.waba-msg { display: flex; }
+.waba-msg .waba-bubble { max-width: min(78%, 34rem); }
+.waba-msg-out { justify-content: flex-end; }
+.waba-msg-out .waba-bubble { background: rgba(var(--tblr-success-rgb), .14); border-radius: .75rem .2rem .75rem .75rem; }
+.waba-msg-meta { margin-top: .15rem; font-size: .7rem; color: var(--tblr-secondary); text-align: right; white-space: nowrap; }
+.waba-msg-media { margin: -.15rem -.3rem .35rem; }
+.waba-msg-media img, .waba-msg-media video { display: block; max-width: 100%; max-height: 18rem; border-radius: .5rem; }
+.waba-msg-media audio { max-width: 100%; }
+.waba-composer { border-top: 1px solid var(--tblr-border-color); padding: .75rem; background: var(--tblr-bg-surface); }
+.waba-composer textarea { resize: vertical; }
+
+/* Enquiry page: floating chat bar and its panels */
+.waba-chatbar { position: fixed; right: 1.25rem; bottom: 1rem; z-index: 1030; display: flex; gap: .5rem; }
+.waba-chatpanel { position: fixed; right: 1.25rem; bottom: 4rem; z-index: 1031; width: min(26rem, calc(100vw - 2rem)); height: min(36rem, calc(100vh - 6rem));
+    display: flex; flex-direction: column; background: var(--tblr-bg-surface); border: 1px solid var(--tblr-border-color); border-radius: .75rem;
+    box-shadow: var(--tblr-box-shadow-dropdown, 0 .5rem 1.5rem rgba(0, 0, 0, .15)); overflow: hidden; }
+.waba-chatpanel-head { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid var(--tblr-border-color); }
+.waba-chatpanel .waba-thread, .waba-chatpanel .waba-notes { flex: 1 1 auto; min-height: 0; }
+.waba-chatpanel .waba-composer { max-height: 50%; overflow-y: auto; }
+.waba-chatpanel .waba-msg .waba-bubble { max-width: 85%; }
+
+/* layout helpers (no inline styles, UiStandardsTest) */
+.waba-sticky { top: 1rem; }
+.waba-min-col { min-width: 12rem; }
+.waba-max-col { max-width: 22rem; }
+.waba-progress { display: block; width: 100%; height: .35rem; border: 0; border-radius: .25rem; background: var(--tblr-bg-surface-secondary); overflow: hidden; appearance: none; }
+.waba-progress::-webkit-progress-bar { background: var(--tblr-bg-surface-secondary); }
+.waba-progress::-webkit-progress-value { background: var(--tblr-primary); }
+.waba-progress::-moz-progress-bar { background: var(--tblr-primary); }
+
+/* DEC-333: inbox tabs by the 24-hour reply window (All / Reply window / Template only / Unread) with counts */
+.waba-tabs .nav-link { font-size: .78rem; white-space: nowrap; }
+.waba-tabs .nav-link.active .badge { background: var(--tblr-bg-surface); color: var(--tblr-primary); }

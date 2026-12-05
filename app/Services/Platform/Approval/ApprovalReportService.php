@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Platform\Approval;
 
+use App\Models\Admin\Branch;
 use App\Models\Approval\ApprovalCounter;
 use App\Models\Approval\ApprovalRequest;
+use App\Models\Approval\ApprovalTopic;
+use App\Support\Workbook\WorkbookLists;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -43,11 +46,15 @@ final class ApprovalReportService
      */
     public function rows(array $filters = []): array
     {
+        $branches = Branch::query()->pluck('name', 'code')->mapWithKeys(fn ($name, $code) => [strtoupper((string) $code) => (string) $name])->all();
+        $topics = ApprovalTopic::query()->pluck('title', 'code')->mapWithKeys(fn ($title, $code) => [strtoupper((string) $code) => (string) $title])->all();
+
+        // DEC-173: branch and topic read `CODE : Name`
         return $this->query($filters)->with('requester')->latest('id')->limit(20000)->get()->map(fn (ApprovalRequest $r) => [
             'id' => $r->id,
             'fy' => $r->fy,
-            'branch' => $r->branch_code,
-            'topic' => $r->topic_code,
+            'branch' => $r->branch_code ? WorkbookLists::label((string) $r->branch_code, $branches[strtoupper((string) $r->branch_code)] ?? null) : null,
+            'topic' => $r->topic_code ? WorkbookLists::label((string) $r->topic_code, $topics[strtoupper((string) $r->topic_code)] ?? null) : null,
             'item' => $r->item_key,
             'source' => $r->source_type ? "{$r->source_type} #{$r->source_id}" : '',
             'requester' => $r->requester?->display_name,

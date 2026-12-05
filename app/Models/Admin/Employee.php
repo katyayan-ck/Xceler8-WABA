@@ -7,12 +7,37 @@ use App\Services\Org\EmployeeService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * An employee (code BMPL-####, linked to its person by `person_code`): designation and primary org placement. Written through EmployeeService (DEC-054); audited (DEC-108).
+ *
+ * @property string $code
+ * @property mixed $desig_code
+ * @property mixed $employment_status
+ * @property mixed $joining_date
+ * @property mixed $mile_id
+ * @property string|null $mile_training_status
+ * @property string|null $mile_training_expiry
+ * @property string|null $actual_skill_status
+ * @property string|null $expense_rule_approval
+ * @property string|null $expense_authenticator
+ * @property string|null $cug_sim_number
+ * @property string|null $hrms_employee_type
+ * @property string|null $hrms_employee_status
+ * @property string|null $sub_department
+ * @property string|null $office_location
+ * @property mixed $pf_eligible
+ * @property mixed $person_code
+ * @property mixed $primary_dept_code
+ * @property mixed $primary_div_code
+ * @property mixed $primary_loc_code
+ * @property mixed $reporting_manager_code
+ * @property mixed $segment_code
+ * @property mixed $separation_date
+ * @property mixed $sub_segment_code
+ * @property mixed $vertical_code
  */
 class Employee extends BaseModel implements Auditable
 {
@@ -40,6 +65,16 @@ class Employee extends BaseModel implements Auditable
         'reporting_emp_code',
         'oem_id',
         'mile_id',
+        'mile_training_status',   // DEC-289: captured from the UserData workbook
+        'mile_training_expiry',
+        'actual_skill_status',
+        'expense_rule_approval',
+        'expense_authenticator',
+        'cug_sim_number',
+        'hrms_employee_type',
+        'hrms_employee_status',
+        'sub_department',
+        'office_location',
         'employment_type',
         'employment_status',
         'joining_date',
@@ -95,7 +130,11 @@ class Employee extends BaseModel implements Auditable
 
     // RELATIONSHIPS
 
-    /** The employee's person (by `person_code`). */
+    /**
+     * The employee's person (by `person_code`).
+     *
+     * @return BelongsTo<Person, $this>
+     */
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'person_code', 'person_code');
@@ -123,19 +162,6 @@ class Employee extends BaseModel implements Auditable
         return $this->belongsTo(Designation::class, 'desig_code', 'code');
     }
 
-    // ── Pivot Relations (Organization Structure) ─────────────────
-
-    /**
-     * Dead relation: the employee–division pivot table does not exist (BUG-158); use `primary_div_code` and the user's scopes.
-     */
-    public function divisions(): BelongsToMany
-    {
-        return $this->belongsToMany(Division::class, 'xlr8_admin_emp_division_pivot', 'employee_code', 'div_code')
-            ->withPivot(['from_date', 'to_date'])
-            ->wherePivotNull('to_date')
-            ->whereNull('xlr8_admin_emp_division_pivot.deleted_at');
-    }
-
     // ACCESSORS / HELPERS
 
     /** The designation code (new `designation_code`, else legacy `desig_code`). */
@@ -147,7 +173,7 @@ class Employee extends BaseModel implements Auditable
     /** The designation's name (new or legacy relation), or null. */
     public function getDesignationNameAttribute(): ?string
     {
-        return $this->designation?->name ?? $this->designationLegacy?->name ?? null;
+        return $this->designation->name ?? $this->designationLegacy->name ?? null;
     }
 
     /** The primary branch code column, or null. */
@@ -175,11 +201,6 @@ class Employee extends BaseModel implements Auditable
     }
 
     // SCOPES
-
-    // public function scopeActive($query)
-    // {
-    //     return $query->where('is_active', true);
-    // }
 
     // BOOT (Auto-sync desig_code ↔ designation_code during transition)
 

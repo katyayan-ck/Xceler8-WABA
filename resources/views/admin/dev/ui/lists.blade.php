@@ -22,7 +22,7 @@
                     <p class="card-subtitle">Card table: toolbar, avatars, status badges, row actions, pagination.</p>
                 </div>
                 <div class="card-actions">
-                    <a href="#" class="btn btn-primary"><i class="la la-plus me-1"></i><span class="d-none d-sm-inline">New enquiry</span></a>
+                    <a href="#" class="btn btn-sm btn-primary"><i class="la la-plus" aria-hidden="true"></i><span>New enquiry</span></a>
                 </div>
             </div>
             <div class="card-body border-bottom py-3">
@@ -72,15 +72,11 @@
                                 <td class="d-none d-lg-table-cell text-secondary">@sitedate($date)</td>
                                 <td class="text-end d-none d-sm-table-cell">₹ {{ number_format($budget) }}</td>
                                 <td>
-                                    <div class="dropdown">
-                                        <button class="btn btn-icon btn-ghost-secondary" data-bs-toggle="dropdown" aria-label="Actions for {{ $name }}"><i class="la la-ellipsis-v"></i></button>
-                                        <div class="dropdown-menu dropdown-menu-end">
-                                            <a class="dropdown-item" href="#"><i class="la la-eye me-2"></i>View</a>
-                                            <a class="dropdown-item" href="#"><i class="la la-pen me-2"></i>Edit</a>
-                                            <a class="dropdown-item" href="#"><i class="la la-phone me-2"></i>Call</a>
-                                            <div class="dropdown-divider"></div>
-                                            <a class="dropdown-item text-danger" href="#"><i class="la la-trash me-2"></i>Delete</a>
-                                        </div>
+                                    {{-- DEC-290: row actions are labelled buttons from the registry (same icon, colour, label everywhere) --}}
+                                    <div class="xl-row-actions">
+                                        <x-ui.row-action action="view" href="#" :aria-label="'View '.$name" />
+                                        <x-ui.row-action action="edit" href="#" :aria-label="'Edit '.$name" />
+                                        <x-ui.row-action action="delete" :aria-label="'Delete '.$name" />
                                     </div>
                                 </td>
                             </tr>
@@ -159,7 +155,7 @@
                     <div class="empty-icon"><i class="la la-inbox display-6 text-secondary"></i></div>
                     <p class="empty-title">No enquiries match</p>
                     <p class="empty-subtitle text-secondary">Try clearing the filters or pick another branch.</p>
-                    <div class="empty-action"><a href="#" class="btn btn-primary"><i class="la la-times me-1"></i>Clear filters</a></div>
+                    <div class="empty-action"><a href="#" class="btn btn-sm btn-primary"><i class="la la-times" aria-hidden="true"></i><span>Clear filters</span></a></div>
                 </div>
             </div>
         </div>

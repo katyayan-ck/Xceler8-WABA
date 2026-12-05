@@ -19,7 +19,12 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-/** A business vertical (org master). Written through VerticalService; audited (DEC-108). */
+/**
+ * A business vertical (org master). Written through VerticalService; audited (DEC-108).
+ *
+ * @property mixed $is_active
+ * @property mixed $name
+ */
 class Vertical extends BaseModel implements Auditable
 {
     use AuditableTrait;   // DEC-108: changes show in System → Audit log
@@ -58,12 +63,6 @@ class Vertical extends BaseModel implements Auditable
     // ── Relations ─────────────────────────────────────────────────────────────
     // employees()/employeeAssignments() removed: xlr8_admin_emp_vertical_pivot does not exist
     // (BUG-081, DEC-044). Employees carry vertical_code directly.
-
-    // ── Scopes ────────────────────────────────────────────────────────────────
-    // public function scopeActive($q)
-    // {
-    //     return $q->where('is_active', true);
-    // }
 
     // ── Mutators ──────────────────────────────────────────────────────────────
     /** Store the code upper-case, and its first 10 characters as the legacy `vert_code`. */

@@ -47,18 +47,26 @@ class PreflightService
         $add('HTTPS URL', $https ? 'PASS' : ($local ? 'WARN' : 'FAIL'), 'APP_URL='.config('app.url'));
         $secure = (bool) config('session.secure');
         $add('Secure session cookie', $secure || ! $https ? 'PASS' : 'WARN', $secure ? 'SESSION_SECURE_COOKIE on' : 'SESSION_SECURE_COOKIE off'.($https ? ' — set it on HTTPS' : ''));
-        $level = strtolower((string) config('logging.channels.'.config('logging.default').'.level', 'debug'));
+        // a `stack` channel has no level of its own — the channels it writes to carry it (crm 07-11: LOG_LEVEL=warning
+        // was reported as debug); the most talkative of them counts
+        $default = (string) config('logging.default');
+        $channels = config("logging.channels.{$default}.driver") === 'stack' ? (array) config("logging.channels.{$default}.channels", []) : [$default];
+        $order = ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
+        $levels = array_map(fn ($c) => strtolower((string) config('logging.channels.'.trim((string) $c).'.level', 'debug')), $channels ?: [$default]);
+        usort($levels, fn ($a, $b) => (array_search($a, $order, true) ?: 0) <=> (array_search($b, $order, true) ?: 0));
+        $level = $levels[0];
         $add('Log level', $level === 'debug' && ! $local ? 'WARN' : 'PASS', "LOG_LEVEL={$level}");
         $queue = (string) config('queue.default');
         $add('Queue connection', $queue === 'sync' ? 'FAIL' : 'PASS', "QUEUE_CONNECTION={$queue}".($queue === 'sync' ? ' — imports and pricing would run inside the web request' : ''));
         $cache = (string) config('cache.default');
-        $add('Cache store', in_array($cache, ['array', 'null'], true) ? 'FAIL' : ($cache === 'file' ? 'WARN' : 'PASS'), "CACHE_STORE={$cache}");
+        // DEC-217 (B-13): `file` is the chosen store on shared hosting (database cache was the slow path, to-do 1.52)
+        $add('Cache store', in_array($cache, ['array', 'null'], true) ? 'FAIL' : 'PASS', "CACHE_STORE={$cache}");
         $session = (string) config('session.driver');
-        $add('Session driver', $session === 'array' ? 'FAIL' : ($session === 'file' ? 'WARN' : 'PASS'), "SESSION_DRIVER={$session}");
+        $add('Session driver', $session === 'array' ? 'FAIL' : 'PASS', "SESSION_DRIVER={$session}");
         $mailer = (string) config('mail.default');
         $add('Mailer', $mailer === 'log' && ! $local ? 'WARN' : 'PASS', "MAIL_MAILER={$mailer}".($mailer === 'log' ? ' (mail is only logged)' : ''));
-        $devTools = (bool) config('platform.dev_ui_kit');   // lite (DEC-120): no developer-guide / API-docs sites
-        $add('Developer pages', $devTools && ! $local ? 'WARN' : 'PASS', $devTools ? 'XL_DEV_UI_KIT on' : 'UI kit off');
+        $devTools = config('platform.dev_ui_kit') || config('platform.dev_docs');
+        $add('Developer pages', $devTools && ! $local ? 'WARN' : 'PASS', $devTools ? 'XL_DEV_UI_KIT / XL_DEV_DOCS on' : 'UI kit and developer docs off');
         $add('Config cached', app()->configurationIsCached() || $local ? 'PASS' : 'WARN', app()->configurationIsCached() ? 'config cached' : 'config not cached (php artisan optimize)');
         if (app()->configurationIsCached() && ($newer = $this->configNewerThanCache()) !== null) {
             // BUG-244: a cache older than a config file silently runs the old settings (e.g. a missing middleware)

@@ -2,15 +2,17 @@
 
 namespace Tests;
 
+use App\Jobs\Vehicle\Pricing\RecalculateAffectedJob;
 use App\Models\Utilities\Settings\SystemSetting;
 use App\Services\OrgService;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Bus;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
-    /** The only database tests may run against. */
-    private const TEST_DATABASE = 'xlrm_waba_testing';
+    /** The only database tests may run against (the project testing rules). */
+    private const TEST_DATABASE = 'xlrm_testing';
 
     /**
      * Boot the application and refuse to go on unless it is the test environment on the test database. A cached config
@@ -42,5 +44,16 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         OrgService::flushMemo();
         SystemSetting::flushMemo();
+        if (! $this->runsPricingRecalculation) {
+            // the sync test queue would run the debounced recalculation of every affected vehicle inside the request
+            // (minutes on the full price data of the test copy); the marks are still recorded (PricingRecalcService)
+            Bus::fake([RecalculateAffectedJob::class]);
+        }
     }
+
+    /**
+     * Whether a master save in this test class runs the automatic pricing recalculation at the end of the request (the
+     * pricing tests that check it set this). Tests calling `PricingRecalcService::run()` directly need not.
+     */
+    protected bool $runsPricingRecalculation = false;
 }

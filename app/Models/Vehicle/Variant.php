@@ -8,6 +8,7 @@ use App\Models\Utilities\KeyValue\Keyvalue;
 use App\Services\KeywordValueService;
 use App\Services\Vehicle\VariantService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -22,6 +23,12 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $code
  * @property string|null $color
  * @property string|null $color_code
+ * @property string|null $color_hex DEC-205: #RRGGBB, blank = guessed from the colour name
+ * @property string|null $stem_code DEC-236: the OEM code without its colour (LMM TZU: the full code)
+ * @property string|null $colours DEC-236: the variant's colours, CODE:Name,…
+ * @property string|null $accessories_pack DEC-277: the accessories pack value (₹, DECIMAL 15,2), blank = no rule
+ * @property string|null $full_codes DEC-276: every full OEM code with colour, space-separated — search only, set by VariantService
+ * @property string|null $merged_into DEC-236: on a merged colour row, the variant's code
  * @property string|null $oem_name
  * @property string|null $custom_name
  * @property string|null $display_name
@@ -41,8 +48,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $body_make_id
  * @property bool $is_csd
  * @property string|null $csd_index
- * @property int|null $status_id
- * @property bool $is_active
+ * @property int|null $status_id DEC-278: the only on-sale flag (FRESH, INCOMPLETE, ACTIVE, INACTIVE, DISCONTINUED)
+ * @property-read bool $is_active DEC-278: read-only — true when the status is ACTIVE (the column was dropped)
  * @property-read VehicleModel|null $vehicleModel
  */
 class Variant extends BaseModel implements Auditable
@@ -61,6 +68,12 @@ class Variant extends BaseModel implements Auditable
         'code',
         'color',
         'color_code',
+        'color_hex',   // DEC-205: #RRGGBB, blank = guessed from the colour name on screen
+        'stem_code',   // DEC-236: the OEM code without its colour (LMM TZU: the full code)
+        'colours',     // DEC-236: the variant's colours, CODE:Name,…
+        'full_codes',  // DEC-276: hidden, search only (VariantService::fullCodes())
+        'accessories_pack', // DEC-277: ₹ — the accessories discount needs pack × Acc Dsc Elg chosen
+        'merged_into', // DEC-236: on a colour row merged into its variant (that row is soft-deleted)
         'oem_name',
         'custom_name',
         'display_name',
@@ -86,8 +99,7 @@ class Variant extends BaseModel implements Auditable
         'is_csd',
         'csd_index',
 
-        'status_id',
-        'is_active',
+        'status_id',   // DEC-278: the only on-sale flag (no is_active column)
 
         'created_by',
         'updated_by',
@@ -99,7 +111,6 @@ class Variant extends BaseModel implements Auditable
         'wheels' => 'integer',
         'gvw' => 'integer',
         'is_csd' => 'boolean',
-        'is_active' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
@@ -108,10 +119,31 @@ class Variant extends BaseModel implements Auditable
     /** Field formats, transforms and rules live in the entity service (DEC-050). */
     protected string $entityService = VariantService::class;
 
+    /** DEC-236: set on the per-colour views VehicleService builds from a merged variant — they are never saved. */
+    public bool $isColourView = false;
+
+    /**
+     * Refuse to save a per-colour view (it shares the variant's id; saving it would rewrite the variant).
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function save(array $options = []): bool
+    {
+        if ($this->isColourView) {
+            throw new \LogicException('A colour view of variant '.$this->getOriginal('code').' cannot be saved — save the variant itself (DEC-236).');
+        }
+
+        return parent::save($options);
+    }
+
     // ── Code-based parent relationships ──────────────────────────
 
-    /** The variant's segment (by code). */
-    public function segment()
+    /**
+     * The variant's segment (by code).
+     *
+     * @return BelongsTo<Segment, $this>
+     */
+    public function segment(): BelongsTo
     {
         return $this->belongsTo(
             Segment::class,
@@ -120,8 +152,12 @@ class Variant extends BaseModel implements Auditable
         );
     }
 
-    /** The variant's sub-segment (by code). */
-    public function subSegment()
+    /**
+     * The variant's sub-segment (by code).
+     *
+     * @return BelongsTo<SubSegment, $this>
+     */
+    public function subSegment(): BelongsTo
     {
         return $this->belongsTo(
             SubSegment::class,
@@ -142,8 +178,12 @@ class Variant extends BaseModel implements Auditable
 
     // ── KKV relationships ────────────────────────────────────────
 
-    /** The permit look-up value. */
-    public function permit()
+    /**
+     * The permit look-up value.
+     *
+     * @return BelongsTo<Keyvalue, $this>
+     */
+    public function permit(): BelongsTo
     {
         return $this->belongsTo(
             Keyvalue::class,
@@ -151,8 +191,12 @@ class Variant extends BaseModel implements Auditable
         );
     }
 
-    /** The fuel-type look-up value. */
-    public function fuelType()
+    /**
+     * The fuel-type look-up value.
+     *
+     * @return BelongsTo<Keyvalue, $this>
+     */
+    public function fuelType(): BelongsTo
     {
         return $this->belongsTo(
             Keyvalue::class,
@@ -160,8 +204,12 @@ class Variant extends BaseModel implements Auditable
         );
     }
 
-    /** The body-type look-up value. */
-    public function bodyType()
+    /**
+     * The body-type look-up value.
+     *
+     * @return BelongsTo<Keyvalue, $this>
+     */
+    public function bodyType(): BelongsTo
     {
         return $this->belongsTo(
             Keyvalue::class,
@@ -169,8 +217,12 @@ class Variant extends BaseModel implements Auditable
         );
     }
 
-    /** The body-make look-up value. */
-    public function bodyMake()
+    /**
+     * The body-make look-up value.
+     *
+     * @return BelongsTo<Keyvalue, $this>
+     */
+    public function bodyMake(): BelongsTo
     {
         return $this->belongsTo(
             Keyvalue::class,
@@ -178,8 +230,12 @@ class Variant extends BaseModel implements Auditable
         );
     }
 
-    /** The status look-up value. */
-    public function statusKkv()
+    /**
+     * The status look-up value.
+     *
+     * @return BelongsTo<Keyvalue, $this>
+     */
+    public function statusKkv(): BelongsTo
     {
         return $this->belongsTo(
             Keyvalue::class,
@@ -187,15 +243,52 @@ class Variant extends BaseModel implements Auditable
         );
     }
 
-    // ── Color relationships ──────────────────────────────────────
+    // ── Status (DEC-278) ─────────────────────────────────────────
 
-    /** Colours linked through the `variant_colors` pivot. */
-    public function colors()
+    /** The VEHICLE_STATUS key-value id of a status code (cached), or null when the key value is missing. */
+    public static function statusId(string $code): ?int
     {
-        return $this->belongsToMany(
-            Color::class,
-            'variant_colors'
-        );
+        $id = KeywordValueService::getValueId('VEHICLE_STATUS', strtoupper($code), false);
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /**
+     * DEC-278: on sale = status ACTIVE (replaces BaseModel's `is_active` scope — the variant has no such column).
+     *
+     *   Variant::query()->active()->pluck('code');
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where($this->qualifyColumn('status_id'), self::statusId('ACTIVE') ?? 0);
+    }
+
+    /** DEC-278: not on sale — any status but ACTIVE (FRESH, INCOMPLETE, INACTIVE, DISCONTINUED, none). */
+    public function scopeInactive(Builder $query): Builder
+    {
+        $active = self::statusId('ACTIVE') ?? 0;
+
+        return $query->where(fn (Builder $q) => $q->whereNull($this->qualifyColumn('status_id'))->orWhere($this->qualifyColumn('status_id'), '!=', $active));
+    }
+
+    /** DEC-278: vehicles whose status is one of these codes. */
+    public function scopeWithStatus(Builder $query, string ...$codes): Builder
+    {
+        return $query->whereIn($this->qualifyColumn('status_id'), array_values(array_filter(array_map(fn (string $c) => self::statusId($c), $codes))));
+    }
+
+    /** DEC-278: whether the vehicle is on sale (status ACTIVE). */
+    public function isOnSale(): bool
+    {
+        $active = self::statusId('ACTIVE');
+
+        return $active !== null && (int) $this->status_id === $active;
+    }
+
+    /** DEC-278: `$variant->is_active` reads the status (read-only; there is no column to write). */
+    public function getIsActiveAttribute(): bool
+    {
+        return $this->isOnSale();
     }
 
     // ── Accessors ────────────────────────────────────────────────

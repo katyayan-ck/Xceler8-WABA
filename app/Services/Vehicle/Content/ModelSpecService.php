@@ -33,7 +33,7 @@ final class ModelSpecService extends EntityService
     public function fields(): array
     {
         return [
-            Field::reference('model_code', 'xlr8_vehicle_model', 50)->label(__('vehicle.fields.model'))->required()->immutable(),
+            Field::reference('model_code', 'xlr8_vehicle_model', 50)->synonyms('Model')->label(__('vehicle.fields.model'))->required()->immutable(),
             Field::reference('spec_item_code', 'xlr8_vehicle_spec_item', 60)->label(__('vehicle.fields.spec_item'))->required()
                 ->unique(['model_code'], includeTrashed: true)->immutable(),
             Field::text('value', 500)->label(__('vehicle.fields.value')),

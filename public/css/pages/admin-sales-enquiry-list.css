@@ -1,0 +1,18 @@
+/* Moved verbatim from resources/views/admin/sales/enquiry/list.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+        .highlight-filter.active {
+            background-color: var(--tblr-primary);
+            color: var(--tblr-white);
+            border-color: var(--tblr-primary);
+        }
+
+        .highlight-filter .count-badge {
+            background-color: rgba(13, 110, 253, 0.1);
+            color: var(--tblr-primary);
+            border-radius: 50rem;
+        }
+
+        .highlight-filter.active .count-badge {
+            background-color: var(--tblr-card-bg);
+            color: var(--tblr-primary);
+        }
+    

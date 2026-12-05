@@ -11,7 +11,20 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/** A location of a branch (sales point, workshop, parts…). Written through LocationService; audited (DEC-108). */
+/**
+ * A location of a branch (sales point, workshop, parts…). Written through LocationService; audited (DEC-108).
+ *
+ * @property mixed $branch_code
+ * @property mixed $is_active
+ * @property mixed $is_lmmws
+ * @property mixed $is_mwh
+ * @property mixed $is_office_only
+ * @property mixed $is_parts_location
+ * @property mixed $is_sales_location
+ * @property mixed $is_stock_location
+ * @property mixed $is_workshop
+ * @property mixed $name
+ */
 class Location extends BaseModel implements Auditable
 {
     use AuditableTrait;   // DEC-108: changes show in System → Audit log
@@ -89,10 +102,6 @@ class Location extends BaseModel implements Auditable
     }
 
     // ── Scopes ────────────────────────────────────────────────────────────────
-    // public function scopeActive($q)
-    // {
-    //     return $q->where('is_active', true);
-    // }
     /** Locations of one branch. */
     public function scopeForBranch($q, $code)
     {

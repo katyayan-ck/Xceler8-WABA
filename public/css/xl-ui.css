@@ -1,5 +1,5 @@
 /*!
- * Xceler8 UI layer (DEC-066, .ai/rules/ui.md): shared look for the enhanced widgets + responsive
+ * Xceler8 UI layer (DEC-066, the project UI rules): shared look for the enhanced widgets + responsive
  * safety net. Tabler variables only (light / dark safe). Loaded on every admin page.
  */
 
@@ -108,7 +108,7 @@ html body .select2-results__option { padding: .45rem .75rem; }
 .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--xl-primary); border-color: var(--xl-primary); }
 input.xl-date { background-image: none; cursor: pointer; }
 
-/* ── Notification centre (x-notify.bell) ───────────────────────────────────── */
+/* ── Notification centre (user menu, DEC-102) ───────────────────────────────────── */
 .xl-bell > .nav-link { position: relative; display: inline-flex; align-items: center; justify-content: center; width: var(--xl-touch); height: var(--xl-touch); border-radius: 999px; }
 .xl-bell > .nav-link:hover { background: var(--xl-surface-2); }
 .xl-bell-badge { position: absolute; top: .15rem; right: .1rem; min-width: 1.1rem; height: 1.1rem; padding: 0 .3rem; border-radius: 999px; font-size: .65rem; line-height: 1.1rem; font-weight: 600; text-align: center; color: #fff; background: var(--xl-primary); box-shadow: 0 0 0 2px var(--xl-surface); }
@@ -191,6 +191,8 @@ input.xl-date { background-image: none; cursor: pointer; }
 
 /* ── Small utilities used by the shared components ────────────────────────── */
 .xl-pre { white-space: pre-wrap; word-break: break-word; }
+/* the booking / user detail cards' rounder corners (was an inline style, D-12 / BT-127) */
+.card.xl-card-round { border-radius: 12px; }
 .xl-scroll-y { max-height: min(70vh, 40rem); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .xl-thumb { width: 3.5rem; height: 3.5rem; object-fit: cover; }
 /* clickable media tile in history / remarks (image thumb or file icon) — tokens only, dark-mode safe (Q7) */
@@ -240,7 +242,7 @@ html:is([data-xl-space="cozy"], [data-xl-space="compact"]) form .card + .card { 
 .xl-req { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .xl-card-toggle .la { transition: none; } }
 
-/* ── Sales screens (UI pass 30-09, .ai/rules/ui.md): shared grid look + form bits that ~60 Sales views each carried in
+/* ── Sales screens (UI pass 30-09, the project UI rules): shared grid look + form bits that ~60 Sales views each carried in
       their own <style> block. Grids opt in with class "xl-grid" on the grid container (other grids are unchanged). ── */
 .xl-grid .ag-header-cell-label,
 .xl-grid .ag-header-group-cell-label { justify-content: center !important; text-align: center !important; }
@@ -261,7 +263,12 @@ html:is([data-xl-space="cozy"], [data-xl-space="compact"]) form .card + .card { 
 /* list pages (to-do 1.5): the card body around a grid, and the full-page grid height */
 .xl-grid-host { background: var(--tblr-bg-surface-secondary); }
 .xl-grid-page { height: calc(93vh - 260px); width: 100%; }
+.xl-grid-page-lg { height: calc(93vh - 240px); width: 100%; }   /* DEC-169 Phase D: the taller list grids */
 /* form helpers moved out of per-view <style> blocks (to-do 1.5) */
+/* DEC-314: the bigger, bold card headings (concern edit pages, import lists) */
+.card-title.xl-card-title-lg { font-size: 1.125rem; font-weight: 700; }
+/* DEC-321: the import lists' titles in the page heading's font (x-ui.page-header h2, bold) */
+.card-title.xl-card-title-page { font-size: 1.125rem; line-height: 1.5rem; font-weight: 700; }   /* DEC-331: one header style on the import pages, a little smaller */
 .xl-section-title { border-bottom: 1px solid var(--tblr-border-color); padding-bottom: .625rem; margin-bottom: 1.25rem; }
 .xl-org-change { display: none; border: 1px dashed var(--tblr-warning); border-radius: var(--xl-radius); padding: 1rem;
     background: rgba(var(--tblr-warning-rgb), .08); }
@@ -276,6 +283,7 @@ html:is([data-xl-space="cozy"], [data-xl-space="compact"]) form .card + .card { 
 .xl-grid-center-groups .ag-header-group-cell-label { justify-content: center !important; }
 /* list toolbar search box: a desktop width, full width on phones (see #quickFilter rules above) */
 .xl-toolbar-search { width: 360px; min-width: 260px; }
+.xl-input-narrow { width: 5.5rem; }   /* DEC-212: small number inputs in table rows (order) */
 /* form bits */
 .required-mark { color: var(--tblr-danger); margin-left: 4px; }
 .readonly-label { font-weight: 500; color: var(--tblr-body-color); margin-bottom: .35rem; display: block; }
@@ -284,7 +292,6 @@ html:is([data-xl-space="cozy"], [data-xl-space="compact"]) form .card + .card { 
 .readonly-value.text-danger { font-weight: 600; }
 .form-group.readonly-field { margin-bottom: 1.25rem; }
 .field-frozen { background-color: var(--tblr-bg-surface-secondary) !important; pointer-events: none !important; color: var(--tblr-muted) !important; }
-.xl-export-icon { height: 30px; width: auto; }
 label .required-mark { display: inline !important; }
 
 /* ── Bulk user grid + filter-like picker (DEC-089 Phase C, public/js/xl-user-bulk.js) ─────────────────────────── */
@@ -340,6 +347,51 @@ label .required-mark { display: inline !important; }
 .rbac-check { width: .85rem; height: .85rem; margin: 0; cursor: pointer; flex-shrink: 0; }
 .rbac-check:disabled { cursor: not-allowed; opacity: .35; }
 .rbac-hidden { display: none !important; }
+/* Permission grid (owner 17-10): Module | Process | P1 (view) … Pn — one row per process; header and first two columns stay in view */
+/* the grid never widens the page: its box takes the page's width (contain) and the table pans inside it both ways */
+.rbac-tree.rbac-grid { display: block; padding: .25rem .4rem .4rem; max-width: 100%; min-width: 0; contain: inline-size; }
+.rbac-grid-wrap { max-width: 100%; max-height: 65vh; overflow: auto; overscroll-behavior: contain; }
+.tab-content, .tab-pane { min-width: 0; }
+.rbac-grid-table { font-size: .78rem; }
+.rbac-grid-table thead th { position: sticky; top: 0; z-index: 3; background: var(--tblr-bg-surface); box-shadow: inset 0 -1px 0 var(--tblr-border-color); white-space: nowrap; }   /* opaque: rows scroll under it */
+.rbac-grid-table .rbac-grid-module { position: sticky; left: 0; z-index: 2; background: var(--tblr-bg-surface); min-width: 9rem; vertical-align: top; }
+.rbac-grid-table thead .rbac-grid-module { z-index: 4; }
+.rbac-grid-table .rbac-grid-process { white-space: nowrap; min-width: 11rem; }
+.rbac-grid-table td.rbac-grid-perm { white-space: nowrap; padding: .15rem .35rem; }
+.rbac-grid-table td.rbac-perm-view { background: var(--tblr-primary-lt); }
+.rbac-grid-table tbody + tbody { border-top-width: 2px; }
+.rbac-grid-table .rbac-label-perm { font-size: .75rem; }
+.rbac-grid-table td.rbac-row-perm { border-radius: 0; border-color: var(--tblr-border-color); }   /* not the tree's pill chips */
+@media (max-width: 767.98px) { .rbac-grid-table .rbac-grid-module { position: static; min-width: 7rem; } }   /* phones: room for the permission columns */
+.rbac-grid-table td.ov-added { box-shadow: inset 3px 0 0 var(--rbac-added); } .rbac-grid-table td.ov-removed { box-shadow: inset 3px 0 0 var(--rbac-removed); } .rbac-grid-table td.ov-inherited { box-shadow: inset 3px 0 0 var(--rbac-inherited); }
+.rbac-dim { opacity: .35; }
+/* DEC-176: permissions by menu — Menu (indented by depth, pinned) | P1 … Pn; heads collapse */
+.xl-pm .xl-pm-name { position: sticky; left: 0; z-index: 2; background: var(--tblr-bg-surface); white-space: nowrap; min-width: 16rem; font-weight: normal; }
+.rbac-grid .rbac-grid-table thead th { background-color: var(--tblr-bg-surface) !important; }   /* pinned header: Backpack's style.css sets table headers transparent !important, rows would show through */
+.xl-pm .rbac-grid-table thead th.xl-pm-name { top: 0; z-index: 4; }
+.xl-pm .xl-pm-d1 { padding-left: 1.4rem; } .xl-pm .xl-pm-d2 { padding-left: 2.6rem; } .xl-pm .xl-pm-d3 { padding-left: 3.8rem; }
+.xl-pm .xl-pm-d4 { padding-left: 5rem; } .xl-pm .xl-pm-d5 { padding-left: 6.2rem; } .xl-pm .xl-pm-d6 { padding-left: 7.4rem; }
+.xl-pm .xl-pm-head > th { font-weight: 600; }
+.xl-pm .xl-pm-row.collapsed .rbac-caret::before { content: "+"; }
+.xl-pm .xl-pm-leaf { display: inline-block; width: .95rem; flex: 0 0 auto; }
+.xl-pm .xl-pm-proc { color: var(--tblr-secondary); font-size: .68rem; }
+.xl-pm .xl-pm-hidden { display: none; }
+.xl-pm .xl-pm-unplaced { border-top: 2px solid var(--tblr-border-color); }
+@media (max-width: 767.98px) { .xl-pm .xl-pm-name { position: static; min-width: 12rem; } }
+/* DEC-174: working copy of the top-bar menu in the designation / user forms (public/js/xl-menu-tree.js): Backpack's
+   dropdown markup, a checkbox in front of every head and item; menus open over the page like the top bar's */
+.xl-menu-tree { background: var(--tblr-bg-surface); border: 1px solid var(--tblr-border-color); border-radius: var(--xl-radius); padding: .4rem .5rem; }
+.xl-menu-replica { padding: 0; min-height: 2.75rem; align-items: flex-start; }
+.xl-menu-replica .navbar-nav { gap: .15rem .5rem; }
+/* the pane grows to fit the open menus (xl-menu-tree.js fitHeight); the bar and its items keep their own height, so the
+   menus (top: 100% of their item) stay where they opened */
+.xl-menu-tree .navbar.xl-menu-replica { align-items: flex-start; align-content: flex-start; }
+.xl-menu-tree .xl-menu-replica .navbar-nav { align-self: flex-start; align-items: flex-start; }
+.xl-menu-tree .xl-menu-replica .navbar-nav > .nav-item.xl-menu-head, .xl-menu-tree .xl-menu-replica .dropend.xl-menu-head { display: flex; flex-direction: row; align-items: center; gap: .3rem; }
+.xl-menu-replica .dropend.xl-menu-head { padding-left: .6rem; }
+.xl-menu-replica .dropdown-item.xl-menu-item { cursor: pointer; }
+.xl-menu-check { width: .9rem; height: .9rem; margin: 0; flex-shrink: 0; cursor: pointer; }
+.xl-menu-check:disabled { cursor: not-allowed; opacity: .55; }
 /* read-only tree (My account): <details> / <summary> give the +/- without a script */
 .rbac-readonly summary { list-style: none; cursor: pointer; }
 .rbac-readonly summary::-webkit-details-marker { display: none; }
@@ -455,11 +507,10 @@ label .required-mark { display: inline !important; }
 .xl-qt-band, .quotation-grid .xl-qt-band { background: var(--tblr-bg-surface-secondary); font-weight: bold; }
 .xl-qt-frame, .quotation-grid .xl-qt-frame { width: 100%; margin-top: 3px; border: 1px solid var(--tblr-body-color); }
 
-/* DEC-118: row actions — icon buttons in one compact strip; the tooltip (data-xl-tip) explains each */
-.xl-row-actions { display: inline-flex; align-items: center; justify-content: center; gap: .15rem; flex-wrap: nowrap; }
-.xl-row-action { --tblr-btn-padding-x: .3rem; --tblr-btn-padding-y: .15rem; min-width: 1.9rem; min-height: 1.9rem; }
-.xl-row-action .la { font-size: 1.05rem; line-height: 1; }
-.xl-tip { pointer-events: none; z-index: 2000; }
+/* DEC-118 / DEC-290: row actions — one strip of small labelled buttons (icon + label); the tooltip (data-xl-tip) explains each */
+.xl-row-actions { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; flex-wrap: nowrap; }
+.xl-row-action.btn-icon { min-width: 1.9rem; min-height: 1.9rem; }
+.xl-tip { pointer-events: none; z-index: 2000; max-width: calc(100vw - 16px); }
 .xl-tip .tooltip-inner { max-width: 18rem; text-align: left; }
 @media (pointer: coarse) { .xl-row-action { min-width: 2.5rem; min-height: 2.5rem; } }   /* touch targets ≥ 40px (ui.md) */
 
@@ -468,3 +519,222 @@ label .required-mark { display: inline !important; }
 .xl-select-bulk .btn-link { --tblr-btn-font-size: .8rem; text-decoration: none; }
 /* a disabled multi-select (e.g. a cascade left it nothing to offer) has nothing to select or clear */
 .select2-container--disabled + .xl-select-bulk { visibility: hidden; }
+
+/* Campaign form (moved from its inline <style>, UI audit 12-10): read-only flatpickr inputs look clickable */
+.xl-campaign-form .flatpickr-input[readonly] { background-color: var(--tblr-card-bg); cursor: pointer; }
+
+/* to-do 1.17: "show more / show all" toggles in a full-width table row — a quiet text control, not a row action */
+.xl-table-toggle {
+    background: none;
+    border: 0;
+    padding: 0.125rem 0.5rem;
+    color: var(--tblr-secondary);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+.xl-table-toggle:hover,
+.xl-table-toggle:focus-visible {
+    color: var(--tblr-primary);
+    text-decoration: underline;
+}
+
+
+/* Safety net (26-11): DEC-290 replaced the Excel / PDF pictures by labelled buttons and dropped their size rule. A view
+   still compiled from the old markup (a server whose view cache was not cleared, or an old file) must never show the
+   pictures at their natural size (owner 26-11: a full-screen PDF picture on the Designations list). */
+.xl-export-icon, img[src*="/images/export-excel"], img[src*="/images/export-pdf"] { height: 30px; width: auto; max-width: 3rem; }
+
+/* DEC-162: classes that replaced repeated inline styles (same strength as the inline style they replaced). */
+.cursor-pointer { cursor: pointer; }
+.xl-field-muted { background-color: var(--tblr-bg-surface-secondary) !important; }
+.xl-field-locked { background-color: var(--tblr-bg-surface-secondary) !important; pointer-events: none; }
+/* DEC-330: on the concern form a locked (frozen) field is clearly grey, its text muted */
+#concern-form .xl-field-locked { background-color: rgba(var(--tblr-secondary-rgb), .16) !important;
+    color: var(--tblr-secondary-color, var(--tblr-secondary)); border-color: rgba(var(--tblr-secondary-rgb), .28); }
+/* DEC-298 (owner 21-11): a locked text box can still be dragged larger and scrolled to read a long paragraph — it stays
+   read-only (`readonly`), so nothing can be typed */
+textarea.xl-field-locked { pointer-events: auto; resize: vertical; }
+/* 25-11 (UI ratchet, DEC-162): sizes that sat inline in single views */
+.xl-search-260 { width: 260px; min-width: 260px; max-width: 100%; }
+.xl-grid-fill-300 { height: calc(100vh - 300px); min-height: 24rem; }
+.xl-grid-fill-290 { height: calc(100vh - 290px); min-height: 26rem; }
+.xl-maxh-22 { max-height: 22rem; } .xl-maxh-24 { max-height: 24rem; } .xl-maxh-32 { max-height: 32rem; }
+.xl-maxh-220 { max-height: 220px; overflow-y: auto; }
+.xl-minw-12 { min-width: 12rem; } .xl-w-90 { width: 90px; } .xl-h-32 { height: 32px; } .xl-mw-70 { max-width: 70%; }
+.xl-thumb-70 { height: 70px; width: 70px; object-fit: cover; }
+/* UI ratchet (scan 28-11): fixed sizes that were inline styles */
+.xl-h-20 { height: 20px; } .xl-h-75 { height: 75px; } .xl-fs-30 { font-size: 30px; } .xl-mt-3px { margin-top: 3px; }
+.xl-dt-detail-label { vertical-align: top; border: none; } .xl-dt-detail-value { padding-left: 10px; padding-bottom: 10px; border: none; }
+.xl-avatar-56 { width: 56px; height: 56px; font-size: 1.1rem; }
+/* DEC-317: the enquiry page's WhatsApp and team chat cards come after its other cards (flex order) */
+.xl-order-13 { order: 13; } .xl-order-14 { order: 14; }
+
+/* DEC-192: command output on System → House-keeping — light text on a dark panel in both themes (a class beats the
+   theme's plain `pre` rule whatever the load order) */
+.xl-terminal { background: var(--tblr-gray-900, var(--tblr-dark)); color: var(--tblr-gray-100, var(--tblr-white)); border-radius: 0 0 var(--tblr-border-radius) var(--tblr-border-radius); white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+
+/* DEC-205: colour swatches — rounded squares with a soft glow of their own colour below (owner 20-10 reference). The
+   colour is data: xl-ui.js sets --xl-swatch / --xl-swatch-roof from data attributes; a dual-tone colour shows its roof
+   colour in the lower-right half; the faint inner ring keeps white squares visible on a light page. Named
+   `xl-colour-swatch*` — `.xl-swatch` is the Appearance panel's theme tile (xl-theme.css). The bold [n] is the count. */
+.xl-colour-swatches { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; vertical-align: middle; line-height: 1; padding: .15rem 0 .3rem; }
+.xl-colour-swatch { --xl-swatch-glow: rgba(var(--tblr-body-color-rgb), .18); display: inline-block; width: 1.25rem; height: 1.25rem; flex: none; border-radius: .35rem; cursor: default;
+    background: var(--xl-swatch, var(--tblr-gray-400));
+    box-shadow: inset 0 0 0 1px rgba(var(--tblr-body-color-rgb), .08), 0 .25rem .4rem -.15rem var(--xl-swatch-glow); }
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+    .xl-colour-swatch { --xl-swatch-glow: color-mix(in srgb, var(--xl-swatch, var(--tblr-gray-400)) 65%, transparent); }
+}
+.xl-colour-swatch.xl-colour-swatch-roof { background: linear-gradient(135deg, var(--xl-swatch) 0 50%, var(--xl-swatch-roof) 50% 100%); }
+.xl-colour-swatch:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+.xl-colour-count { font-weight: var(--tblr-font-weight-bold, 700); margin-inline-start: .1rem; }
+
+/* DEC-227 #7: import findings in a box of their own — scrolls instead of stretching the card; long codes wrap */
+.xl-findings { max-height: 14rem; overflow-y: auto; overflow-wrap: anywhere; padding: .25rem .5rem; border: var(--tblr-border-width) solid var(--tblr-border-color); border-radius: var(--tblr-border-radius); background: var(--tblr-bg-surface-secondary); }
+
+/* DEC-234: the uniform imports list — a wrapping note column and a compact input */
+.xl-import-note { min-width: 12rem; max-width: 22rem; white-space: normal; }
+/* DEC-308: the Progress column of the import lists (bar + one line of counts) */
+.xl-import-progress { min-width: 8rem; max-width: 11rem; white-space: normal; }
+/* DEC-309 (owner 25-11): import lists — headers and file names on one line, smaller labelled action buttons */
+[data-import-card] thead th { white-space: nowrap; }
+[data-import-card] .xl-import-name { white-space: nowrap; }
+.xl-row-action-labelled { --tblr-btn-padding-x: .35rem; --tblr-btn-padding-y: .1rem; font-size: .75rem; min-width: 0; min-height: 1.6rem; line-height: 1.2; }
+.xl-row-action-labelled .la { font-size: .9rem; }
+@media (pointer: coarse) { .xl-row-action-labelled { min-height: 2.5rem; } }   /* touch targets stay 40px (ui.md) */
+.xl-import-input { max-width: 15rem; }
+/* DEC-301 (owner 21-11: "resize the drop box"): inside an import row the drop-zone is one compact line; DEC-308: any
+   [data-xl-upload-compact] container (the concern follow-ups) gets the same one line, "Drop or browse" */
+[data-import-upload] .xl-dropzone { width: 9rem; max-width: 100%; }
+[data-import-upload] .xl-dropzone-target, [data-xl-upload-compact] .xl-dropzone-target { min-height: 2.25rem; padding: .3rem .6rem; flex-direction: row; gap: .4rem; text-align: start; }
+[data-import-upload] .xl-dropzone-icon, [data-xl-upload-compact] .xl-dropzone-icon { font-size: 1.1rem; }
+[data-import-upload] .xl-dropzone-text, [data-xl-upload-compact] .xl-dropzone-text { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-import-upload] .xl-dropzone-hint, [data-xl-upload-compact] .xl-dropzone-hint { display: none; }
+[data-import-upload] .xl-dropzone-list, [data-xl-upload-compact] .xl-dropzone-list { margin-top: .25rem; }
+[data-import-upload] .xl-dropzone-thumb, [data-xl-upload-compact] .xl-dropzone-thumb { flex-basis: 1.75rem; width: 1.75rem; height: 1.75rem; font-size: 1rem; }
+
+/* Owner 07-11: every grid / list header is centre-aligned — AG Grid column and column-group headers (with or without
+   .xl-grid), and plain table headers (Backpack lists, report tables). Cells keep their own alignment. */
+.ag-header-cell-label,
+.ag-header-group-cell-label { justify-content: center !important; text-align: center !important; }
+.ag-header-cell-label .ag-header-cell-text { text-align: center; }
+table thead th, table thead td { text-align: center !important; vertical-align: middle; }
+
+/* Owner 07-11: the filter / menu icons always sit to the right of the header title — AG Grid reverses a right-aligned
+   (number) column's header, which put them on the left. Plain tables get vertical cell separators like the grids
+   (the grids' come from the theme: columnBorder / headerColumnBorder in header_metas). */
+.ag-right-aligned-header .ag-cell-label-container { flex-direction: row-reverse !important; }
+.ag-right-aligned-header .ag-header-cell-label { flex-direction: row !important; }
+.table > :not(caption) > * > * + * { border-left: var(--tblr-border-width) solid var(--tblr-border-color); }
+
+/* Owner 07-11: numeric data right-aligned (columns marked by the grid hook in header_metas, `xl-num`); headers stay centred */
+.ag-cell.xl-num { text-align: right; justify-content: flex-end; }
+.ag-cell.xl-num .ag-cell-wrapper, .ag-cell.xl-num .ag-cell-value { justify-content: flex-end; text-align: right; }
+table td.xl-num { text-align: right; }
+
+
+/* DEC-282: the round download icon (RowAction downloads) — filled circle, white arrow; colour = kind of download */
+.xl-dl { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border-radius: 50%; box-shadow: 0 1px 2px color-mix(in srgb, currentColor 25%, transparent); }
+.xl-dl .la { font-size: 1em; line-height: 1; }
+
+/* DEC-287: breadcrumbs on every screen (inc/breadcrumbs) — wrap on phones, compact */
+.xl-breadcrumbs .breadcrumb { flex-wrap: wrap; font-size: .8125rem; row-gap: .125rem; }
+
+/* ── DEC-290 (owner 24-11): ONE button style everywhere ─────────────────────────────────────────────────────────────
+   Every button is outlined on the card surface: border + text in its colour (neutral grey for secondary / light), its
+   icon before a short label, a light tint on hover, faded when disabled. Size stays the button's own (btn-sm / regular).
+   Tabler's variants are mapped to a colour (--xl-tone) and the outline look is built from Tabler's own --tblr-btn-*
+   variables, so focus rings, groups and dark mode keep working. Links (btn-link), close buttons and toggle groups
+   (btn-check) keep their own look. Row actions carry `xl-btn xl-tone-{tone}` (RowAction / XL.rowAction). */
+/* every button starts neutral (grey outline); a colour variant sets its own tone and border */
+.btn { --xl-tone: var(--tblr-body-color); --xl-tone-border: var(--tblr-border-color-dark, var(--tblr-border-color)); }
+.btn:is(.btn-primary, .btn-outline-primary, .btn-ghost-primary, .xl-tone-primary) { --xl-tone: var(--tblr-primary); --xl-tone-border: color-mix(in srgb, var(--tblr-primary) 55%, transparent); }
+.btn:is(.btn-blue, .btn-outline-blue, .btn-ghost-blue, .xl-tone-blue) { --xl-tone: var(--tblr-blue); --xl-tone-border: color-mix(in srgb, var(--tblr-blue) 55%, transparent); }
+.btn:is(.btn-azure, .btn-outline-azure, .btn-ghost-azure, .btn-info, .btn-outline-info, .btn-ghost-info, .xl-tone-azure, .xl-tone-info) { --xl-tone: var(--tblr-azure); --xl-tone-border: color-mix(in srgb, var(--tblr-azure) 55%, transparent); }
+.btn:is(.btn-success, .btn-outline-success, .btn-ghost-success, .btn-green, .btn-outline-green, .btn-ghost-green, .xl-tone-success, .xl-tone-green) { --xl-tone: var(--tblr-green); --xl-tone-border: color-mix(in srgb, var(--tblr-green) 55%, transparent); }
+.btn:is(.btn-danger, .btn-outline-danger, .btn-ghost-danger, .btn-red, .btn-outline-red, .btn-ghost-red, .xl-tone-danger, .xl-tone-red) { --xl-tone: var(--tblr-red); --xl-tone-border: color-mix(in srgb, var(--tblr-red) 55%, transparent); }
+.btn:is(.btn-warning, .btn-outline-warning, .btn-ghost-warning, .btn-orange, .btn-outline-orange, .btn-ghost-orange, .xl-tone-warning, .xl-tone-orange) { --xl-tone: var(--tblr-orange); --xl-tone-border: color-mix(in srgb, var(--tblr-orange) 55%, transparent); }
+.btn:is(.btn-yellow, .btn-outline-yellow, .btn-ghost-yellow, .xl-tone-yellow) { --xl-tone: var(--tblr-yellow); --xl-tone-border: color-mix(in srgb, var(--tblr-yellow) 55%, transparent); }
+.btn:is(.btn-indigo, .btn-outline-indigo, .btn-ghost-indigo, .xl-tone-indigo) { --xl-tone: var(--tblr-indigo); --xl-tone-border: color-mix(in srgb, var(--tblr-indigo) 55%, transparent); }
+.btn:is(.btn-purple, .btn-outline-purple, .btn-ghost-purple, .xl-tone-purple) { --xl-tone: var(--tblr-purple); --xl-tone-border: color-mix(in srgb, var(--tblr-purple) 55%, transparent); }
+.btn:is(.btn-pink, .btn-outline-pink, .btn-ghost-pink, .xl-tone-pink) { --xl-tone: var(--tblr-pink); --xl-tone-border: color-mix(in srgb, var(--tblr-pink) 55%, transparent); }
+.btn:is(.btn-teal, .btn-outline-teal, .btn-ghost-teal, .xl-tone-teal) { --xl-tone: var(--tblr-teal); --xl-tone-border: color-mix(in srgb, var(--tblr-teal) 55%, transparent); }
+.btn:is(.btn-cyan, .btn-outline-cyan, .btn-ghost-cyan, .xl-tone-cyan) { --xl-tone: var(--tblr-cyan); --xl-tone-border: color-mix(in srgb, var(--tblr-cyan) 55%, transparent); }
+.btn:is(.btn-lime, .btn-outline-lime, .btn-ghost-lime, .xl-tone-lime) { --xl-tone: var(--tblr-lime); --xl-tone-border: color-mix(in srgb, var(--tblr-lime) 55%, transparent); }
+.btn:is(.btn-secondary, .btn-outline-secondary, .btn-ghost-secondary, .btn-light, .btn-outline-light, .btn-ghost-light,
+        .btn-dark, .btn-outline-dark, .btn-ghost-dark, .btn-default, .xl-tone-secondary) {
+    --xl-tone: var(--tblr-body-color);
+    --xl-tone-border: var(--tblr-border-color-dark, var(--tblr-border-color));
+}
+.btn:not(.btn-link):not(.btn-check + .btn) {
+    --tblr-btn-color: var(--xl-tone);
+    --tblr-btn-bg: var(--tblr-bg-surface);
+    --tblr-btn-border-color: var(--xl-tone-border);
+    --tblr-btn-hover-color: var(--xl-tone);
+    --tblr-btn-hover-bg: color-mix(in srgb, var(--xl-tone) 9%, var(--tblr-bg-surface));
+    --tblr-btn-hover-border-color: var(--xl-tone);
+    --tblr-btn-active-color: var(--xl-tone);
+    --tblr-btn-active-bg: color-mix(in srgb, var(--xl-tone) 16%, var(--tblr-bg-surface));
+    --tblr-btn-active-border-color: var(--xl-tone);
+    --tblr-btn-disabled-color: var(--xl-tone);
+    --tblr-btn-disabled-bg: var(--tblr-bg-surface);
+    --tblr-btn-disabled-border-color: var(--xl-tone-border);
+    --tblr-btn-disabled-opacity: .5;
+    --tblr-btn-box-shadow: none;
+    --tblr-btn-font-weight: var(--tblr-font-weight-medium, 500);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    box-shadow: none;
+}
+/* the icon before the label: one size for every button (a little larger on regular buttons) */
+.btn:not(.btn-link) > .la, .btn:not(.btn-link) > .ti, .btn:not(.btn-link) > i[class^="la-"] { font-size: 1.15em; line-height: 1; margin: 0 !important; }
+.btn-sm:not(.btn-link) > .la, .btn-sm:not(.btn-link) > .ti { font-size: 1.1em; }
+.btn > .xl-dl { width: 1.35em; height: 1.35em; }
+.btn > .xl-dl .la { font-size: .85em; }
+/* a button inside a strip / table never squeezes its label onto two lines */
+.table .btn, .xl-row-actions .btn, .card-actions .btn { white-space: nowrap; }
+
+/* DEC-283 / DEC-290: Manage Price List — the optional reason box beside the Hold / Reopen button */
+.xl-hold-form { min-width: 18rem; }
+.xl-hold-form .form-control { flex: 1 1 10rem; min-width: 8rem; }
+/* DEC-290: small or regular only — a large button inside the admin pages takes the regular size (the sign-in page keeps its own) */
+.page-body .btn-lg { --tblr-btn-padding-y: .375rem; --tblr-btn-padding-x: .875rem; --tblr-btn-font-size: .875rem; --tblr-btn-border-radius: var(--tblr-border-radius); }
+
+/* DEC-319: floating chat of the sales record pages — a movable WhatsApp bubble and a movable window
+   (resources/views/admin/partials/record-chat.blade.php, public/js/xl-record-chat.js). Tokens only. */
+.xl-rchat { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040; }
+.xl-rchat-bubble { display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border: 0; border-radius: 50%;
+    background: var(--tblr-success); color: var(--tblr-white); font-size: 2rem; box-shadow: var(--tblr-box-shadow-dropdown, 0 .5rem 1.5rem rgba(0, 0, 0, .2));
+    cursor: grab; touch-action: none; user-select: none; }
+.xl-rchat-bubble:hover, .xl-rchat-bubble:focus-visible { filter: brightness(1.08); outline: 2px solid var(--tblr-success); outline-offset: 2px; }
+.xl-rchat.is-dragging .xl-rchat-bubble { cursor: grabbing; }
+.xl-rchat-bubble { position: relative; }
+/* DEC-333: unread customer messages on the bubble */
+.xl-rchat-badge { position: absolute; top: -.25rem; right: -.25rem; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 1rem;
+    background: var(--tblr-danger); color: var(--tblr-white); font-size: .72rem; font-weight: 600; line-height: 1.3rem; text-align: center;
+    border: 2px solid var(--tblr-bg-surface); pointer-events: none; }
+.xl-rchat-window { position: fixed; right: 1.25rem; bottom: 5.5rem; z-index: 1041; display: flex; flex-direction: column;
+    width: min(26rem, calc(100vw - 1rem)); height: min(36rem, calc(100vh - 7rem)); background: var(--tblr-bg-surface);
+    border: 1px solid var(--tblr-border-color); border-radius: .75rem; box-shadow: var(--tblr-box-shadow-dropdown, 0 .5rem 1.5rem rgba(0, 0, 0, .15)); overflow: hidden; }
+.xl-rchat-window.is-dragging { opacity: .92; }
+.xl-rchat-head { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid var(--tblr-border-color); cursor: move; touch-action: none; user-select: none; }
+.xl-rchat-body, .xl-rchat-panel, .xl-rchat-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.xl-rchat-tabs .nav-link { padding: .4rem .5rem; }
+.xl-rchat-thread { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.xl-rchat-composer { max-height: 45%; overflow-y: auto; padding: .5rem; }
+.xl-rchat .waba-msg .waba-bubble { max-width: 85%; }
+@media (max-width: 575.98px) { .xl-rchat-window { width: calc(100vw - .5rem); height: calc(100vh - 6rem); } }
+
+/* Owner 28-11: every profile avatar is a perfect circle, whatever its initials or the row it sits in. Tabler's .avatar
+   is a rounded square and, as a flex item, shrinks when a long name sits beside it (an oval in the WhatsApp inbox list).
+   Fixed size, no shrinking, square box, round corners — project-wide. `.avatar.rounded` (an icon tile, not a person)
+   keeps its square corners. */
+.avatar, .person-avatar, .xl-timeline-avatar, .xl-avatar-56 { flex-shrink: 0; aspect-ratio: 1 / 1; }
+.avatar { width: var(--tblr-avatar-size, 2.5rem); min-width: var(--tblr-avatar-size, 2.5rem); height: var(--tblr-avatar-size, 2.5rem); white-space: nowrap; line-height: 1; }
+.avatar:not(.rounded) { --tblr-avatar-border-radius: 50%; border-radius: 50%; }
+
+/* DEC-141: Leaflet maps (fleet live) — the map needs a height; shorter on phones; keep Leaflet panes under the menus */
+.xl-map { height: 26rem; width: 100%; z-index: 0; }
+@media (max-width: 576px) { .xl-map { height: 18rem; } }

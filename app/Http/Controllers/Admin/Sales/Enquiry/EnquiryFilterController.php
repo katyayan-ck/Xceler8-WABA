@@ -91,7 +91,7 @@ class EnquiryFilterController extends Controller
         if (! backpack_user()->can('sls.wcmp.mg')) {
             abort(403, 'Unauthorized. You do not have permission to manage campaigns.');
         }
-        EnquiryFilter::query()->findOrFail($id)->delete();
+        app(EnquiryFilterService::class)->delete(EnquiryFilter::query()->findOrFail($id));   // DEC-177
 
         return response()->json(['message' => __('sales.flash.enquiry_filter_deleted'), 'saved' => $this->audience->saved()]);
     }

@@ -3,19 +3,20 @@
 namespace App\Models\Admin;
 
 use App\Models\BaseModel;
+use App\Models\User;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Models\User; 
 
 /**
  * UserType Model
- * 
+ *
  * Types of users in system (Admin, Employee, Customer, Vendor, etc.)
  */
 class UserType extends BaseModel
 {
     use CrudTrait;
     use HasFactory;
+
     protected $table = 'xlr8_iam_user_type';
 
     protected $fillable = [
@@ -45,6 +46,7 @@ class UserType extends BaseModel
     public static function generateCode($prefix = 'UT')
     {
         $lastId = self::max('id') ?? 0;
-        return $prefix . '-' . str_pad($lastId + 1, 2, '0', STR_PAD_LEFT);
+
+        return $prefix.'-'.str_pad((string) ($lastId + 1), 2, '0', STR_PAD_LEFT);
     }
 }

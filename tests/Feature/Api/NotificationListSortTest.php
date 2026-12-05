@@ -34,6 +34,13 @@ class NotificationListSortTest extends TestCase
         }
     }
 
+    /** DEC-161: the `category` filter called a scope that did not exist (a 500). */
+    public function test_the_category_filter_is_accepted(): void
+    {
+        $this->getJson('/api/v1/notifications?category=booking', $this->headers())
+            ->assertOk()->assertJsonPath('status', 'Success');
+    }
+
     public function test_a_listed_column_and_direction_are_accepted(): void
     {
         $this->getJson('/api/v1/notifications?sort_by=priority&sort_order=asc', $this->headers())

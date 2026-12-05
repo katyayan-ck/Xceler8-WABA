@@ -35,7 +35,7 @@ class DivisionService extends EntityService
     {
         return [
             Field::reference('dept_code', 'xlr8_admin_department', 10)->label('Department')->required(),
-            Field::code('code', 10)->label('Division Code')->rules('min:2')->required()->unique()->immutable(),
+            Field::code('code', 10)->family('division')->label('Division Code')->rules('min:2')->required()->unique()->immutable(),
             Field::name('name')->label('Division Name')->required(),
             Field::text('description', 5000)->label('Description'),
             Field::flag('is_active')->label('Active'),

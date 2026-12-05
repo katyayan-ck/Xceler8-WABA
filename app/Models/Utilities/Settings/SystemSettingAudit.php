@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * SystemSettingAudit Model
  *
  * Tracks all changes to system settings for compliance and debugging
+ *
+ * @property mixed $new_value
+ * @property mixed $old_value
  */
 class SystemSettingAudit extends Model
 {

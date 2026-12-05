@@ -41,6 +41,7 @@ final class AccessoryItemService extends EntityService
             Field::text('details', 250)->label('Details'),
             Field::flag('bundle', false)->label('Bundle'),
             Field::choice('status', ['1', '0'])->label('Status (1 = active)')->default('1'),
+            Field::date('wef_date')->label('WEF (price applies from)'),   // DEC-217, BUG-301
         ];
     }
 }

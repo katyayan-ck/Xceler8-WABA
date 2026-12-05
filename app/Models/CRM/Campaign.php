@@ -7,9 +7,23 @@ use App\Models\Traits\HasDataScope;
 use App\Models\User;
 use App\Models\Vehicle\Segment;
 use App\Models\Vehicle\VehicleModel;
-use Illuminate\Support\Facades\Cache;
+use App\Services\Sales\Campaign\CampaignService;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A sales campaign (dates, model, budget); data-scoped (DEC-071). */
+/**
+ * A sales campaign (dates, model, budget); data-scoped (DEC-071).
+ *
+ * @property mixed $activity_code
+ * @property mixed $branch_code
+ * @property mixed $created_by
+ * @property mixed $deleted_by
+ * @property mixed $end_date
+ * @property mixed $forever
+ * @property mixed $location_code
+ * @property mixed $segment_code
+ * @property mixed $start_date
+ * @property mixed $updated_by
+ */
 class Campaign extends BaseModel
 {
     use HasDataScope;   // DEC-071: filtered by the signed-in user's data scope (config/data_scope.php)
@@ -25,6 +39,7 @@ class Campaign extends BaseModel
         'end_date',
         'branch_code',
         'location_code',
+        'forever',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -43,14 +58,8 @@ class Campaign extends BaseModel
         ]);
     }
 
-    protected array $columnTransformations = [
-        'name' => 'trim|ucwords',
-        'segment_code' => 'uppercase|trim',
-        'model_code' => 'uppercase|trim',
-        'activity_code' => 'uppercase|trim',
-        'branch_code' => 'uppercase|trim',
-        'location_code' => 'uppercase|trim',
-    ];
+    /** Writes, rules and formats: CampaignService (DEC-177). */
+    protected string $entityService = CampaignService::class;
 
     /*
     |--------------------------------------------------------------------------
@@ -58,7 +67,8 @@ class Campaign extends BaseModel
     |--------------------------------------------------------------------------
     */
 
-    public function segment()
+    /** @return BelongsTo<Segment, $this> */
+    public function segment(): BelongsTo
     {
         return $this->belongsTo(
             Segment::class,
@@ -67,8 +77,12 @@ class Campaign extends BaseModel
         );
     }
 
-    /** The campaign's vehicle model (by code). */
-    public function model()
+    /**
+     * The campaign's vehicle model (by code).
+     *
+     * @return BelongsTo<VehicleModel, $this>
+     */
+    public function model(): BelongsTo
     {
         return $this->belongsTo(
             VehicleModel::class,
@@ -110,6 +124,7 @@ class Campaign extends BaseModel
     |--------------------------------------------------------------------------
     */
 
+    /** The campaign segment's name, or null. */
     public function getSegmentNameAttribute()
     {
         return $this->segment?->name;
@@ -119,16 +134,5 @@ class Campaign extends BaseModel
     public function getModelNameAttribute()
     {
         return $this->model?->name;
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Cache Helpers
-    |--------------------------------------------------------------------------
-    */
-
-    public static function clearCache(): void
-    {
-        Cache::forget('crm_campaigns');
     }
 }

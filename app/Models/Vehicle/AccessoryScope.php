@@ -6,7 +6,17 @@ use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Where an accessory applies: segment / model / variant codes and validity. Written through AccessoryScopeService. */
+/**
+ * Where an accessory applies: segment / model / variant codes and validity. Written through AccessoryScopeService.
+ *
+ * @property int $id
+ * @property string $part_no
+ * @property string|null $segment_code
+ * @property string|null $model_code
+ * @property string|null $variant_code
+ * @property string|null $permit
+ * @property mixed $status
+ */
 class AccessoryScope extends BaseModel
 {
     protected $table = 'xlr8_vehicle_accessory_scopes';

@@ -2,6 +2,7 @@
 
 namespace App\Models\Traits;
 
+use App\Support\Privacy\EncryptedIdentifier;
 use Illuminate\Support\Str;
 
 /**
@@ -65,6 +66,9 @@ use Illuminate\Support\Str;
  *      lowercase_alphanumeric_underscore
  *      lowercase_alphanumeric_dash_underscore
  *      lowercase_alphanumeric_dash_dot   – useful for file names / domains
+ *
+ *  Domain formats
+ *      blood_group                       – "B Positive" / "b +ve" / "O Neg" → B+ / O- (DEC-193)
  *
  *  Case group
  *      title_case                        – mb_convert_case MB_CASE_TITLE
@@ -145,6 +149,11 @@ trait HasColumnTransformations
 
             // Skip columns that are neither fillable nor unguarded
             if (! $this->isColumnWritable($column)) {
+                continue;
+            }
+
+            // DEC-216 / D-10: an encrypted column holds ciphertext — the service normalised the value before the cast
+            if (str_starts_with((string) ($this->getCasts()[$column] ?? ''), EncryptedIdentifier::class)) {
                 continue;
             }
 
@@ -283,6 +292,9 @@ trait HasColumnTransformations
             'kebab_case' => Str::kebab($value),
             'camel_case' => Str::camel($value),
             'pascal_case' => Str::studly($value),
+
+            // ── Domain formats ─────────────────────────────────────────────
+            'blood_group' => $this->bloodGroup($value),
 
             // ── Whitespace ─────────────────────────────────────────────────
             'trim' => trim($value),
@@ -509,6 +521,19 @@ trait HasColumnTransformations
     protected function trimSpaces(string $value): string
     {
         return preg_replace('/\s+/', ' ', trim($value));
+    }
+
+    /** "B Positive", "b +ve", "O NEG", "AB-ve" → "B+", "O-", "AB-" (DEC-193); anything else upper-cased, unchanged. */
+    protected function bloodGroup(string $value): string
+    {
+        $compact = strtoupper((string) preg_replace('/\s+/', '', $value));
+        if (preg_match('/^(AB|A|B|O)(\+|-)?(POSITIVE|POS|\+VE|VE\+|NEGATIVE|NEG|-VE|VE-)?$/', $compact, $m) && (($m[2] ?? '') !== '' || ($m[3] ?? '') !== '')) {
+            $sign = ($m[2] ?? '') !== '' ? $m[2] : (str_contains($m[3], 'N') || str_contains($m[3], '-') ? '-' : '+');
+
+            return $m[1].$sign;
+        }
+
+        return $compact;
     }
 
     // -----------------------------------------------------------------------

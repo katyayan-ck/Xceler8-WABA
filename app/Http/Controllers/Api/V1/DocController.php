@@ -15,6 +15,12 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
+/**
+ * @OA\Tag(
+ *     name="Documents",
+ *     description="Endpoints for managing documents"
+ * )
+ */
 class DocController extends BaseController
 {
     protected $docService;
@@ -29,7 +35,66 @@ class DocController extends BaseController
      * Upload document
      *
      * Uploads a new document, either standalone or bound to an entity.
-     * Supports AI tagging if enabled in settings.
+     * Supports automatic tagging if enabled in settings.
+     *
+     * @OA\Post(
+     *     path="/docs/upload",
+     *     operationId="uploadDocument",
+     *     tags={"Documents"},
+     *     summary="Upload document",
+     *     description="Upload standalone or entity-bound document",
+     *     security={{"sanctum":{}}},
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *
+     *             @OA\Schema(
+     *                 required={"title","file"},
+     *
+     *                 @OA\Property(property="title", type="string", example="Contract Document"),
+     *                 @OA\Property(property="description", type="string", nullable=true, example="Annual contract"),
+     *                 @OA\Property(property="category_key", type="string", example="contracts"),
+     *                 @OA\Property(property="expiry_date", type="string", format="date", nullable=true, example="2026-12-31"),
+     *                 @OA\Property(property="file", type="file", description="Document file"),
+     *                 @OA\Property(property="entity_type", type="string", nullable=true, example="Branch"),
+     *                 @OA\Property(property="entity_id", type="integer", nullable=true, example=1),
+     *                 @OA\Property(property="requires_approval", type="boolean", default=false)
+     *             )
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=201,
+     *         description="Document uploaded",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(property="api", type="string", example="docs/upload"),
+     *             @OA\Property(property="method", type="string", example="post"),
+     *             @OA\Property(property="api_version", type="string", example="v1"),
+     *             @OA\Property(property="http_response_code", type="integer", example=201),
+     *             @OA\Property(property="status", type="string", enum={"Success", "Failed", "Timeout"}, example="Success"),
+     *             @OA\Property(property="project_response_code", type="integer", example=2204272, description="MMPPAAR project response code"),
+     *             @OA\Property(property="project_response_key", type="string", example="UTL.DOCS.UPLOAD.CREATED"),
+     *             @OA\Property(property="project_response_message", type="string", example="Document uploaded"),
+     *             @OA\Property(property="errors", type="array", @OA\Items(type="object", @OA\Property(property="field", type="string"), @OA\Property(property="code", type="string"), @OA\Property(property="message", type="string"))),
+     *             @OA\Property(property="warnings", type="array", @OA\Items(type="object")),
+     *             @OA\Property(property="meta", type="object"),
+     *             @OA\Property(property="request_id", type="string", example="K7Q2M9XA"),
+     *             @OA\Property(property="timestamp", type="string", format="date-time"),
+     *             @OA\Property(property="time_taken", type="integer", example=42),
+     *             @OA\Property(property="sync_timestamp", type="string", nullable=true, example=null),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=400, description="Invalid input"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=500, description="Internal server error")
+     * )
      */
     public function upload(Request $request): JsonResponse
     {
@@ -61,6 +126,43 @@ class DocController extends BaseController
      * Get my documents
      *
      * Retrieves list of user's own and accessible documents.
+     *
+     * @OA\Get(
+     *     path="/docs/my",
+     *     operationId="getMyDocuments",
+     *     tags={"Documents"},
+     *     summary="Get my documents",
+     *     description="List own and accessible documents",
+     *     security={{"sanctum":{}}},
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Documents retrieved",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(property="api", type="string", example="docs/my"),
+     *             @OA\Property(property="method", type="string", example="get"),
+     *             @OA\Property(property="api_version", type="string", example="v1"),
+     *             @OA\Property(property="http_response_code", type="integer", example=200),
+     *             @OA\Property(property="status", type="string", enum={"Success", "Failed", "Timeout"}, example="Success"),
+     *             @OA\Property(property="project_response_code", type="integer", example=2204411, description="MMPPAAR project response code"),
+     *             @OA\Property(property="project_response_key", type="string", example="UTL.DOCS.LIST.SUCCESS"),
+     *             @OA\Property(property="project_response_message", type="string", example="Documents retrieved"),
+     *             @OA\Property(property="errors", type="array", @OA\Items(type="object", @OA\Property(property="field", type="string"), @OA\Property(property="code", type="string"), @OA\Property(property="message", type="string"))),
+     *             @OA\Property(property="warnings", type="array", @OA\Items(type="object")),
+     *             @OA\Property(property="meta", type="object"),
+     *             @OA\Property(property="request_id", type="string", example="K7Q2M9XA"),
+     *             @OA\Property(property="timestamp", type="string", format="date-time"),
+     *             @OA\Property(property="time_taken", type="integer", example=42),
+     *             @OA\Property(property="sync_timestamp", type="string", nullable=true, example=null),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="object"))
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=500, description="Internal server error")
+     * )
      */
     public function getMyDocs(Request $request): JsonResponse
     {
@@ -77,6 +179,55 @@ class DocController extends BaseController
      * Create temp group
      *
      * Creates a new temporary document group for quick access/sharing.
+     *
+     * @OA\Post(
+     *     path="/docs/groups",
+     *     operationId="createDocGroup",
+     *     tags={"Documents"},
+     *     summary="Create document group",
+     *     description="Create temp group for documents",
+     *     security={{"sanctum":{}}},
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *
+     *             @OA\Property(property="name", type="string", example="Project Files"),
+     *             @OA\Property(property="description", type="string", nullable=true)
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=201,
+     *         description="Group created",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(property="api", type="string", example="docs/groups"),
+     *             @OA\Property(property="method", type="string", example="post"),
+     *             @OA\Property(property="api_version", type="string", example="v1"),
+     *             @OA\Property(property="http_response_code", type="integer", example=201),
+     *             @OA\Property(property="status", type="string", enum={"Success", "Failed", "Timeout"}, example="Success"),
+     *             @OA\Property(property="project_response_code", type="integer", example=2204022, description="MMPPAAR project response code"),
+     *             @OA\Property(property="project_response_key", type="string", example="UTL.DOCS.CREATE.CREATED"),
+     *             @OA\Property(property="project_response_message", type="string", example="Group created"),
+     *             @OA\Property(property="errors", type="array", @OA\Items(type="object", @OA\Property(property="field", type="string"), @OA\Property(property="code", type="string"), @OA\Property(property="message", type="string"))),
+     *             @OA\Property(property="warnings", type="array", @OA\Items(type="object")),
+     *             @OA\Property(property="meta", type="object"),
+     *             @OA\Property(property="request_id", type="string", example="K7Q2M9XA"),
+     *             @OA\Property(property="timestamp", type="string", format="date-time"),
+     *             @OA\Property(property="time_taken", type="integer", example=42),
+     *             @OA\Property(property="sync_timestamp", type="string", nullable=true, example=null),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=400, description="Invalid input"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=500, description="Internal server error")
+     * )
      */
     public function createGroup(Request $request): JsonResponse
     {
@@ -98,6 +249,61 @@ class DocController extends BaseController
      * Add document to group
      *
      * Adds a document to a temporary group.
+     *
+     * @OA\Post(
+     *     path="/docs/groups/{groupId}/add",
+     *     operationId="addToDocGroup",
+     *     tags={"Documents"},
+     *     summary="Add to group",
+     *     description="Add document to temp group",
+     *     security={{"sanctum":{}}},
+     *
+     *     @OA\Parameter(
+     *         name="groupId",
+     *         in="path",
+     *         required=true,
+     *
+     *         @OA\Schema(type="integer")
+     *     ),
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\JsonContent(
+     *             required={"doc_id"},
+     *
+     *             @OA\Property(property="doc_id", type="integer", example=1)
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Added to group",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(property="api", type="string", example="docs/groups/{groupId}/add"),
+     *             @OA\Property(property="method", type="string", example="post"),
+     *             @OA\Property(property="api_version", type="string", example="v1"),
+     *             @OA\Property(property="http_response_code", type="integer", example=200),
+     *             @OA\Property(property="status", type="string", enum={"Success", "Failed", "Timeout"}, example="Success"),
+     *             @OA\Property(property="project_response_code", type="integer", example=2204031, description="MMPPAAR project response code"),
+     *             @OA\Property(property="project_response_key", type="string", example="UTL.DOCS.EDIT.SUCCESS"),
+     *             @OA\Property(property="project_response_message", type="string", example="Added to group"),
+     *             @OA\Property(property="errors", type="array", @OA\Items(type="object", @OA\Property(property="field", type="string"), @OA\Property(property="code", type="string"), @OA\Property(property="message", type="string"))),
+     *             @OA\Property(property="warnings", type="array", @OA\Items(type="object")),
+     *             @OA\Property(property="meta", type="object"),
+     *             @OA\Property(property="request_id", type="string", example="K7Q2M9XA"),
+     *             @OA\Property(property="timestamp", type="string", format="date-time"),
+     *             @OA\Property(property="time_taken", type="integer", example=42),
+     *             @OA\Property(property="sync_timestamp", type="string", nullable=true, example=null),
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=404, description="Not found"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=500, description="Internal server error")
+     * )
      */
     public function addToGroup(Request $request, int $groupId): JsonResponse
     {
@@ -119,6 +325,59 @@ class DocController extends BaseController
      * Remove document from group
      *
      * Removes a document from a temporary group.
+     *
+     * @OA\Delete(
+     *     path="/docs/groups/{groupId}/remove/{docId}",
+     *     operationId="removeFromDocGroup",
+     *     tags={"Documents"},
+     *     summary="Remove from group",
+     *     description="Remove document from temp group",
+     *     security={{"sanctum":{}}},
+     *
+     *     @OA\Parameter(
+     *         name="groupId",
+     *         in="path",
+     *         required=true,
+     *
+     *         @OA\Schema(type="integer")
+     *     ),
+     *
+     *     @OA\Parameter(
+     *         name="docId",
+     *         in="path",
+     *         required=true,
+     *
+     *         @OA\Schema(type="integer")
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Removed from group",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(property="api", type="string", example="docs/groups/{groupId}/remove/{docId}"),
+     *             @OA\Property(property="method", type="string", example="delete"),
+     *             @OA\Property(property="api_version", type="string", example="v1"),
+     *             @OA\Property(property="http_response_code", type="integer", example=200),
+     *             @OA\Property(property="status", type="string", enum={"Success", "Failed", "Timeout"}, example="Success"),
+     *             @OA\Property(property="project_response_code", type="integer", example=2204031, description="MMPPAAR project response code"),
+     *             @OA\Property(property="project_response_key", type="string", example="UTL.DOCS.EDIT.SUCCESS"),
+     *             @OA\Property(property="project_response_message", type="string", example="Removed from group"),
+     *             @OA\Property(property="errors", type="array", @OA\Items(type="object", @OA\Property(property="field", type="string"), @OA\Property(property="code", type="string"), @OA\Property(property="message", type="string"))),
+     *             @OA\Property(property="warnings", type="array", @OA\Items(type="object")),
+     *             @OA\Property(property="meta", type="object"),
+     *             @OA\Property(property="request_id", type="string", example="K7Q2M9XA"),
+     *             @OA\Property(property="timestamp", type="string", format="date-time"),
+     *             @OA\Property(property="time_taken", type="integer", example=42),
+     *             @OA\Property(property="sync_timestamp", type="string", nullable=true, example=null),
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=404, description="Not found"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=500, description="Internal server error")
+     * )
      */
     public function removeFromGroup(int $groupId, int $docId): JsonResponse
     {
@@ -138,6 +397,38 @@ class DocController extends BaseController
      * Download group as ZIP
      *
      * Downloads all documents in a group as a ZIP file.
+     *
+     * @OA\Get(
+     *     path="/docs/groups/{groupId}/zip",
+     *     operationId="downloadGroupZip",
+     *     tags={"Documents"},
+     *     summary="Download group ZIP",
+     *     description="Download temp group as ZIP",
+     *     security={{"sanctum":{}}},
+     *
+     *     @OA\Parameter(
+     *         name="groupId",
+     *         in="path",
+     *         required=true,
+     *
+     *         @OA\Schema(type="integer")
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="ZIP downloaded",
+     *
+     *         @OA\MediaType(
+     *             mediaType="application/zip",
+     *
+     *             @OA\Schema(type="string", format="binary")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=404, description="Group not found"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=500, description="Internal server error")
+     * )
      */
     public function downloadGroupZip(int $groupId): Response
     {
@@ -155,6 +446,52 @@ class DocController extends BaseController
      * Search documents
      *
      * Searches accessible documents by query.
+     *
+     * @OA\Get(
+     *     path="/docs/search",
+     *     operationId="searchDocuments",
+     *     tags={"Documents"},
+     *     summary="Search documents",
+     *     description="Full-text search on accessible documents",
+     *     security={{"sanctum":{}}},
+     *
+     *     @OA\Parameter(
+     *         name="query",
+     *         in="query",
+     *         required=true,
+     *
+     *         @OA\Schema(type="string", example="contract")
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Search results",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(property="api", type="string", example="docs/search"),
+     *             @OA\Property(property="method", type="string", example="get"),
+     *             @OA\Property(property="api_version", type="string", example="v1"),
+     *             @OA\Property(property="http_response_code", type="integer", example=200),
+     *             @OA\Property(property="status", type="string", enum={"Success", "Failed", "Timeout"}, example="Success"),
+     *             @OA\Property(property="project_response_code", type="integer", example=2204421, description="MMPPAAR project response code"),
+     *             @OA\Property(property="project_response_key", type="string", example="UTL.DOCS.SEARCH.SUCCESS"),
+     *             @OA\Property(property="project_response_message", type="string", example="Search results"),
+     *             @OA\Property(property="errors", type="array", @OA\Items(type="object", @OA\Property(property="field", type="string"), @OA\Property(property="code", type="string"), @OA\Property(property="message", type="string"))),
+     *             @OA\Property(property="warnings", type="array", @OA\Items(type="object")),
+     *             @OA\Property(property="meta", type="object"),
+     *             @OA\Property(property="request_id", type="string", example="K7Q2M9XA"),
+     *             @OA\Property(property="timestamp", type="string", format="date-time"),
+     *             @OA\Property(property="time_taken", type="integer", example=42),
+     *             @OA\Property(property="sync_timestamp", type="string", nullable=true, example=null),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="object"))
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=400, description="Invalid input"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=500, description="Internal server error")
+     * )
      */
     public function search(Request $request): JsonResponse
     {
@@ -172,6 +509,43 @@ class DocController extends BaseController
      * Get document analytics
      *
      * Retrieves analytics like views/downloads for user's documents.
+     *
+     * @OA\Get(
+     *     path="/docs/analytics",
+     *     operationId="getDocAnalytics",
+     *     tags={"Documents"},
+     *     summary="Get analytics",
+     *     description="Document views/downloads stats",
+     *     security={{"sanctum":{}}},
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Analytics retrieved",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(property="api", type="string", example="docs/analytics"),
+     *             @OA\Property(property="method", type="string", example="get"),
+     *             @OA\Property(property="api_version", type="string", example="v1"),
+     *             @OA\Property(property="http_response_code", type="integer", example=200),
+     *             @OA\Property(property="status", type="string", enum={"Success", "Failed", "Timeout"}, example="Success"),
+     *             @OA\Property(property="project_response_code", type="integer", example=2204091, description="MMPPAAR project response code"),
+     *             @OA\Property(property="project_response_key", type="string", example="UTL.DOCS.REPORT.SUCCESS"),
+     *             @OA\Property(property="project_response_message", type="string", example="Analytics retrieved"),
+     *             @OA\Property(property="errors", type="array", @OA\Items(type="object", @OA\Property(property="field", type="string"), @OA\Property(property="code", type="string"), @OA\Property(property="message", type="string"))),
+     *             @OA\Property(property="warnings", type="array", @OA\Items(type="object")),
+     *             @OA\Property(property="meta", type="object"),
+     *             @OA\Property(property="request_id", type="string", example="K7Q2M9XA"),
+     *             @OA\Property(property="timestamp", type="string", format="date-time"),
+     *             @OA\Property(property="time_taken", type="integer", example=42),
+     *             @OA\Property(property="sync_timestamp", type="string", nullable=true, example=null),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=500, description="Internal server error")
+     * )
      */
     public function getAnalytics(Request $request): JsonResponse
     {
@@ -188,6 +562,52 @@ class DocController extends BaseController
      * Approve document
      *
      * Approves a document if workflow required.
+     *
+     * @OA\Post(
+     *     path="/docs/{docId}/approve",
+     *     operationId="approveDocument",
+     *     tags={"Documents"},
+     *     summary="Approve document",
+     *     description="Approve pending document",
+     *     security={{"sanctum":{}}},
+     *
+     *     @OA\Parameter(
+     *         name="docId",
+     *         in="path",
+     *         required=true,
+     *
+     *         @OA\Schema(type="integer")
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Document approved",
+     *
+     *         @OA\JsonContent(
+     *
+     *             @OA\Property(property="api", type="string", example="docs/{docId}/approve"),
+     *             @OA\Property(property="method", type="string", example="post"),
+     *             @OA\Property(property="api_version", type="string", example="v1"),
+     *             @OA\Property(property="http_response_code", type="integer", example=200),
+     *             @OA\Property(property="status", type="string", enum={"Success", "Failed", "Timeout"}, example="Success"),
+     *             @OA\Property(property="project_response_code", type="integer", example=2204061, description="MMPPAAR project response code"),
+     *             @OA\Property(property="project_response_key", type="string", example="UTL.DOCS.MANAGE.SUCCESS"),
+     *             @OA\Property(property="project_response_message", type="string", example="Document approved"),
+     *             @OA\Property(property="errors", type="array", @OA\Items(type="object", @OA\Property(property="field", type="string"), @OA\Property(property="code", type="string"), @OA\Property(property="message", type="string"))),
+     *             @OA\Property(property="warnings", type="array", @OA\Items(type="object")),
+     *             @OA\Property(property="meta", type="object"),
+     *             @OA\Property(property="request_id", type="string", example="K7Q2M9XA"),
+     *             @OA\Property(property="timestamp", type="string", format="date-time"),
+     *             @OA\Property(property="time_taken", type="integer", example=42),
+     *             @OA\Property(property="sync_timestamp", type="string", nullable=true, example=null),
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=404, description="Document not found"),
+     *     @OA\Response(response=403, description="Forbidden"),
+     *     @OA\Response(response=401, description="Unauthorized"),
+     *     @OA\Response(response=500, description="Internal server error")
+     * )
      */
     public function approve(int $docId): JsonResponse
     {

@@ -19,7 +19,7 @@ class MyAccountTest extends TestCase
 
     private function employeeUser(): User
     {
-        $user = User::query()->where('is_active', 1)->whereNotNull('employee_code')->whereNotNull('person_code')
+        $user = User::query()->where('is_active', 1)->whereNotNull('emp_code')->whereNotNull('person_code')
             ->get()->first(fn (User $u) => ! $u->isSuperAdmin() && $u->employee && $u->person);
         if (! $user) {
             $this->markTestSkipped('Needs an active employee user with a person record.');
@@ -27,6 +27,23 @@ class MyAccountTest extends TestCase
         $user->forceFill(['password' => Hash::make('OldPass123')])->save();
 
         return $user;
+    }
+
+    /** DEC-192: the top-bar button clears the browser cache for the site; cookies (login, appearance) are never cleared. */
+    public function test_the_clear_cache_button_asks_the_browser_to_drop_only_the_cache(): void
+    {
+        $user = $this->employeeUser();
+
+        $this->actingAs($user, 'backpack')->get(route('backpack.account.info'))
+            ->assertOk()->assertSee('data-xl-clear-cache="'.route('admin.account.clear-cache').'"', false);
+
+        $response = $this->actingAs($user, 'backpack')->postJson(route('admin.account.clear-cache'))->assertOk()->assertJson(['ok' => true]);
+        $this->assertSame('"cache"', $response->headers->get('Clear-Site-Data'), 'cache only — "cookies" would sign the user out');
+    }
+
+    public function test_the_clear_cache_endpoint_needs_a_signed_in_user(): void
+    {
+        $this->post(route('admin.account.clear-cache'))->assertRedirect();
     }
 
     public function test_an_employee_sees_their_organisation_scopes_and_history(): void
@@ -55,11 +72,10 @@ class MyAccountTest extends TestCase
     {
         // only user_type Emp may enter the admin panel (CheckIfAdmin); this one has no employee / person record
         $user = User::create(['username' => 'acct_test_'.uniqid(), 'password' => Hash::make('OldPass123'), 'user_type' => 'Emp', 'is_active' => 1]);
-        // the admin area itself needs a role that may open the dashboard
-        $role = Role::query()->whereHas('permissions', fn ($q) => $q->where('name', 'sys.dash.vw'))
-            ->where('name', '!=', 'superadmin')->first();
+        // any ordinary designation (the admin area needs a role; the dashboard checks no permission — D-29)
+        $role = Role::query()->where('name', '!=', 'superadmin')->first();
         if (! $role) {
-            $this->markTestSkipped('Needs a role with sys.dash.vw.');
+            $this->markTestSkipped('Needs a designation other than superadmin.');
         }
         $user->assignRole($role);
 
@@ -116,7 +132,7 @@ class MyAccountTest extends TestCase
 
     public function test_my_upline_and_downline_show_the_reporting_chain_as_trees(): void
     {
-        $user = User::query()->where('is_active', 1)->whereNotNull('employee_code')->get()->first(function (User $u) {
+        $user = User::query()->where('is_active', 1)->whereNotNull('emp_code')->get()->first(function (User $u) {
             $manager = $u->employee?->reporting_manager_code;
 
             return ! $u->isSuperAdmin() && $manager && $u->employee->separation_date === null

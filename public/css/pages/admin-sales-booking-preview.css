@@ -1,0 +1,46 @@
+/* Moved verbatim from resources/views/admin/sales/booking/preview.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .preview-page {
+        width: 100%;
+        max-width: 1400px;
+        margin: auto;
+        padding: 10px;
+    }
+
+    .box {
+        border: 1px solid var(--tblr-border-color);
+        padding: 10px;
+        margin-bottom: 10px;
+    }
+
+    .box-title {
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        margin-bottom: 10px;
+    }
+
+    .compact-table {
+        width: 100%;
+    }
+
+    .compact-table td {
+        padding: 2px 4px;
+        font-size: 13px;
+    }
+
+    .label {
+        width: 35%;
+        color: var(--tblr-secondary);
+    }
+
+    @media print {
+
+        .no-print {
+            display: none;
+        }
+
+        @page {
+            size: A4;
+            margin: 5mm;
+        }
+    }

@@ -7,9 +7,11 @@ use App\Models\Admin\PersonUserType;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
-/** The user types a person holds (employee, customer, DSA…) and which one is primary. */
+/**
+ * The user types a person holds (employee, customer, DSA…) and which one is primary. The only writer of
+ * `xlr8_admin_person_user_types` (DEC-177): the user importers call `assign()`.
+ */
 class PersonUserTypeService
 {
     // -------------------------------------------------
@@ -85,130 +87,28 @@ class PersonUserTypeService
             );
 
             if ($isPrimary) {
-                $record->makePrimary();
+                self::makePrimary($record);
             }
 
             return $record->fresh(['user']);
         });
     }
 
-    /** Make one of the person's active user types the primary; true on success. */
-    public static function setPrimary(string $personCode, string $userType): bool
-    {
-        $record = PersonUserType::where('person_code', $personCode)
-            ->where('user_type', self::normalize($userType))
-            ->where('is_active', true)
-            ->first();
-
-        if (! $record) {
-            return false;
-        }
-
-        $record->makePrimary();
-
-        return true;
-    }
-
-    /** Remove a user type from the person; true when one was removed. */
-    public static function remove(string $personCode, string $userType): bool
-    {
-        $record = PersonUserType::where('person_code', $personCode)
-            ->where('user_type', self::normalize($userType))
-            ->first();
-
-        if (! $record) {
-            return false;
-        }
-
-        $record->delete();
-
-        return true;
-    }
-
-    // -------------------------------------------------
-    // Sync methods
-    // -------------------------------------------------
-
-    /**
-     * Back-fill from existing users table.
-     * Creates one primary record per user (user_id is set).
-     */
-    public static function syncFromUsers(): array
-    {
-        $stats = ['created' => 0, 'updated' => 0, 'skipped' => 0];
-
-        User::withTrashed()->chunkById(200, function ($users) use (&$stats) {
-            foreach ($users as $user) {
-                if (empty($user->person_code) || empty($user->user_type)) {
-                    $stats['skipped']++;
-
-                    continue;
-                }
-
-                $exists = PersonUserType::withTrashed()
-                    ->where('person_code', $user->person_code)
-                    ->where('user_type', $user->user_type)
-                    ->exists();
-
-                self::assign(
-                    personCode: $user->person_code,
-                    userType: $user->user_type,
-                    userId: $user->id,
-                    isPrimary: true,
-                    meta: ['source' => 'users_sync']
-                );
-
-                $exists ? $stats['updated']++ : $stats['created']++;
-            }
-        });
-
-        Log::info('PersonUserTypeService::syncFromUsers', $stats);
-
-        return $stats;
-    }
-
-    /**
-     * Ensure every Person has at least one record.
-     * Persons that currently have zero entries get a placeholder
-     * with user_id = null and user_type = 'Person'.
-     */
-    public static function syncFromPersons(): array
-    {
-        $stats = ['created' => 0, 'skipped' => 0];
-
-        Person::withTrashed()->chunkById(200, function ($persons) use (&$stats) {
-            foreach ($persons as $person) {
-                $hasAny = PersonUserType::withTrashed()
-                    ->where('person_code', $person->person_code)
-                    ->exists();
-
-                if ($hasAny) {
-                    $stats['skipped']++;
-
-                    continue;
-                }
-
-                // Create a neutral placeholder
-                self::assign(
-                    personCode: $person->person_code,
-                    userType: 'Person',          // neutral type
-                    userId: null,
-                    isPrimary: true,
-                    meta: ['source' => 'persons_sync']
-                );
-
-                $stats['created']++;
-            }
-        });
-
-        Log::info('PersonUserTypeService::syncFromPersons', $stats);
-
-        return $stats;
-    }
-
     // -------------------------------------------------
     // Private
     // -------------------------------------------------
+
+    /** Make this the person's primary user type (the others lose the flag; formerly a model method). */
+    private static function makePrimary(PersonUserType $record): void
+    {
+        PersonUserType::query()->where('person_code', $record->person_code)
+            ->where('is_primary', true)
+            ->whereKeyNot($record->getKey())
+            ->update(['is_primary' => false]);
+
+        $record->is_primary = true;
+        $record->save();
+    }
 
     private static function normalize(string $type): string
     {
@@ -232,7 +132,7 @@ class PersonUserTypeService
      * [
      *     'person_code'    => string,
      *     'person_name'    => string|null,
-     *     'employee_code'  => string|null,
+     *     'emp_code'  => string|null,
      *     'primary_mobile' => string|null,
      *     'primary_email'  => string|null,
      *     'user_types'     => [
@@ -271,7 +171,7 @@ class PersonUserTypeService
         return [
             'person_code' => $person->person_code,
             'person_name' => $person->display_name,
-            'employee_code' => $person->employee?->code,
+            'emp_code' => $person->employee?->code,
             'primary_mobile' => $person->primary_mobile,
             'primary_email' => $person->primary_email,
             'user_types' => $formattedTypes,

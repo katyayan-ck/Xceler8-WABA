@@ -1,0 +1,17 @@
+/* Moved verbatim from resources/views/admin/sales/booking/transaction-list.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    /* Remove parent header styling - make them flat */
+    .ag-theme-quartz .ag-header-group-cell {
+        display: none !important;
+    }
+    .ag-theme-quartz .ag-header-cell {
+        border-right: 1px solid var(--tblr-border-color);
+    }
+    .ag-theme-quartz .ag-header-cell:last-child {
+        border-right: none;
+    }
+    #columnBubble {
+        width: 340px;
+    }
+    .bg-success-light {
+        background-color: rgba(var(--tblr-success-rgb), 0.12) !important;
+    }

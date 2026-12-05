@@ -8,7 +8,6 @@ use App\Models\Admin\PersonAddress;
 use App\Services\Person\Concerns\TypedSlots;
 use App\Support\Entity\EntityService;
 use App\Support\Entity\Field;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Person addresses (xlr8_admin_person_addresses) — their only write path (DEC-050/053).
@@ -68,11 +67,5 @@ final class PersonAddressService extends EntityService
     protected function slotTypes(): array
     {
         return PersonAddress::ADDRESS_TYPES;
-    }
-
-    /** @param  PersonAddress  $model */
-    protected function promote(Model $model): void
-    {
-        $model->makePrimary();
     }
 }

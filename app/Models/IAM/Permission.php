@@ -3,9 +3,11 @@
 namespace App\Models\IAM;
 
 use App\Models\Traits\HasColumnTransformations;
+use App\Services\IAM\Rbac\PermissionService;
 use App\Support\Permissions\PermissionCode;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Permission\Models\Permission as SpatiePermission;
 
 /**
@@ -15,6 +17,8 @@ use Spatie\Permission\Models\Permission as SpatiePermission;
  * @property string|null $module_code
  * @property string|null $process_code
  * @property string|null $description
+ * @property mixed $created_by
+ * @property mixed $updated_by
  */
 class Permission extends SpatiePermission
 {
@@ -35,10 +39,8 @@ class Permission extends SpatiePermission
         ]);
     }
 
-    protected array $columnTransformations = [
-        'module_code' => ['trim', 'uppercase_alphanumeric_dash_underscore'],
-        'process_code' => ['trim', 'uppercase_alphanumeric_dash_underscore'],
-    ];
+    /** DEC-050 / DEC-177: the field rules and transforms live in the entity service (the only write path). */
+    protected string $entityService = PermissionService::class;
 
     // MANUAL AUDIT (Because it extends SpatiePermission, not BaseModel)
 
@@ -84,14 +86,22 @@ class Permission extends SpatiePermission
 
     // RELATIONS (Code-based)
 
-    /** The permission's module (by code). */
-    public function module()
+    /**
+     * The permission's module (by code).
+     *
+     * @return BelongsTo<Module, $this>
+     */
+    public function module(): BelongsTo
     {
         return $this->belongsTo(Module::class, 'module_code', 'code');
     }
 
-    /** The permission's process (by code). */
-    public function process()
+    /**
+     * The permission's process (by code).
+     *
+     * @return BelongsTo<Process, $this>
+     */
+    public function process(): BelongsTo
     {
         return $this->belongsTo(Process::class, 'process_code', 'code');
     }

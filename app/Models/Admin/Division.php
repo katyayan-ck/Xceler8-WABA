@@ -18,6 +18,10 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * Table: xlr8_admin_division
  * POST-MIGRATION: div_code and department_id DROPPED.
  * Uses dept_code (varchar 10) as code-based soft ref to xlr8_admin_department.code.
+ *
+ * @property mixed $dept_code
+ * @property mixed $is_active
+ * @property mixed $name
  */
 class Division extends BaseModel implements Auditable, HasMedia
 {
@@ -76,17 +80,13 @@ class Division extends BaseModel implements Auditable, HasMedia
         return $this->hasMany(Employee::class, 'primary_div_code', 'code');
     }
 
-    /** DesigDeptTree nodes: desig_dept_tree.div_code → division.code */
+    /** DesigDeptTree nodes: desig_dept_tree.div_code → division.code — optional feature, off (setting `org.designation_tree`, DEC-200); unused while off */
     public function designationTree(): HasMany
     {
         return $this->hasMany(DesigDeptTree::class, 'div_code', 'code');
     }
 
     // ── Scopes ────────────────────────────────────────────────────────────────
-    // public function scopeActive($q)
-    // {
-    //     return $q->where('is_active', true);
-    // }
     /** Divisions of one department (code matched upper-case). */
     public function scopeForDept($q, string $d)
     {

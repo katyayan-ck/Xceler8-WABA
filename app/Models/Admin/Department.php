@@ -6,8 +6,6 @@ use App\Models\BaseModel;
 use App\Models\Traits\HasColumnTransformations;
 use App\Services\Org\DepartmentService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
@@ -18,6 +16,10 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * Table: xlr8_admin_department
  * POST-MIGRATION: dept_code dropped. Only `code` is authoritative.
  * cross-table refs: employee.primary_dept_code, division.dept_code → department.code
+ *
+ * @property mixed $code
+ * @property mixed $is_active
+ * @property mixed $name
  */
 class Department extends BaseModel implements Auditable
 {
@@ -59,32 +61,7 @@ class Department extends BaseModel implements Auditable
         return 'code';
     }
 
-    // public function branch(): BelongsTo
-    // {
-    //     return $this->belongsTo(
-    //         Branch::class,
-    //         'branch_code',   // department column
-    //         'branch_code'    // branch table column
-    //     );
-    // }
-
     // ── Relations ─────────────────────────────────────────────────────────────
-    /** Head employee: head_code → employee.code */
-    // public function head(): BelongsTo
-    // {
-    //     return $this->belongsTo(Employee::class, 'head_code', 'code');
-    // }
-
-    /** Parent department (id-based — schema uses integer FK) */
-    // public function parent(): BelongsTo
-    // {
-    //     return $this->belongsTo(static::class, 'parent_department_code', 'code');
-    // }
-
-    // public function children(): HasMany
-    // {
-    //     return $this->hasMany(static::class, 'parent_department_code', 'code');
-    // }
 
     /** Divisions: division.dept_code → department.code */
     public function divisions(): HasMany
@@ -92,35 +69,13 @@ class Department extends BaseModel implements Auditable
         return $this->hasMany(Division::class, 'dept_code', 'code');
     }
 
-    /** DesigDeptTree: desig_dept_tree.dept_code → department.code */
+    /** DesigDeptTree: desig_dept_tree.dept_code → department.code — optional feature, off (setting `org.designation_tree`, DEC-200); unused while off */
     public function designationTree(): HasMany
     {
         return $this->hasMany(DesigDeptTree::class, 'dept_code', 'code');
     }
 
-    /**
-     * Employees via pivot.
-     * Pivot table: xlr8_admin_emp_department_pivot
-     * Pivot FK cols: dept_code (string), employee_code (string)
-     */
-    public function employees(): BelongsToMany
-    {
-        return $this->belongsToMany(
-            Employee::class,
-            'xlr8_admin_emp_department_pivot',
-            'dept_code',
-            'employee_code',
-            'code',
-            'code'
-        )->withPivot('division_code', 'assignment_type', 'is_current', 'from_date', 'to_date')
-            ->withTimestamps();
-    }
-
     // ── Scopes ────────────────────────────────────────────────────────────────
-    // public function scopeActive($q)
-    // {
-    //     return $q->where('is_active', true);
-    // }
     /** Departments without a parent department. */
     public function scopeTopLevel($q)
     {

@@ -18,10 +18,7 @@ AdminRoutes::group(function () {
     Route::get('comms/outbox/{id}', [CommsController::class, 'outboxShow'])->whereNumber('id')->name('utils.comms.outbox.show');
     Route::post('comms/outbox/{id}/resend', [CommsController::class, 'resend'])->whereNumber('id')->name('utils.comms.outbox.resend');
     Route::post('comms/email', [CommsController::class, 'sendEmail'])->name('utils.comms.email.send');
-    Route::get('whatsapp', [CommsController::class, 'whatsapp'])->name('utils.whatsapp.index');
-    Route::get('whatsapp/{threadId}', [CommsController::class, 'whatsapp'])->whereNumber('threadId')->name('utils.whatsapp.show');
-    Route::post('whatsapp/{threadId}/send', [CommsController::class, 'whatsappSend'])->whereNumber('threadId')->name('utils.whatsapp.send');
-    Route::post('whatsapp/{threadId}/manage', [CommsController::class, 'whatsappManage'])->whereNumber('threadId')->name('utils.whatsapp.manage');
+    // DEC-292: the WhatsApp inbox moved to WhatsApp → Inbox (routes/backpack/waba/inbox.php)
     Route::get('calls', [CommsController::class, 'calls'])->name('utils.calls.index');
     Route::post('calls/dial', [CommsController::class, 'dial'])->name('utils.calls.dial');
     Route::post('calls/{callId}/dispose', [CommsController::class, 'dispose'])->whereNumber('callId')->name('utils.calls.dispose');

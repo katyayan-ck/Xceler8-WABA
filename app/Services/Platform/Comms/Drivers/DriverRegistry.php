@@ -8,8 +8,8 @@ use App\Services\Platform\Settings\SettingsService;
 use InvalidArgumentException;
 
 /**
- * Active driver per channel from Settings (`mail.driver`, `sms.driver`, `whatsapp.driver`,
- * `telephony.driver`). Adding a vendor = one class + one entry here + a Settings value.
+ * Active driver per channel from Settings (`mail.driver`, `sms.driver`, `telephony.driver`). WhatsApp has no outbox
+ * driver: it sends through the WABA module and its vendor drivers in `Drivers\WhatsApp\` (DEC-292). Adding a vendor = one class + one entry here + a Settings value.
  */
 final class DriverRegistry
 {
@@ -17,11 +17,12 @@ final class DriverRegistry
     private const DRIVERS = [
         'EMAIL' => ['laravel' => LaravelMailDriver::class, 'log' => 'sandbox'],
         'SMS' => ['sandbox' => 'sandbox'],
-        'WHATSAPP' => ['sandbox' => 'sandbox'],
+        // DEC-293: only the spoof — real WhatsApp goes through the WABA module (DEC-292), never an outbox driver
+        'WHATSAPP' => ['spoof' => WhatsApp\WhatsAppSpoofDriver::class],
         'TELEPHONY' => ['sandbox' => SandboxTelephonyDriver::class],
     ];
 
-    private const SETTING = ['EMAIL' => 'mail.driver', 'SMS' => 'sms.driver', 'WHATSAPP' => 'whatsapp.driver', 'TELEPHONY' => 'telephony.driver'];
+    private const SETTING = ['EMAIL' => 'mail.driver', 'SMS' => 'sms.driver', 'TELEPHONY' => 'telephony.driver'];
 
     /** Inject the settings service the driver choice per channel is read from. */
     public function __construct(private readonly SettingsService $settings) {}

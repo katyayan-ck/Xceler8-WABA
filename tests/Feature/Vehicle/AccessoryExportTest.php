@@ -40,7 +40,7 @@ class AccessoryExportTest extends TestCase
         $this->assertSame(1, $result['rows']);
         Storage::disk('public')->assertExists('exports/test/accessories.xlsx');
         $row = app(AccessoryExportService::class)->rows(true, ['part_no' => $partNo])[0];
-        $this->assertSame('Zeta Z8 Export', $row['Variant']);
+        $this->assertSame($code.' : Zeta Z8 Export', $row['Variant'], 'DEC-173: CODE : Name');
         $this->assertNotSame('', $row['MODEL']);
         $this->assertSame('ACTIVE', $row['STATUS']);
         $log = ExportLog::query()->findOrFail($result['log_id']);

@@ -4,6 +4,9 @@
 
 @push('after_scripts')
 <x-ui.ag-grid-script />
+@basset('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')
+@basset('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+@basset('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js')
 
 <script>
     const ALL_COLUMNS = @json($gridConfig['columns'] ?? []);
@@ -26,6 +29,14 @@
 
         ...getCols(['is_active']),
 
+        ...getCols(['action']).map(col => {
+            col.pinned = 'right';
+            col.width = 140;
+            col.sortable = false;
+            col.filter = false;
+            col.cellRenderer = 'htmlRenderer';
+            return col;
+        })
     ];
 
     const gridOptions = {
@@ -48,7 +59,7 @@
         onGridReady: params => {
             gridApi = params.api;
 
-            const defaultFields = ['serial_no', 'segment', 'sub_segment', 'code', 'oem_name', 'name', 'is_active'];
+            const defaultFields = ['serial_no', 'segment', 'sub_segment', 'code', 'oem_name', 'name', 'is_active', 'action'];
 
             const allCols = gridApi.getAllGridColumns().map(col => col.getColId());
 
@@ -71,7 +82,8 @@
             { field: 'code', headerName: 'Model Name' },
             { field: 'oem_name', headerName: 'OEM Code' },
             { field: 'name', headerName: 'Custom Name' },
-            ...getCols(['is_active'])
+            ...getCols(['is_active']),
+            ...getCols(['action'])
         ];
 
         allFlatColumns.forEach(col => {
@@ -85,7 +97,7 @@
             checkbox.type = 'checkbox';
             checkbox.checked = gridApi.getColumn(col.field)?.isVisible() ?? false;
 
-            if (['serial_no', 'segment', 'sub_segment', 'code', 'oem_name', 'name'].includes(col.field)) {
+            if (['serial_no', 'segment', 'sub_segment', 'code', 'oem_name', 'name', 'action'].includes(col.field)) {
                 checkbox.disabled = true;
             }
 
@@ -136,7 +148,7 @@
         });
 
         document.getElementById('btnDefaultHeaders').addEventListener('click', () => {
-            const defaultFields = ['serial_no', 'segment', 'sub_segment', 'code', 'oem_name', 'name', 'is_active'];
+            const defaultFields = ['serial_no', 'segment', 'sub_segment', 'code', 'oem_name', 'name', 'is_active', 'action'];
             const allCols = gridApi.getAllGridColumns().map(col => col.getColId());
             gridApi.setColumnsVisible(allCols, false);
             gridApi.setColumnsVisible(defaultFields, true);
@@ -157,6 +169,9 @@
                 </h2>
 
                 <div class="d-flex align-items-center gap-3 flex-nowrap">
+                    <a href="{{ backpack_url('vehicle/model/create') }}" class="btn btn-blue btn-sm fw-bold shadow-sm">
+                        <i class="la la-plus me-1"></i> Add New Vehicle Model
+                    </a>
                 </div>
             </div>
 
@@ -186,6 +201,14 @@
                         <button id="btnAllHeaders" class="btn btn-blue btn-sm text-nowrap">All Headers</button>
                     </div>
 
+                    <div class="d-flex gap-2 flex-nowrap">
+                        <button id="exportCsv" class="btn btn-sm btn-outline-success">
+                            <i class="la la-file-excel" aria-hidden="true"></i><span>Excel</span>
+                        </button>
+                        <button id="exportPdf" class="btn btn-sm btn-outline-danger">
+                            <i class="la la-file-pdf" aria-hidden="true"></i><span>PDF</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div id="myGrid" class="ag-theme-quartz xl-grid xl-grid-page"></div>

@@ -374,7 +374,7 @@ final class TicketService
             ->chunkById(100, function ($tickets) use (&$count) {
                 foreach ($tickets as $ticket) {
                     $ticket->update(['breached_at' => now()]);
-                    $this->chat->event($ticket, 'SLA_BREACHED', "SLA breached (due {$ticket->due_at->format('d-m-Y H:i')})", [], null);
+                    $this->chat->event($ticket, 'SLA_BREACHED', 'SLA breached (due '.site_datetime($ticket->due_at).')', [], null);
                     $roster = $this->roster($ticket);
                     $audience = array_values(array_unique(array_merge($roster[self::OWNER], $roster[self::ASSIGNEE], $this->deskUserIds())));
                     $this->notify->toMany($audience)->kind('A')->about('TICKET', $ticket->id)->actor(null)->notifySelf()
@@ -443,7 +443,7 @@ final class TicketService
     {
         $ticket->loadMissing(['people.user', 'requester', 'owner']);
         $people = collect(self::ROLES)->mapWithKeys(fn ($role) => [strtolower($role).'s' => $ticket->people->where('role', $role)
-            ->map(fn (TicketPerson $p) => ['id' => $p->user_id, 'name' => $p->user?->display_name ?? '#'.$p->user_id])->values()->all()]);
+            ->map(fn (TicketPerson $p) => ['id' => $p->user_id, 'name' => $p->user->display_name ?? '#'.$p->user_id])->values()->all()]);
 
         return [
             'id' => $ticket->id,

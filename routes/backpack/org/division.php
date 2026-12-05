@@ -11,5 +11,5 @@ use App\Http\Controllers\Admin\Org\Division\DivisionCrudController;
 use App\Support\Routing\AdminRoutes;
 
 AdminRoutes::group(function () {
-    AdminRoutes::listOnly('org/division', 'org.division', DivisionCrudController::class);   // index, store, create, search, destroy, update, details, edit
+    AdminRoutes::crud('org/division', 'org.division', DivisionCrudController::class, ['index' => 'org.divn.vw', 'store' => 'org.divn.cr', 'create' => 'org.divn.cr', 'search' => 'org.divn.vw', 'destroy' => 'org.divn.dl', 'update' => 'org.divn.ed', 'showDetailsRow' => 'org.divn.vw', 'edit' => 'org.divn.ed']);   // DEC-151 #2   // index, store, create, search, destroy, update, details, edit
 });

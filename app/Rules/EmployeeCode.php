@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Support\Formats\CodeFormat;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -17,7 +18,7 @@ class EmployeeCode implements ValidationRule
     /** Fail unless the value is an employee code (BMPL- and 4 digits). */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (! is_string($value) || ! preg_match('/^BMPL-\d{4}$/', $value)) {
+        if (! is_string($value) || ! preg_match(CodeFormat::pattern('employee'), $value)) {   // the registry, DEC-217 B-14
             $fail('The :attribute must be a valid employee code (e.g. BMPL-0001).');
         }
     }

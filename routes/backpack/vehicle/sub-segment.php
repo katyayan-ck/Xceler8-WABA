@@ -12,6 +12,6 @@ use App\Support\Routing\AdminRoutes;
 use Illuminate\Support\Facades\Route;
 
 AdminRoutes::group(function () {
-    AdminRoutes::listOnly('vehicle/sub-segment', 'vehicle.sub-segment', SubSegmentCrudController::class, ['index' => 'veh.seg.vw', 'store' => 'veh.seg.cr', 'create' => 'veh.seg.cr', 'destroy' => 'veh.seg.dl', 'update' => 'veh.seg.ed', 'edit' => 'veh.seg.ed']);   // index, store, create, search, destroy, update, details, edit
+    AdminRoutes::crud('vehicle/sub-segment', 'vehicle.sub-segment', SubSegmentCrudController::class, ['index' => 'veh.seg.vw', 'store' => 'veh.seg.cr', 'create' => 'veh.seg.cr', 'destroy' => 'veh.seg.dl', 'update' => 'veh.seg.ed', 'edit' => 'veh.seg.ed']);   // index, store, create, search, destroy, update, details, edit
     Route::get('vehicle/sub-segment/sub-segments/{segmentCode}', [SubSegmentCrudController::class, 'getSubSegmentsBySegment'])->name('vehicle.sub-segment.get-sub-segments')->middleware('can:veh.seg.vw');   // DEC-106: look-ups were ungated
 });

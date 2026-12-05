@@ -14,6 +14,8 @@ use Spatie\Permission\Models\Role as SpatieRole;
  * roles *are* designations at runtime. The old `xlr8_iam_roles` table (with the Post
  * discriminator) never existed; the is_post scopes below are kept only for the retired Post
  * code paths (DEC-018).
+ *
+ * @property mixed $code
  */
 class Role extends SpatieRole
 {
@@ -63,49 +65,3 @@ class Role extends SpatieRole
         return $this->permissions->count();
     }
 }
-
-// namespace App\Models\IAM;
-
-// use Spatie\Permission\Models\Role as SpatieRole;
-// use Backpack\CRUD\app\Models\Traits\CrudTrait;
-// use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-
-// class Role extends SpatieRole
-// {
-//     use CrudTrait;
-
-//     protected $table = 'xlr8_iam_roles';
-//     protected $guarded = [];
-
-//     // Optional: Add any custom methods here
-
-//     /**
-//      * Get users with this role
-//      */
-//     public function users(): BelongsToMany
-//     {
-//         return $this->morphedByMany(
-//             config('auth.providers.users.model'),
-//             'model',
-//             'model_has_roles',
-//             'role_id',
-//             'model_id'
-//         );
-//     }
-
-//     /**
-//      * Custom scope: Get active roles
-//      */
-//     public function scopeActive($query)
-//     {
-//         return $query->where('is_active', true);
-//     }
-
-//     /**
-//      * Get permission count
-//      */
-//     public function getPermissionsCountAttribute()
-//     {
-//         return $this->permissions()->count();
-//     }
-// }

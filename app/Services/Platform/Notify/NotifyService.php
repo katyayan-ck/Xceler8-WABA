@@ -8,6 +8,7 @@ use App\Events\Platform\NotificationSent;
 use App\Jobs\Platform\SendPushNotificationJob;
 use App\Models\User;
 use App\Models\Utilities\Noty\Alert;
+use App\Models\Utilities\Noty\Message;
 use App\Models\Utilities\Noty\Notification;
 use App\Models\Utilities\Noty\NotificationDispatch;
 use App\Models\Utilities\Noty\NotificationsMaster;
@@ -108,7 +109,7 @@ final class NotifyService
         });
 
         foreach (array_unique($recipients) as $userId) {
-            NotificationsMaster::query()->firstOrCreate(['user_id' => $userId])->recalculate();
+            $this->recount((int) $userId);
         }
 
         if (isset($channels['FCM']) && ! $this->inQuietHours()) {
@@ -173,7 +174,7 @@ final class NotifyService
             return Result::fail('NOT_FOUND', 'Notification not found.');
         }
         $this->applyState($row, strtoupper($state));
-        NotificationsMaster::query()->firstOrCreate(['user_id' => $userId])->recalculate();
+        $this->recount($userId);
 
         return Result::ok();
     }
@@ -189,7 +190,7 @@ final class NotifyService
             Notification::query()->where('user_id', $userId)->where('is_read', false)
                 ->when($kind, fn ($q) => $q->where('kind', $kind))->update(['is_read' => true, 'read_at' => now()]);
         }
-        NotificationsMaster::query()->firstOrCreate(['user_id' => $userId])->recalculate();
+        $this->recount($userId);
 
         return Result::ok();
     }
@@ -203,9 +204,57 @@ final class NotifyService
             $n += $model::query()->where('user_id', $userId)->where('reference_type', strtoupper($refType))->where('reference_id', $refId)
                 ->where(fn ($q) => $q->where('is_read', false)->orWhereNull('archived_at'))->update($changes);
         }
-        NotificationsMaster::query()->firstOrCreate(['user_id' => $userId])->recalculate();
+        $this->recount($userId);
 
         return Result::ok(['updated' => $n]);
+    }
+
+    /**
+     * Recount the user's inbox badge (notifications and alerts that are not archived; BUG-290) on their counter row.
+     * Formerly `NotificationsMaster::recalculate()` — DEC-177: the counters have one writer.
+     */
+    public function recount(int $userId): NotificationsMaster
+    {
+        $master = NotificationsMaster::query()->firstOrCreate(['user_id' => $userId]);
+        $total = Notification::query()->where('user_id', $userId)->whereNull('archived_at')->count()
+            + Alert::query()->where('user_id', $userId)->whereNull('archived_at')->count();
+        $unread = Notification::query()->where('user_id', $userId)->whereNull('archived_at')->where('is_read', false)->count()
+            + Alert::query()->where('user_id', $userId)->whereNull('archived_at')->where('is_read', false)->count();
+        $master->forceFill(['total_count' => $total, 'unread_count' => $unread])->save();
+
+        return $master;
+    }
+
+    /** A push for this inbox row (or legacy message) reached a device: flag it with the time (the push job, v1 API). */
+    public function markPushed(Notification|Message $row): void
+    {
+        $row->forceFill(['is_sent_via_fcm' => true, 'sent_at' => now()])->save();
+    }
+
+    /** A legacy direct message (`xlr8_utils_noty_message`, v1 API) was read. */
+    public function markMessageRead(Message $message): void
+    {
+        $message->forceFill(['is_read' => true, 'read_at' => now()])->save();
+    }
+
+    /**
+     * Store a legacy direct message (`NotificationService::sendMessage`, the v1 adapter).
+     *
+     * @param  array<string, mixed>  $values  sender_id, receiver_id, message_text, message_type, attachments
+     */
+    public function storeMessage(array $values): Message
+    {
+        $message = new Message;
+        $message->forceFill($values)->save();
+
+        return $message;
+    }
+
+    /** Remove one notification (v1 API delete) and recount its user's badge. */
+    public function deleteNotification(Notification $notification): void
+    {
+        $notification->delete();
+        $this->recount((int) $notification->user_id);
     }
 
     /** The admin URL of a record (`config('platform.entities.{type}.url')`), or null. */
@@ -231,7 +280,7 @@ final class NotifyService
         }
 
         $vars = ['id' => $n->refId, 'brand' => $this->settings->get('brand.name', 'BMPL'),
-            'actor' => $actorId ? (User::query()->find($actorId)?->display_name ?? '') : 'System'] + $n->vars;
+            'actor' => $actorId ? (User::query()->find($actorId)->display_name ?? '') : 'System'] + $n->vars;
         $fill = fn (?string $text) => $text === null ? null : strip_tags(preg_replace_callback('/\{(\w+)\}/', fn ($m) => array_key_exists($m[1], $vars) && is_scalar($vars[$m[1]]) ? (string) $vars[$m[1]] : $m[0], $text));
 
         return [$fill($title) ?? '', $fill($body)];

@@ -38,7 +38,7 @@ final class SegmentService extends EntityService
     {
         return [
             // max 5: variants store segment_code in varchar(5).
-            Field::code('code', 5)->label(__('vehicle.fields.code'))->required()->unique()->immutable(),
+            Field::code('code', 5)->family('segment')->label(__('vehicle.fields.code'))->required()->unique()->immutable(),
             Field::name('name')->label(__('vehicle.fields.name'))->required(),
             self::wabaField('sales_waba_id'),
             self::wabaField('service_waba_id'),

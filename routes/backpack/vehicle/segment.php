@@ -17,12 +17,9 @@ AdminRoutes::group(function () {
     // all 5 controllers rely on setupListOperation()/setupCreateOperation()/setupUpdateOperation()
     // hooks (in addition to redundant inline checks in the overridden action methods), and
     // search()/showDetailsRow() have NO inline override at all, relying solely on the hook. See
-    // BUG-064.
+    // the project admin panel rules (Routes) and the bug log (git history of docs/bugs) BUG-064.
     // Brand retired for UAT: no xlr8_vehicle_brand table (BUG-009, DEC-038). Old URLs land on Segment.
     Route::redirect('vehicle/brand', '/'.config('backpack.base.route_prefix').'/vehicle/segment');
     Route::redirect('vehicle/brand/{any}', '/'.config('backpack.base.route_prefix').'/vehicle/segment')->where('any', '.*');
-    AdminRoutes::listOnly('vehicle/segment', 'vehicle.segment', SegmentCrudController::class, ['index' => 'veh.seg.vw', 'store' => 'veh.seg.cr', 'create' => 'veh.seg.cr', 'destroy' => 'veh.seg.dl', 'update' => 'veh.seg.ed', 'edit' => 'veh.seg.ed']);   // index, store, create, search, destroy, update, details, edit
-    // owner 16-11 (DEC-270): edit a segment's WhatsApp number IDs (replaces listOnly()'s edit redirect; the rest stays read-only)
-    Route::get('vehicle/segment/{id}/edit', ['uses' => SegmentCrudController::class.'@edit', 'as' => 'vehicle.segment.edit', 'operation' => 'update'])->middleware('can:veh.seg.ed');
-    Route::put('vehicle/segment/{id}', ['uses' => SegmentCrudController::class.'@update', 'as' => 'vehicle.segment.update', 'operation' => 'update'])->middleware('can:veh.seg.ed');
+    AdminRoutes::crud('vehicle/segment', 'vehicle.segment', SegmentCrudController::class, ['index' => 'veh.seg.vw', 'store' => 'veh.seg.cr', 'create' => 'veh.seg.cr', 'destroy' => 'veh.seg.dl', 'update' => 'veh.seg.ed', 'edit' => 'veh.seg.ed']);   // index, store, create, search, destroy, update, details, edit
 });

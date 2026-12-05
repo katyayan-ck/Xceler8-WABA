@@ -1,13 +1,18 @@
 <?php
 
 use App\Http\Controllers\Api\CommsWebhookController;
+use App\Http\Controllers\Api\Fleet\GpsWebhookController;
 use App\Http\Controllers\Api\V1\AppSettingsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DocController;
 use App\Http\Controllers\Api\V1\EntityHistoryController;
+use App\Http\Controllers\Api\V1\Fleet\StaffController as FleetStaffController;
+use App\Http\Controllers\Api\V1\Fleet\TripController as FleetTripController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\SystemSettingApiController;
 use App\Http\Controllers\Api\V1\Vehicle\CompareController;
+use App\Http\Controllers\Api\V1\Vehicle\Pricing\PricingController;
+use App\Http\Controllers\Api\Waba\WabaWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,6 +48,11 @@ Route::prefix('v1')->group(function () {
         Route::get('vehicles/compare/variants', [CompareController::class, 'variants'])->name('api.vehicles.compare.variants')->defaults('response', 'VEH.CMPR.VIEW');
         Route::get('vehicles/compare/models', [CompareController::class, 'models'])->name('api.vehicles.compare.models')->defaults('response', 'VEH.CMPR.VIEW');
 
+        // PRC / WKFL — getPricing: the published snapshot (DEC-073 step 11, DEC-080); not in the WABA edition (DEC-355)
+        if (class_exists(PricingController::class)) {
+            Route::get('vehicle/pricing/{oemCode}', [PricingController::class, 'show'])->name('api.vehicle.pricing.show')->defaults('response', 'PRC.WKFL.VIEW');
+        }
+
         // UTL / DOCS
         Route::post('docs/upload', [DocController::class, 'upload'])->name('api.docs.upload')->defaults('response', 'UTL.DOCS.UPLOAD');
         Route::get('docs/my', [DocController::class, 'getMyDocs'])->name('api.docs.my')->defaults('response', 'UTL.DOCS.LIST');
@@ -76,6 +86,30 @@ Route::prefix('v1')->group(function () {
         Route::post('messages/user/{user_id}', [NotificationController::class, 'sendMessage'])->name('api.messages.send')->defaults('response', 'UTL.NOTY.SEND');
         Route::post('messages/{id}/read', [NotificationController::class, 'markMessageAsRead'])->name('api.messages.read')->defaults('response', 'UTL.NOTY.EDIT');
 
+        // FLT / TRIP — test-drive trips for the champion (DEC-143); every rule in FleetTripService; own trips only.
+        // `feature:fleet.enabled` (DEC-345): 404 while the fleet module is switched off (production until GPS is ready).
+        // The WABA edition carries no fleet code (DEC-355).
+        if (class_exists(FleetTripController::class)) {
+            Route::middleware(['feature:fleet.enabled', 'permission:flt.trip.run'])->prefix('fleet')->group(function () {
+                Route::get('trips/start-form', [FleetTripController::class, 'startForm'])->name('api.fleet.trips.start-form')->defaults('response', 'FLT.TRIP.VIEW');
+                Route::get('trips', [FleetTripController::class, 'index'])->name('api.fleet.trips.index')->defaults('response', 'FLT.TRIP.LIST');
+                Route::post('trips', [FleetTripController::class, 'store'])->name('api.fleet.trips.store')->defaults('response', 'FLT.TRIP.RUN');
+                Route::get('trips/{id}', [FleetTripController::class, 'show'])->whereNumber('id')->name('api.fleet.trips.show')->defaults('response', 'FLT.TRIP.VIEW');
+                Route::post('trips/{id}/drives', [FleetTripController::class, 'startDrive'])->whereNumber('id')->name('api.fleet.trips.drives.store')->defaults('response', 'FLT.TRIP.RUN');
+                Route::post('trips/{id}/drives/{drive}/end', [FleetTripController::class, 'endDrive'])->whereNumber('id')->whereNumber('drive')->name('api.fleet.trips.drives.end')->defaults('response', 'FLT.TRIP.RUN');
+                Route::post('trips/{id}/close', [FleetTripController::class, 'close'])->whereNumber('id')->name('api.fleet.trips.close')->defaults('response', 'FLT.TRIP.RUN');
+                Route::get('tehsils', [FleetTripController::class, 'tehsils'])->name('api.fleet.tehsils')->defaults('response', 'FLT.TRIP.SEARCH');
+            });
+
+            // FLT / STAF — the staff vehicle the user holds: mode switches, month (DEC-145); every rule in FleetStaffService
+            Route::middleware(['feature:fleet.enabled', 'permission:flt.staf.run'])->prefix('fleet/staff')->group(function () {
+                Route::get('vehicle', [FleetStaffController::class, 'vehicle'])->name('api.fleet.staff.vehicle')->defaults('response', 'FLT.STAF.VIEW');
+                Route::post('official', [FleetStaffController::class, 'official'])->name('api.fleet.staff.official')->defaults('response', 'FLT.STAF.RUN');
+                Route::post('personal', [FleetStaffController::class, 'personal'])->name('api.fleet.staff.personal')->defaults('response', 'FLT.STAF.RUN');
+                Route::get('runs', [FleetStaffController::class, 'runs'])->name('api.fleet.staff.runs')->defaults('response', 'FLT.STAF.LIST');
+            });
+        }
+
         // UTL / SETTINGS — the settings the app needs, same values as Utilities → Settings (DEC-091)
         Route::get('app-settings', [AppSettingsController::class, 'show'])->name('api.app-settings')->defaults('response', 'UTL.SETTINGS.VIEW');
 
@@ -85,6 +119,7 @@ Route::prefix('v1')->group(function () {
             Route::get('topic/{topic}', [SystemSettingApiController::class, 'getByTopic'])->name('api.settings.topic')->defaults('response', 'UTL.SETTINGS.LIST');
             Route::get('category/site', [SystemSettingApiController::class, 'siteSettings'])->name('api.settings.site')->defaults('response', 'UTL.SETTINGS.LIST');
             Route::get('category/dealership', [SystemSettingApiController::class, 'dealershipSettings'])->name('api.settings.dealership')->defaults('response', 'UTL.SETTINGS.LIST');
+            Route::get('category/pricing', [SystemSettingApiController::class, 'pricingSettings'])->name('api.settings.pricing')->defaults('response', 'UTL.SETTINGS.LIST');
             Route::get('export/json', [SystemSettingApiController::class, 'exportSettings'])->name('api.settings.export.json')->defaults('response', 'UTL.SETTINGS.EXPORT');
             Route::post('import/json', [SystemSettingApiController::class, 'importSettings'])->name('api.settings.import.json')->defaults('response', 'UTL.SETTINGS.IMPORT');
             // by key — last, catch-all pattern (export/json excluded above)
@@ -94,9 +129,24 @@ Route::prefix('v1')->group(function () {
     });
 });
 
+// WABA — Meta's WhatsApp webhook (DEC-291, ported): GET = subscription check, POST = messages, delivery statuses,
+// template approvals, STOP replies. Signed with the account's app secret when one is set; no session or token auth.
+Route::get('waba/webhook', [WabaWebhookController::class, 'verify'])->name('api.waba.webhook.verify')->defaults('response', 'WABA.WINB.SYNC');
+Route::post('waba/webhook', [WabaWebhookController::class, 'handle'])->middleware('throttle:1200,1')->name('api.waba.webhook')->defaults('response', 'WABA.WINB.SYNC');
+
 // UTL / COMM — inbound comms webhooks (DEC-064): HMAC-signed, idempotent on event_id; no session or token auth.
 Route::post('webhooks/comms/{channel}', [CommsWebhookController::class, 'handle'])
-    ->whereIn('channel', ['email', 'sms', 'whatsapp', 'telephony'])
+    ->whereIn('channel', ['email', 'sms', 'telephony'])   // WhatsApp: api/waba/webhook (DEC-292)
     ->middleware('throttle:600,1')
     ->name('api.webhooks.comms')
     ->defaults('response', 'UTL.COMM.SYNC');
+
+// FLT / LIVE — inbound GPS webhooks (DEC-140): HMAC-signed, idempotent on provider + event_id; no session or token auth.
+// `feature:fleet.enabled` (DEC-345): 404 while the fleet module is switched off. Not in the WABA edition (DEC-355).
+if (class_exists(GpsWebhookController::class)) {
+    Route::post('webhooks/gps/{provider}', [GpsWebhookController::class, 'handle'])
+        ->where('provider', '[A-Za-z0-9_]+')
+        ->middleware(['feature:fleet.enabled', 'throttle:1200,1'])
+        ->name('api.webhooks.gps')
+        ->defaults('response', 'FLT.LIVE.SYNC');
+}

@@ -199,9 +199,8 @@ class MyAccountService
             }
         }
 
-        $hash = Hash::make($new);
-        $user->forceFill(['password' => $hash, 'password_changed_at' => now(), 'must_change_password' => false])->save();   // S5
-        PasswordHistory::query()->create(['user_id' => $user->id, 'password' => $hash]);
+        // DEC-177: through the user's write path, which hashes it, stamps the change date and keeps the reuse history (S5, N4)
+        app(UserService::class)->update($user, ['password' => $new]);
 
         $guard = Auth::guard(backpack_guard_name());
         if ($guard->check() && (int) $guard->id() === (int) $user->id && method_exists($guard, 'logoutOtherDevices')) {
@@ -260,7 +259,7 @@ class MyAccountService
     private function contacts(?Person $person): array
     {
         $mobiles = $emails = [];
-        foreach ($person?->contacts ?? [] as $contact) {
+        foreach ($person->contacts ?? [] as $contact) {
             $row = ['value' => (string) $contact->contact_detail, 'type' => (string) $contact->contact_type];
             match ($contact->data_type) {
                 'Mobile', 'Landline' => $mobiles[] = $row,
@@ -282,7 +281,7 @@ class MyAccountService
      * @param  array<string, array{code: string, name: string}|null>  $primaries  from profile()
      * @param  array<string, list<string>>  $addons  from profile()
      * @return array{
-     *   identity: array{employee_code: ?string, mile_id: ?string, designation: ?string},
+     *   identity: array{emp_code: ?string, mile_id: ?string, designation: ?string},
      *   primary: array<string, array{code: string, name: string}|null>,
      *   addon: array<string, list<array{code: string, name: string}>>,
      *   vehicle: array<string, list<array{code: string, name: string}>>,
@@ -328,7 +327,7 @@ class MyAccountService
 
         return [
             'identity' => [
-                'employee_code' => $user->employee?->code,
+                'emp_code' => $user->employee?->code,
                 'mile_id' => $user->employee?->mile_id ?: null,
                 'designation' => $user->primary_designation,
             ],
@@ -361,19 +360,19 @@ class MyAccountService
      */
     public function hierarchy(User $user): array
     {
-        if (! $user->getAttribute('employee_code')) {
+        if (! $user->getAttribute('emp_code')) {
             return ['upline' => [], 'downline' => []];
         }
         $designations = Designation::query()->pluck('name', 'code');
         $node = fn (array $n, bool $me = false): array => [
             'name' => (string) ($n['display_name'] ?: $n['username']),
-            'code' => (string) ($n['employee_code'] ?? ''),
+            'code' => (string) ($n['emp_code'] ?? ''),
             'designation' => (string) ($designations[$n['designation_code'] ?? ''] ?? ($n['designation_code'] ?? '')),
             'branch' => $n['primary_branch_code'] ? OrgService::branchName((string) $n['primary_branch_code']) : '',
             'me' => $me,
             'children' => [],
         ];
-        $self = $node(['display_name' => $user->display_name, 'username' => $user->getAttribute('username'), 'employee_code' => $user->getAttribute('employee_code'),
+        $self = $node(['display_name' => $user->display_name, 'username' => $user->getAttribute('username'), 'emp_code' => $user->getAttribute('emp_code'),
             'designation_code' => $user->employee?->designation_code, 'primary_branch_code' => $user->employee?->primary_branch_code], true);
 
         // upline comes nearest-first (manager, their manager, …): nest it top-down and end with the user
@@ -448,7 +447,7 @@ class MyAccountService
                 'name' => (string) $manager->display_name,
                 'designation' => $manager->primary_designation,
                 'photoUrl' => $this->photoUrl($manager->person),
-                'code' => $manager->employee_code,
+                'code' => $manager->emp_code,
             ];
         }
 
@@ -456,8 +455,8 @@ class MyAccountService
         $employee = $code ? Employee::where('code', $code)->first() : null;
 
         return $employee ? [
-            'name' => (string) ($employee->person?->display_name ?? $code),
-            'designation' => $employee->designation?->name ?? $employee->designation_code,
+            'name' => (string) ($employee->person->display_name ?? $code),
+            'designation' => $employee->designation->name ?? $employee->designation_code,
             'photoUrl' => $this->photoUrl($employee->person),
             'code' => $code,
         ] : null;
@@ -467,7 +466,7 @@ class MyAccountService
     private function history(Employee $employee): array
     {
         return $this->journeys->journey((string) $employee->code)
-            ->sortByDesc(fn (EmployeeHistory $h) => $h->effective_from?->timestamp ?? 0)
+            ->sortByDesc(fn (EmployeeHistory $h) => $h->effective_from->timestamp ?? 0)
             ->values()
             ->map(fn (EmployeeHistory $h) => [
                 'from' => $h->effective_from,

@@ -15,7 +15,7 @@
 
 {{-- <h2 class="h2 text-center my-4">{{ trans('backpack::base.login') }}</h2> --}}
 <div class="text-center my-4">
-    <img src="{{ asset('images/xceler8.png') }}" alt="Xceler8 Logo" style="height:75px;">
+    <img src="{{ asset('images/xceler8.png') }}" alt="Xceler8 Logo" class="xl-h-75">
 </div>
 
 

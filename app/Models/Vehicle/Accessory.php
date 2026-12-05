@@ -3,12 +3,24 @@
 namespace App\Models\Vehicle;
 
 use App\Models\BaseModel;
+use App\Services\Vehicle\VehicleService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 /**
  * An accessory (part no., name, group, price, GST); where it applies is in its scope rows. Written through AccessoryItemService (DEC-083).
+ *
+ * @property mixed $discount
+ * @property mixed $display_name
+ * @property mixed $item
+ * @property mixed $mrp
+ * @property mixed $ndp
+ * @property mixed $part_no
+ * @property mixed $set_qty
+ * @property mixed $status
+ * @property mixed $type
+ * @property mixed $wef_date
  */
 class Accessory extends BaseModel
 {
@@ -55,7 +67,7 @@ class Accessory extends BaseModel
 
     protected $fillable = [
         'part_no', 'type', 'display_name', 'item', 'ndp', 'mrp', 'set_qty',
-        'discount', 'details', 'bundle', 'status', 'created_by', 'updated_by', 'deleted_by',
+        'discount', 'details', 'bundle', 'status', 'wef_date', 'created_by', 'updated_by', 'deleted_by',   // wef_date: DEC-217, BUG-301
     ];
 
     protected $casts = [
@@ -65,9 +77,14 @@ class Accessory extends BaseModel
         'discount' => 'decimal:2',
         'bundle' => 'boolean',
         'status' => 'integer',
+        'wef_date' => 'date',   // DEC-217, BUG-301
     ];
 
-    /** The accessory's vehicle scope rows (by `part_no`). */
+    /**
+     * The accessory's vehicle scope rows (by `part_no`).
+     *
+     * @return HasMany<AccessoryScope, $this>
+     */
     public function scopes(): HasMany
     {
         return $this->hasMany(AccessoryScope::class, 'part_no', 'part_no');
@@ -92,7 +109,11 @@ class Accessory extends BaseModel
                         $sq2->where('model_code', $model)->orWhereNull('model_code');
                     }))
                     ->when($variant, fn ($sq) => $sq->where(function ($sq2) use ($variant) {
-                        $sq2->where('variant_code', $variant)->orWhereNull('variant_code');
+                        // DEC-165: the variant may come as its variant code (dropdowns) or a colour's full code
+                        $vehicles = app(VehicleService::class);
+                        $codes = $vehicles->variantRows($variant, false)->pluck('code');
+                        $any = $codes->merge($codes->map(fn ($c) => $vehicles->variantKey($c)))->push($variant)->unique()->values()->all();
+                        $sq2->whereIn('variant_code', $any)->orWhereNull('variant_code');
                     }));
             })
             ->with('scopes')

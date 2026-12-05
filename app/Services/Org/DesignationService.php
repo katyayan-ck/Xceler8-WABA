@@ -38,7 +38,7 @@ class DesignationService extends EntityService
     public function fields(): array
     {
         return [
-            Field::code('code', 50)->label('Designation Code')->required()->unique()->immutable(),
+            Field::code('code', 50)->family('designation')->label('Designation Code')->required()->unique()->immutable(),
             Field::name('name')->label('Designation Name')->required(),
             Field::text('description', 5000)->label('Description'),
             Field::make('rank')->label('Rank')->format('0 (none) or 1 (A, highest) … 5 (E, lowest)')->rules('integer', 'between:0,5')->default(0),

@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\ApplyImpersonation;
+use App\Http\Middleware\ApplyUiPreferences;
 use App\Http\Middleware\CheckIfAdmin;
 use App\Http\Middleware\EnforceIdleSession;
 use App\Http\Middleware\EnforcePasswordExpiry;
+use App\Http\Middleware\RecordRequestTrail;
 use App\Http\Middleware\TrackWebSession;
 use Backpack\CRUD\app\Http\Middleware\AuthenticateSession;
 use Backpack\CRUD\app\Http\Middleware\UseBackpackAuthGuardInsteadOfDefaultAuthGuard;
@@ -125,8 +128,12 @@ return [
         TrackWebSession::class,
         // Makes auth()/@can/Gate resolve the admin (backpack) user during admin requests (BUG-055, DEC-042).
         UseBackpackAuthGuardInsteadOfDefaultAuthGuard::class,
+        // "Login As" (DEC-117): runs the request as the user a superadmin switched to; the session stays the superadmin's.
+        ApplyImpersonation::class,
         // Short per-user server trail for support requests (DEC-094, W16d); outside the redirecting guards below.
+        RecordRequestTrail::class,
         // Applies the per-browser menu layout chosen in the Appearance panel (DEC-067).
+        ApplyUiPreferences::class,
         // Idle auto-logout + screen lock, driven by the security.* settings (go-live to-do S1 / S2).
         EnforceIdleSession::class,
         // Expired password → My Account until it is changed (N4, DEC-095 #28; off by default).

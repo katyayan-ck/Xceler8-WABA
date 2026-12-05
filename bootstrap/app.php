@@ -3,15 +3,23 @@
 use App\Console\Commands\ImportUsersCommand;
 use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\DataScopeOff;
+use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ValidateDevice;
 use App\Support\ErrorRef;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Env;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
+
+// BUG-342: under Apache on Windows (Laragon, thread-safe PHP) concurrent requests share one process environment, so
+// putenv() leaks .env values between threads and a request can lose APP_KEY / APP_ENV mid-flight ("No application
+// encryption key", logged as production). Read .env into each request's own $_SERVER / $_ENV only. Variables set by the
+// shell (e.g. DB_DATABASE=xlrm_testing php artisan …) still win: they are in $_SERVER.
+Env::disablePutenv();
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'validate_device' => ValidateDevice::class,
             'data-scope' => DataScopeOff::class,   // ->middleware('data-scope:off,<reason>') — DEC-071
+            'feature' => EnsureFeatureEnabled::class,   // ->middleware('feature:fleet.enabled') — 404 while off (DEC-345)
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,

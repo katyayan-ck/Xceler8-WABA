@@ -8,13 +8,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Baseline security headers on every response (go-live to-do S10). The Content Security Policy follows the setting
- * `security.csp_mode` (off | report | enforce, default report): report-only first, so a blocked CDN / inline script
- * shows in the browser console without breaking a screen; switch to enforce after UAT. HSTS only over HTTPS.
+ * `security.csp_mode` (off | report | enforce, default enforce since DEC-216 / D-08; `report` only logs, for a trial of
+ * a policy change). The policy still allows inline scripts / styles and the two CDNs. HSTS only over HTTPS.
  * Violations are posted to `POST csp-report` and logged (`CspReportService`, DEC-111).
  */
 class SecurityHeaders
 {
-    /** Allowed external sources: the pinned CDNs and Google Fonts. */
+    /** Allowed external sources: the pinned CDNs and Google Fonts (see the project UI rules). */
     private const CSP = "default-src 'self'; "
         ."script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
         ."style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
@@ -34,7 +34,7 @@ class SecurityHeaders
         if ($request->isSecure()) {
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
-        $mode = (string) rescue(fn () => setting('security.csp_mode', 'report'), 'report', false);
+        $mode = (string) rescue(fn () => setting('security.csp_mode', 'enforce'), 'enforce', false);   // DEC-216 / D-08
         if ($mode === 'enforce' || $mode === 'report') {
             // DEC-111: violations are reported to `POST csp-report` (legacy report-uri + Reporting API report-to)
             $report = rescue(fn () => route('csp.report'), null, false);

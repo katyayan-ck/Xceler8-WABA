@@ -2,7 +2,6 @@
 
 namespace App\Models\Admin;
 
-use App\Models\Admin\Concerns\SwapsPrimarySlot;
 use App\Models\Traits\HasColumnTransformations;
 use App\Services\Person\PersonContactService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
@@ -12,10 +11,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * One contact of a person (data type Mobile / Email…, contact type Primary / Alternate…; Primary swaps). Written through PersonContactService.
+ *
+ * @property mixed $contact_type
+ * @property mixed $contact_detail
+ * @property mixed $created_by
+ * @property mixed $data_type
+ * @property mixed $deleted_by
+ * @property mixed $person_code
+ * @property mixed $updated_by
  */
 class PersonContact extends Model
 {
-    use CrudTrait, HasColumnTransformations, SoftDeletes, SwapsPrimarySlot;
+    use CrudTrait, HasColumnTransformations, SoftDeletes;
 
     /** Field rules and transformations live in the entity service (DEC-050/053). */
     protected string $entityService = PersonContactService::class;
@@ -101,15 +108,6 @@ class PersonContact extends Model
     }
 
     // ── Business logic ────────────────────────────────────────────────────────
-
-    /**
-     * Promote this contact to Primary for its data_type; the old Primary takes this row's former slot.
-     * See SwapsPrimarySlot (DEC-053).
-     */
-    public function makesPrimary(): void
-    {
-        $this->swapIntoPrimary('contact_type', ['person_code', 'data_type'], self::CONTACT_TYPES);
-    }
 
     // ── Scopes ────────────────────────────────────────────────────────────────
 

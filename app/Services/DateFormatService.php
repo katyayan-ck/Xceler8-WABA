@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Single source of truth for frontend date display formatting, per the
- * project-wide UI/UX standard:
+ * project-wide UI/UX standard (see the project UI rules (site date format, labels)):
  * every date shown on screen uses one site-settings-driven format
  * ("display.date_format", default "d-M-Y" -> 23-Sep-2026), changeable
  * from one place instead of being hardcoded per view.

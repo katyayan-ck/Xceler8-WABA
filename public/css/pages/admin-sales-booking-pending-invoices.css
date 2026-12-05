@@ -1,0 +1,8 @@
+/* Moved verbatim from resources/views/admin/sales/booking/pending-invoices.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .ag-pinned-left-cols-container .ag-header-cell,
+    .ag-pinned-left-cols-container .ag-header-group-cell,
+    .ag-pinned-right-cols-container .ag-header-cell,
+    .ag-pinned-right-cols-container .ag-header-group-cell {
+        background-color: var(--tblr-bg-surface-secondary) !important;
+        font-weight: 600;
+    }

@@ -117,8 +117,8 @@ final class Audience
     {
         $ids = $this->userIds;
 
-        if ($this->designations !== [] || ($this->branches !== [] && $this->designations === [])) {
-            $query = User::query()->join('xlr8_admin_employee as e', 'e.code', '=', 'users.employee_code')
+        if ($this->designations !== [] || $this->branches !== []) {
+            $query = User::query()->join('xlr8_admin_employee as e', 'e.code', '=', 'users.emp_code')
                 ->whereNull('e.deleted_at');
             if ($this->designations !== []) {
                 $query->whereIn('e.designation_code', $this->designations);

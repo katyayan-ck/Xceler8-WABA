@@ -11,6 +11,16 @@ use Illuminate\Database\Eloquent\Model;
  * "Unknown column 'deleted_at'" the instant it was actually used (found while
  * building the Employment History feature — this model had 0 rows and had
  * evidently never been queried before).
+ *
+ * @property mixed $change_reason
+ * @property mixed $designation_code
+ * @property mixed $effective_from
+ * @property mixed $effective_to
+ * @property mixed $notes
+ * @property mixed $primary_branch_code
+ * @property mixed $primary_dept_code
+ * @property mixed $primary_loc_code
+ * @property mixed $scopes
  */
 class EmployeeHistory extends Model
 {

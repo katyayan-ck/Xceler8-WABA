@@ -87,7 +87,7 @@
                 </div>
                 <div class="card-footer">
                     <div class="row text-center g-2">
-                        @foreach (['Employee code' => $access['identity']['employee_code'], 'OEM Mile ID' => $access['identity']['mile_id'], 'Username' => $user->username, 'Designation' => $access['identity']['designation']] as $label => $value)
+                        @foreach (['Employee code' => $access['identity']['emp_code'], 'OEM Mile ID' => $access['identity']['mile_id'], 'Username' => $user->username, 'Designation' => $access['identity']['designation']] as $label => $value)
                             <div class="col-6 col-md-3">
                                 <div class="h3 mb-0 text-truncate">{{ $value ?: '—' }}</div>
                                 <div class="text-body-secondary small">{{ $label }}</div>
@@ -244,7 +244,7 @@
                                         <div class="table-responsive">
                                             <table class="table table-sm table-vcenter mb-0">
                                                 <tbody>
-                                                    <tr><th scope="row" class="w-50">Employee code</th><td>{{ $access['identity']['employee_code'] ?: '—' }}</td></tr>
+                                                    <tr><th scope="row" class="w-50">Employee code</th><td>{{ $access['identity']['emp_code'] ?: '—' }}</td></tr>
                                                     <tr><th scope="row">OEM Mile ID</th><td>{{ $access['identity']['mile_id'] ?: '—' }}</td></tr>
                                                     <tr><th scope="row">Designation</th><td>{{ $access['identity']['designation'] ?: '—' }}</td></tr>
                                                 </tbody>

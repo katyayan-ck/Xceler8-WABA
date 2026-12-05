@@ -11,7 +11,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/** A branch (org master, code key). Written through BranchService (DEC-050); audited (DEC-108). */
+/**
+ * A branch (org master, code key). Written through BranchService (DEC-050); audited (DEC-108).
+ *
+ * @property mixed $address
+ * @property mixed $city
+ * @property mixed $code
+ * @property mixed $is_active
+ * @property mixed $is_head_office
+ * @property mixed $name
+ * @property mixed $pincode
+ * @property mixed $state
+ */
 class Branch extends BaseModel implements Auditable
 {
     use AuditableTrait;   // DEC-108: changes show in System → Audit log
@@ -94,10 +105,6 @@ class Branch extends BaseModel implements Auditable
     }
 
     // ── Scopes ────────────────────────────────────────────────────────────────
-    // public function scopeActive($q)
-    // {
-    //     return $q->where('is_active', true);
-    // }
     /** Only the head-office branch(es). */
     public function scopeHeadOffice($q)
     {
@@ -109,16 +116,6 @@ class Branch extends BaseModel implements Auditable
     {
         return $q->where('city', $city);
     }
-    // public function scopeByState($q, $s)
-    // {
-    //     return $q->where('state', $s);
-    // }
-
-    // ── Mutators ──────────────────────────────────────────────────────────────
-    // public function setBranchCodeAttribute(string $v): void
-    // {
-    //     $this->attributes['branch_code'] = strtoupper(trim($v));
-    // }
 
     // ── Accessors ─────────────────────────────────────────────────────────────
     /** Address, city, state and pincode joined with commas (blank parts left out). */

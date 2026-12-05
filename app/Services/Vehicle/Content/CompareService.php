@@ -10,6 +10,7 @@ use App\Models\Vehicle\SpecItem;
 use App\Models\Vehicle\TrimFeature;
 use App\Models\Vehicle\Variant;
 use App\Models\Vehicle\VehicleModel;
+use App\Services\Vehicle\VehicleService;
 use App\Support\Result;
 use Illuminate\Database\Eloquent\Model;
 
@@ -35,7 +36,13 @@ final class CompareService
         if ($model === null) {
             return Result::fail('RESOURCE_NOT_FOUND', __('errors.RESOURCE_NOT_FOUND'));
         }
+        // DEC-260: a colour code merged into its price point compares as that vehicle, once
         $codes = $this->codes($variantCodes);
+        $resolved = app(VehicleService::class)->resolveMany($codes);
+        $codes = array_values(array_unique(array_map(
+            fn (string $c) => isset($resolved[$c]) ? strtoupper((string) $resolved[$c]->code) : $c,
+            $codes,
+        )));
         $trims = Variant::query()->where('model_code', $model->code)->whereIn('code', $codes)
             ->selectRaw('code, MAX(display_name) as label')->groupBy('code')->get()->keyBy(fn ($t) => strtoupper((string) $t->code));
         $codes = array_values(array_filter($codes, fn ($c) => $trims->has($c)));

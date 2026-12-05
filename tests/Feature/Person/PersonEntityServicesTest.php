@@ -4,12 +4,17 @@ namespace Tests\Feature\Person;
 
 use App\Models\Admin\Person;
 use App\Models\Admin\PersonAddress;
+use App\Models\Admin\PersonContact;
+use App\Models\Module\Booking\Booking;
 use App\Models\User;
 use App\Services\Person\PersonAddressService;
 use App\Services\Person\PersonContactService;
 use App\Services\Person\PersonRecordService;
+use App\Support\Privacy\BlindIndex;
+use App\Support\Privacy\EncryptedIdentifier;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
@@ -47,6 +52,41 @@ class PersonEntityServicesTest extends TestCase
     }
 
     /** BUG-206: an upsert without a code finds the same person by Aadhaar (then PAN), also a deleted one. */
+    /** DEC-207 F-12: the model's backstop also generates the code — a person saved without one never gets Aadhaar / PAN. */
+    public function test_a_person_saved_without_a_code_gets_a_generated_one(): void
+    {
+        $direct = new Person(['entity_type' => 'individual', 'display_name' => 'Zq Backstop', 'aadhaar_no' => '234123412347', 'pan_no' => 'ZQBPS1234Z']);
+        $direct->save();   // bypasses the record service on purpose — only the model's creating hook runs
+
+        $this->assertMatchesRegularExpression('/^PERS-\d{6}$/', (string) $direct->person_code);
+    }
+
+    /** DEC-216 / D-10: Aadhaar / PAN are encrypted at rest, read back plain, unique by their blind index; booking blanks are NULL. */
+    public function test_aadhaar_and_pan_are_encrypted_at_rest(): void
+    {
+        $service = app(PersonRecordService::class);
+        $person = $service->create(['display_name' => 'Cipher Person', 'aadhaar_no' => '4567 8901 2399', 'pan_no' => 'cdefg3456h']);
+
+        $raw = (array) Person::withTrashed()->toBase()->where('id', $person->id)->first(['aadhaar_no', 'pan_no', 'aadhaar_hash', 'pan_hash']);
+        $this->assertTrue(EncryptedIdentifier::isEncrypted((string) $raw['aadhaar_no']), 'ciphertext in the table');
+        $this->assertStringNotContainsString('456789012399', (string) $raw['aadhaar_no']);
+        $this->assertSame(BlindIndex::of('aadhaar', '456789012399'), $raw['aadhaar_hash']);
+        $this->assertSame(['456789012399', 'CDEFG3456H'], [$person->fresh()->aadhaar_no, $person->fresh()->pan_no], 'read back plain');
+
+        try {
+            $service->create(['display_name' => 'Someone Else', 'pan_no' => 'CDEFG3456H']);
+            $this->fail('a second person with the same PAN was accepted');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('pan_no', $e->errors());
+        }
+
+        $booking = Booking::create(['pending_remark' => '', 'booking_amount' => 0, 'status' => 1, 'pan_no' => '', 'adhar_no' => '567890123499']);
+        $row = (array) Booking::withoutGlobalScopes()->toBase()->where('id', $booking->id)->first(['pan_no', 'adhar_no']);
+        $this->assertNull($row['pan_no'], 'a blank stays NULL, so the missing-KYC lists still find it');
+        $this->assertTrue(EncryptedIdentifier::isEncrypted((string) $row['adhar_no']));
+        $this->assertSame('567890123499', Booking::withoutGlobalScopes()->find($booking->id)?->adhar_no);
+    }
+
     public function test_an_upsert_finds_the_existing_person_by_a_government_id(): void
     {
         $service = app(PersonRecordService::class);
@@ -59,7 +99,7 @@ class PersonEntityServicesTest extends TestCase
         $byPan = $service->upsert(['display_name' => 'Dedupe Person', 'pan_no' => 'bcdef2345g']);
         $this->assertSame($first->person_code, $byPan->person_code);
         $this->assertNull($byPan->fresh()->deleted_at, 'the deleted person is restored');
-        $this->assertSame(1, Person::withTrashed()->where('pan_no', 'BCDEF2345G')->count());
+        $this->assertSame(1, Person::withTrashed()->where('pan_hash', BlindIndex::of('pan', 'BCDEF2345G'))->count(), 'one person per PAN (blind index, D-10)');
     }
 
     public function test_a_two_word_name_splits_into_first_and_last_only(): void
@@ -113,7 +153,7 @@ class PersonEntityServicesTest extends TestCase
         $contacts->create($base + ['contact_type' => 'Alternate', 'contact_detail' => '9876500302']);
         $office = $contacts->create($base + ['contact_type' => 'Office', 'contact_detail' => '9876500303']);
 
-        $office->makesPrimary();
+        app(PersonContactService::class)->makePrimary($office);
 
         $this->assertSame('Primary', $office->fresh()->contact_type);
         $this->assertSame('Office', $primary->fresh()->contact_type);
@@ -141,5 +181,23 @@ class PersonEntityServicesTest extends TestCase
 
         $this->expectException(ValidationException::class);
         $contacts->create(['person_code' => $person->person_code, 'data_type' => 'Mobile', 'contact_type' => 'Home', 'contact_detail' => '9876500402']);
+    }
+
+    public function test_the_standalone_contact_screen_writes_through_the_service(): void
+    {
+        $person = $this->aPerson();
+        Permission::firstOrCreate(['name' => 'org.prsn.cr', 'guard_name' => 'web']);
+        $user = User::create(['username' => 'test_'.uniqid(), 'password' => bcrypt('password'), 'user_type' => 'Emp', 'is_active' => 1]);
+        $user->givePermissionTo('org.prsn.cr');
+        $this->app['auth']->guard('backpack')->setUser($user);
+
+        $this->post(backpack_url('org/person-contact'), [
+            'person_code' => strtolower($person->person_code),
+            'data_type' => 'Mobile',
+            'contact_type' => 'Primary',
+            'contact_detail' => '0 98765 00501',
+        ])->assertRedirect();
+
+        $this->assertSame('9876500501', PersonContact::where('person_code', $person->person_code)->value('contact_detail'));
     }
 }

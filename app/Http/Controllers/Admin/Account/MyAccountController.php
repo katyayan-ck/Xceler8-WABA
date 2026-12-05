@@ -23,6 +23,16 @@ class MyAccountController extends Controller
     public function __construct(private readonly MyAccountService $account) {}
 
     /**
+     * DEC-192: tells the browser to drop this site's cached files (`Clear-Site-Data: "cache"`). Cookies are not included,
+     * so the login and the `xl_layout` appearance cookie stay; the page script clears the rest (Cache Storage, service
+     * workers, session / local storage except the appearance key) and reloads.
+     */
+    public function clearCache(): JsonResponse
+    {
+        return response()->json(['ok' => true])->header('Clear-Site-Data', '"cache"');
+    }
+
+    /**
      * My account: profile, organisation, scopes, history, upline / downline, contacts and the Security tab (own account only).
      */
     public function show(WebSessionService $sessions): View

@@ -3,7 +3,7 @@
 /**
  * Org module field labels - single source of truth for validation error
  * messages (via each FormRequest's attributes() method) across all 12
- * Admin\Org\* sub-modules, per the project's
+ * Admin\Org\* sub-modules, per the UI rules' (the project UI rules)
  * "centralized label/validation registry, future-translation-ready"
  * requirement. Mirrors the pattern established in resources/lang/en/booking.php.
  *
@@ -138,6 +138,12 @@ return [
 
     // Flash messages shown on admin screens (to-do W6): wording lives here, controllers call __('org.flash.key').
     'flash' => [
+        // DEC-216 / D-09: the older Users_Import / User_Scopes workbooks are no longer imported
+        'users_workbook_only' => 'Only the users workbook (sheet ":sheet") can be imported. This file has: :found. Download a fresh workbook with "Export users" or "Template" and copy the rows into it.',
+        // DEC-213: Users Info -> Employee
+        'employee_created' => 'Employee :code created.',
+        'employee_saved' => 'Employee :code saved.',
+        'employee_deleted' => 'Employee :code deleted.',
         'address_removed' => 'Address removed.',
         'address_saved' => 'Address saved.',
         'address_updated' => 'Address updated.',

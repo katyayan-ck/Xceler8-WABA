@@ -27,6 +27,8 @@ class NoDbFacadeQueriesTest extends TestCase
 
     /** Files allowed to use the facade, with the reason (DEC-095 #21: schema tooling only). */
     private const EXEMPT = [
+        'app/Console/Commands/RefreshProjectContext.php' => 'reads information_schema for the schema cards',
+        'app/Services/System/SystemResetService.php' => 'the system reset empties every table of the schema by name (DEC-190, reviewed bulk tool)',
     ];
 
     /** `DB::` calls that run or build SQL; transaction control is allowed. */
@@ -58,6 +60,9 @@ class NoDbFacadeQueriesTest extends TestCase
             }
         }
         foreach ($baseline as $file => $allowed) {
+            if (! file_exists(base_path($file))) {
+                continue;   // DEC-355: a file this copy does not carry (the WABA edition) — nothing to lower
+            }
             if (($found[$file] ?? 0) < $allowed) {
                 $problems[] = "{$file}: now ".($found[$file] ?? 0)." (baseline {$allowed}) — lower the baseline (see the class doc)";
             }

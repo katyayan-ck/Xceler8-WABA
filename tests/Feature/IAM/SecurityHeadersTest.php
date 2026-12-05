@@ -13,15 +13,16 @@ class SecurityHeadersTest extends TestCase
 {
     use DatabaseTransactions;
 
-    public function test_baseline_headers_and_report_only_csp_by_default(): void
+    /** DEC-216 / D-08: the policy is enforced by default. */
+    public function test_baseline_headers_and_an_enforced_csp_by_default(): void
     {
         app(SettingsService::class)->reset('security.csp_mode');
         $this->get(route('backpack.auth.login'))->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-            ->assertHeaderMissing('Content-Security-Policy')
-            ->assertHeader('Content-Security-Policy-Report-Only');
+            ->assertHeader('Content-Security-Policy')
+            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
         $this->getJson('/api/v1/vehicle/pricing/X')->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
@@ -30,8 +31,8 @@ class SecurityHeadersTest extends TestCase
         app(SettingsService::class)->reset('security.csp_mode');
         $response = $this->get(route('backpack.auth.login'));
 
-        $this->assertStringContainsString('report-uri '.route('csp.report'), (string) $response->headers->get('Content-Security-Policy-Report-Only'));
-        $this->assertStringContainsString('report-to csp', (string) $response->headers->get('Content-Security-Policy-Report-Only'));
+        $this->assertStringContainsString('report-uri '.route('csp.report'), (string) $response->headers->get('Content-Security-Policy'));
+        $this->assertStringContainsString('report-to csp', (string) $response->headers->get('Content-Security-Policy'));
         $response->assertHeader('Reporting-Endpoints', 'csp="'.route('csp.report').'"');
     }
 

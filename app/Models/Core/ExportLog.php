@@ -6,7 +6,14 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** One export run (who, what, how many rows, which file, downloads) — written by the export services. */
+/**
+ * One export run (who, what, how many rows, which file, downloads) — written by the export services.
+ *
+ * @property mixed $download_count
+ * @property mixed $export_type
+ * @property mixed $file_size
+ * @property mixed $status
+ */
 class ExportLog extends Model
 {
     use SoftDeletes;
@@ -94,17 +101,6 @@ class ExportLog extends Model
             'failed' => 'badge-danger',
             default => 'badge-secondary',
         };
-    }
-
-    /**
-     * Mark as downloaded
-     */
-    public function markAsDownloaded()
-    {
-        $this->update([
-            'downloaded_at' => now(),
-            'download_count' => $this->download_count + 1,
-        ]);
     }
 
     /**

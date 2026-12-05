@@ -36,7 +36,7 @@ final class SandboxTelephonyDriver implements TelephonyDriver
     }
 
     /** A one-second silent WAV standing in for the call recording. */
-    public function fetchRecording(CommCall $call): ?string
+    public function fetchRecording(CommCall $call): string
     {
         $rate = 8000;
         $samples = str_repeat("\x80", $rate);

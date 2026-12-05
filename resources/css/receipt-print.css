@@ -1,0 +1,28 @@
+/*
+ * To-do 1.14: the receipt print page (resources/views/admin/pdf/browser-print.blade.php) used the Tailwind runtime
+ * from cdn.tailwindcss.com. This file compiles exactly the classes that page uses into a static stylesheet:
+ *   npm run build:receipt-css   →   public/css/print/receipt-print.css  (committed; deploy needs no build step)
+ * Re-run it after changing the page's classes.
+ */
+@import "tailwindcss" source(none);
+@source "../views/admin/pdf/browser-print.blade.php";
+
+/*
+ * Keep the Tailwind v3 look the page was designed with (checked by a pixel comparison, 06-10):
+ * - v3 drew a bare `border` in gray-200 rgb(229 231 235); v4 uses currentColor;
+ * - v3's reset left table cells with the browser's 1px padding; v4 resets every padding to 0.
+ */
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: rgb(229 231 235);
+    }
+
+    td,
+    th {
+        padding: 1px;
+    }
+}

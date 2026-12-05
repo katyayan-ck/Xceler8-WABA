@@ -1,0 +1,479 @@
+/* Moved verbatim from resources/views/admin/sales/booking/otf-form.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .invoice-inline-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .invoice-source-options {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .invoice-source-options label {
+        margin: 0;
+        font-size: 10px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .invoice-source-options input[type="radio"] {
+        margin: 0;
+    }
+
+    .invoice-number-field {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .invoice-date-field {
+        width: 100%;
+    }
+    @media print {
+        select {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            -moz-appearance: none !important;
+            background: transparent !important;
+            background-image: none !important;
+            border: none !important;
+            outline: none !important;
+            padding-right: 0 !important;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        .quotation-sheet {
+            display: block !important;
+            width: 100%;
+            margin: 0;
+            padding: 2mm;
+        }
+    }
+
+    .quotation-sheet {
+        background: var(--tblr-card-bg);
+        border: 1px solid var(--tblr-body-color);
+        padding: 15px;
+    }
+
+    .bill-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 6px !important;
+    }
+
+    .bill-table td {
+        border: 1px solid var(--tblr-body-color);
+        padding: 2px 5px;
+        height: 26px;
+        font-size: 10px;
+        vertical-align: middle;
+        width: 40%
+    }
+
+    .bill-table .title {
+        background: var(--tblr-bg-surface-secondary);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .bill-table input {
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        padding: 2px;
+        width: 100%;
+    }
+
+    /* All displayed date fields - same size */
+    .bill-table input.date-picker,
+    .bill-table input.date-picker-alt {
+        font-size: 10px !important;
+        padding: 2px !important;
+        height: auto !important;
+        line-height: normal !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+    }
+
+    /* Hide Backpack UI */
+    .page-header,
+    .navbar,
+    .main-header,
+    .sidebar,
+    .app-footer,
+    .breadcrumb,
+    .content-header {
+        display: none !important;
+    }
+
+    .wrapper {
+        padding-top: 0 !important;
+    }
+
+    .main-body {
+        margin-top: 0 !important;
+    }
+
+    /* Select2 fixed height */
+    .select2-container {
+        width: 100% !important;
+    }
+
+    .select2-container--default .select2-selection--multiple {
+        min-height: 32px !important;
+        height: 32px !important;
+        overflow: hidden !important;
+    }
+
+    .select2-container--default .select2-selection__rendered {
+        display: flex !important;
+        align-items: center;
+        height: 30px;
+        overflow: hidden;
+    }
+
+    .select2-selection__choice {
+        display: none !important;
+    }
+
+    .select2-search--inline {
+        width: 100% !important;
+    }
+
+    .select2-search__field {
+        width: 100% !important;
+    }
+
+    @media print {
+        #accessories+.select2-container {
+            display: none !important;
+        }
+
+        #accessories_count_print {
+            display: inline !important;
+        }
+
+        #accessories_print {
+            display: block !important;
+            white-space: normal;
+            word-break: break-word;
+            font-size: 11px;
+            line-height: 15px;
+        }
+
+        .quotation-stacked-table tr.print-hide {
+            display: none !important;
+        }
+
+        .quotation-sheet,
+        .quotation-wrapper,
+        .bill-table {
+            width: 100% !important;
+        }
+    }
+
+    /* QUOTATION — HALF WIDTH, SIDE BY SIDE */
+    .quotation-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0;
+        margin-bottom: 15px;
+        border: 1px solid var(--tblr-body-color);
+    }
+
+    .quotation-half {
+        flex: 0 0 50%;
+        border-right: 1px solid var(--tblr-body-color);
+    }
+
+    .quotation-half:last-child {
+        border-right: none;
+    }
+
+    .quotation-stacked-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    .quotation-stacked-table td {
+        border: 1px solid var(--tblr-body-color);
+        padding: 3px 5px;
+        font-size: 10px;
+        height: 26px;
+        vertical-align: middle;
+        overflow: hidden;
+    }
+
+    .quotation-stacked-table .ql-label {
+        background: var(--tblr-bg-surface-secondary);
+        font-weight: 600;
+        width: 45%;
+    }
+
+    .quotation-stacked-table .ql-amount {
+        width: 55%;
+        text-align: right;
+    }
+
+    .quotation-stacked-table .ql-label .group-select {
+        background: var(--tblr-bg-surface-secondary);
+        font-weight: 600;
+        width: 100%;
+        border: none;
+        font-size: 10px;
+        padding: 2px;
+    }
+
+    .quotation-stacked-table input,
+    .quotation-stacked-table select {
+        width: 100%;
+        border: none;
+        background: transparent;
+        font-size: 10px;
+        padding: 2px;
+        text-align: right;
+    }
+
+    .quotation-stacked-table input:focus,
+    .quotation-stacked-table select:focus {
+        outline: none;
+    }
+
+    /* OPTION / TYPE columns — permanently hidden */
+    .quotation-stacked-table td.ql-option,
+    .quotation-stacked-table td.ql-type {
+        display: none !important;
+    }
+
+    /* QUOTATION SUMMARY */
+    .quotation-summary {
+        display: flex;
+        font-weight: bold;
+        border: solid 1px var(--tblr-body-color);
+        margin-top: -1px;
+    }
+
+    .quotation-summary .total-row-cell {
+        background: var(--tblr-bg-surface-secondary);
+        border: solid 1px var(--tblr-body-color);
+    }
+
+    .quotation-summary .total-receivable-label {
+        flex: 0 0 36%;
+    }
+
+    .quotation-summary .total-receivable-amount {
+        flex: 0 0 14%;
+    }
+
+    .quotation-summary .total-discount-label {
+        flex: 0 0 33%;
+    }
+
+    .quotation-summary .total-discount-amount {
+        flex: 1 1 17%;
+    }
+
+    .quotation-summary .onroad-row-cell {
+        background: var(--tblr-bg-surface-tertiary);
+        color: var(--tblr-body-color);
+    }
+
+    .quotation-summary .onroad-label {
+        flex: 0 0 83%;
+    }
+
+    .quotation-summary .onroad-amount {
+        flex: 1 1 17%;
+    }
+
+    .quotation-summary input {
+        width: 100%;
+        border: none;
+        background: transparent;
+        font-size: 10px;
+        font-weight: bold;
+        text-align: right;
+    }
+
+    .section-title {
+        background: var(--tblr-bg-surface-tertiary);
+        font-weight: 700;
+        text-align: center;
+        font-size: 11px;
+    }
+
+    .chassis-box {
+        margin-top: 4px;
+        border: 1px solid var(--tblr-body-color);
+        padding: 4px;
+        text-align: center;
+        min-height: 160px;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .chassis-box h6 {
+        font-size: 10px;
+        margin-bottom: 8px;
+        font-weight: 900;
+    }
+
+    #chassis_preview {
+        max-width: 220px;
+        max-height: 120px;
+        object-fit: contain;
+        margin: auto;
+        display: block;
+    }
+
+    /* Receipt Table Styling - Match OTF bill-table */
+    .receipt-table {
+        width: 100%;
+        border-collapse: collapse !important;
+        border-spacing: 0;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        margin-bottom: 6px !important;
+    }
+
+    .receipt-table thead th {
+        background: var(--tblr-bg-surface-secondary) !important;
+        border: 1px solid var(--tblr-body-color) !important;
+        border-bottom: 1px solid var(--tblr-body-color) !important;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: none;
+        letter-spacing: normal;
+        color: var(--tblr-body-color);
+        padding: 3px 5px !important;
+        height: 26px;
+        vertical-align: middle;
+    }
+
+    .receipt-table tbody td {
+        background: var(--tblr-card-bg) !important;
+        border: 1px solid var(--tblr-body-color) !important;
+        padding: 3px 5px !important;
+        height: 26px;
+        vertical-align: middle;
+        font-size: 10px;
+        color: var(--tblr-body-color);
+    }
+
+    .receipt-table tbody tr:hover {
+        background: transparent !important;
+    }
+
+    .receipt-table tbody tr:hover td {
+        background: var(--tblr-card-bg) !important;
+    }
+
+    .receipt-table tfoot td {
+        background: var(--tblr-bg-surface-secondary) !important;
+        border: 1px solid var(--tblr-body-color) !important;
+        padding: 3px 5px !important;
+        height: 26px;
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--tblr-body-color);
+    }
+
+    .receipt-header {
+        padding: 6px 4px 8px 4px;
+        border-bottom: 1px dashed var(--tblr-border-color);
+    }
+
+
+    @media print {
+        .chassis-box {
+            min-height: 160px !important;
+        }
+
+        #chassis_preview {
+            max-width: 200px !important;
+            max-height: 110px !important;
+        }
+
+        .quotation-wrapper {
+            border: 1px solid #000;
+        }
+
+        .quotation-half {
+            border-right: 1px solid #000;
+        }
+
+        .quotation-half:last-child {
+            border-right: none;
+        }
+
+        .quotation-sheet,
+        .quotation-wrapper,
+        .bill-table {
+            width: 100% !important;
+        }
+
+    }
+
+    @media (max-width: 576px) {
+
+        .receipt-table thead th,
+        .receipt-table tbody td {
+            font-size: 9px;
+            padding: 4px 6px;
+        }
+
+        .receipt-table .badge {
+            font-size: 8px !important;
+            padding: 2px 6px !important;
+        }
+
+        .receipt-header h5 {
+            font-size: 10px !important;
+        }
+    }
+
+    /* ================= Quotation Grid (Preview Style) ================= */
+    .quotation-stacked-table td.ql-label .group-select {
+        background: transparent;
+        border: none;
+        font-weight: 600;
+        width: 100%;
+        font-size: 10px;
+        padding: 2px;
+        cursor: pointer;
+    }
+
+    .quotation-stacked-table td.ql-label .group-select:focus {
+        outline: none;
+    }
+
+    /* ================= Print & Preview Mode Styles ================= */
+    @media print {
+
+        .quotation-stacked-table td.ql-option,
+        .quotation-stacked-table td.ql-type {
+            display: none !important;
+        }
+    }
+    .quotation-stacked-table tr.print-hide {
+        display: none !important;
+    }

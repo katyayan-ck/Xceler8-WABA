@@ -12,6 +12,9 @@
                     {{ $title ?? 'All Locations' }}
                 </h2>
                 <div class="d-flex align-items-center gap-3 flex-nowrap">
+                    <a href="{{ backpack_url('org/location/create') }}" class="btn btn-blue btn-sm fw-bold shadow-sm">
+                        <i class="la la-plus me-1"></i> Add New Location
+                    </a>
                 </div>
             </div>
 
@@ -45,6 +48,14 @@
                         <button id="btnAllHeaders" class="btn btn-blue btn-sm text-nowrap">All Headers</button>
                     </div>
 
+                    <div class="d-flex gap-2 flex-nowrap">
+                        <button id="exportCsv" class="btn btn-sm btn-outline-success">
+                            <i class="la la-file-excel" aria-hidden="true"></i><span>Excel</span>
+                        </button>
+                        <button id="exportPdf" class="btn btn-sm btn-outline-danger">
+                            <i class="la la-file-pdf" aria-hidden="true"></i><span>PDF</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- AG Grid -->
@@ -57,6 +68,9 @@
 
 @push('after_scripts')
 <x-ui.ag-grid-script />
+@basset('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')
+@basset('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+@basset('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js')
 
 <script>
     const ALL_COLUMNS = @json($gridConfig['columns'] ?? []);
@@ -84,14 +98,22 @@
             return col;
         }),
         ...getCols(['description', 'address', 'phone', 'email', 'city', 'state', 'pincode', 'latitude', 'longitude']),
-        ...getCols(['is_active', 'is_sales_location', 'is_workshop', 'is_parts_location', 'is_stock_location', 'is_office_only', 'is_mwh', 'is_lmmws'])
+        ...getCols(['is_active', 'is_sales_location', 'is_workshop', 'is_parts_location', 'is_stock_location', 'is_office_only', 'is_mwh', 'is_lmmws']),
+        ...getCols(['action']).map(col => {
+            col.pinned = 'right';
+            col.width = 140;
+            col.sortable = false;
+            col.filter = false;
+            col.cellRenderer = 'htmlRenderer';
+            return col;
+        })
     ];
 
     const defaultFields = [
         'serial_no', 'image', 'branch', 'code', 'name', 'description', 
         'phone', 'email', 'city', 'state', 'pincode', 
         'is_active', 'is_sales_location', 'is_workshop', 'is_parts_location', 
-        'is_stock_location', 'is_office_only', 'is_mwh', 'is_lmmws'
+        'is_stock_location', 'is_office_only', 'is_mwh', 'is_lmmws', 'action'
     ];
 
     const gridOptions = {
@@ -134,7 +156,7 @@
         const allFlatColumns = [
             ...getCols(['serial_no', 'image', 'branch', 'code', 'name', 'description']),
             ...getCols(['phone', 'email', 'address', 'city', 'state', 'pincode', 'latitude', 'longitude']),
-            ...getCols(['is_active', 'is_sales_location', 'is_workshop', 'is_parts_location', 'is_stock_location', 'is_office_only', 'is_mwh', 'is_lmmws'])
+            ...getCols(['is_active', 'is_sales_location', 'is_workshop', 'is_parts_location', 'is_stock_location', 'is_office_only', 'is_mwh', 'is_lmmws', 'action'])
         ];
 
         allFlatColumns.forEach(col => {
@@ -149,7 +171,7 @@
             const column = gridApi.getColumn(col.field);
             checkbox.checked = column ? column.isVisible() : false;
 
-            if (['serial_no', 'code', 'name', 'branch'].includes(col.field)) {
+            if (['serial_no', 'code', 'name', 'branch', 'action'].includes(col.field)) {
                 checkbox.checked = true;
                 checkbox.disabled = true;
             }
@@ -217,7 +239,54 @@
             setTimeout(() => gridApi.autoSizeAllColumns(), 200);
         });
 
+        document.getElementById('exportCsv').addEventListener('click', () => {
+            const visibleColumns = gridApi.getAllDisplayedColumns()
+                .map(col => col.getColDef())
+                .filter(col => col.field && col.field !== 'action');
 
+            const rows = [];
+            gridApi.forEachNodeAfterFilterAndSort(node => {
+                const row = {};
+                visibleColumns.forEach(col => {
+                    row[col.headerName] = node.data[col.field] ?? '';
+                });
+                rows.push(row);
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(rows);
+            XLSX.utils.book_append_sheet(wb, ws, "Locations");
+            XLSX.writeFile(wb, `locations-${new Date().toISOString().slice(0,10)}.xlsx`);
+        });
+
+        document.getElementById('exportPdf').addEventListener('click', () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            const visibleColumns = gridApi.getAllDisplayedColumns()
+                .map(col => col.getColDef())
+                .filter(col => col.field && col.field !== 'action');
+
+            const headers = visibleColumns.map(col => col.headerName);
+
+            const rows = [];
+            gridApi.forEachNodeAfterFilterAndSort(node => {
+                const row = [];
+                visibleColumns.forEach(col => {
+                    row.push(node.data[col.field] ?? '');
+                });
+                rows.push(row);
+            });
+
+            doc.autoTable({
+                head: [headers],
+                body: rows,
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [41, 128, 185] },
+            });
+
+            doc.save(`locations-${new Date().toISOString().slice(0,10)}.pdf`);
+        });
     });
 </script>
 @endpush

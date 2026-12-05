@@ -25,6 +25,13 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property int|null $documentable_id
  * @property string $kind
  * @property string|null $collection
+ * @property int|null $folder_id home folder in My Docs (DEC-224; one per file)
+ * @property string|null $doc_type free text entered at upload (DEC-224 #8)
+ * @property string|null $reference_no
+ * @property string|null $issuer
+ * @property Carbon|null $issue_date
+ * @property int|null $previous_version_id the copy this one renews (phase 3)
+ * @property Carbon|null $renewed_at
  * @property string|null $title
  * @property string|null $description
  * @property int|null $category_id
@@ -54,6 +61,13 @@ class Document extends BaseModel implements Auditable, HasMedia
         'documentable_id',
         'kind',
         'collection',
+        'folder_id',
+        'doc_type',
+        'reference_no',
+        'issuer',
+        'issue_date',
+        'previous_version_id',
+        'renewed_at',
         'title',
         'description',
         'category_id',
@@ -72,12 +86,25 @@ class Document extends BaseModel implements Auditable, HasMedia
     protected $casts = [
         'tags' => 'array',
         'expiry_date' => 'date',
+        'issue_date' => 'date',
+        'renewed_at' => 'datetime',
+        'folder_id' => 'integer',
     ];
 
     /** The record the document is attached to (none for library files). */
     public function documentable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * The document's home folder in My Docs (none = Unfiled).
+     *
+     * @return BelongsTo<DocFolder, $this>
+     */
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(DocFolder::class, 'folder_id');
     }
 
     /** The user who uploaded / owns the document. */
@@ -92,13 +119,21 @@ class Document extends BaseModel implements Auditable, HasMedia
         return $this->belongsTo(Keyvalue::class, 'category_id');
     }
 
-    /** The users the document is shared with. */
+    /**
+     * The users the document is shared with.
+     *
+     * @return HasMany<DocAccess, $this>
+     */
     public function accesses(): HasMany
     {
         return $this->hasMany(DocAccess::class, 'document_id');
     }
 
-    /** The document groups it is in. */
+    /**
+     * The document groups (packs) it is in.
+     *
+     * @return BelongsToMany<DocGroup, $this>
+     */
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(DocGroup::class, 'xlr8_utils_docs_group_pivot', 'document_id', 'doc_group_id')->withTimestamps();

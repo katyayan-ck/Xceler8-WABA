@@ -1,0 +1,21 @@
+/* Moved verbatim from resources/views/admin/sales/booking/exch-edit.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+        .readonly-field {
+            background-color: var(--tblr-bg-surface-secondary);
+            border-color: var(--tblr-border-color);
+            cursor: not-allowed;
+        }
+
+        .form-control[readonly],
+        .form-select[readonly] {
+            background-color: var(--tblr-bg-surface-secondary);
+            cursor: not-allowed;
+        }
+
+        .uppercase {
+            text-transform: uppercase;
+        }
+
+        .text-red {
+            color: var(--tblr-danger);
+        }
+    

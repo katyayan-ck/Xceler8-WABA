@@ -26,7 +26,8 @@ class EnforcePasswordExpiry
     public function handle(Request $request, Closure $next): Response
     {
         $user = backpack_user();
-        if (! $user || in_array((string) $request->route()?->getName(), self::OPEN, true) || ! $this->account->passwordExpired($user)) {
+        // DEC-117: while "Login As" is active the user is someone else; their password is not the superadmin's to change
+        if (! $user || $request->attributes->has('impersonation') || in_array((string) $request->route()?->getName(), self::OPEN, true) || ! $this->account->passwordExpired($user)) {
             return $next($request);
         }
         $message = $this->account->mustChangePassword($user) ? __('iam.flash.password_reset_must_change') : __('iam.flash.password_expired');

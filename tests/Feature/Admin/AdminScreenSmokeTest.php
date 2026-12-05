@@ -26,14 +26,6 @@ class AdminScreenSmokeTest extends TestCase
         'finance/import' => 'needs local gscreds.json (Google credentials)',
         'insurance/import' => 'needs local gscreds.json (Google credentials)',
         'rto/import' => 'needs local gscreds.json (Google credentials)',
-        'sales/booking/reports/branch-booking' => 'BUG-122 missing report tables',
-        'sales/booking/reports/consolidated-booking' => 'BUG-122',
-        'sales/booking/reports/live-order' => 'BUG-122',
-        'sales/booking/reports/live-order/list' => 'BUG-122',
-        'sales/booking/reports/pending-actions' => 'BUG-122',
-        'sales/booking/reports/pending-actions/list' => 'BUG-122',
-        'sales/booking/reports/stock' => 'BUG-122',
-        'sales/booking/reports/stock/list' => 'BUG-122',
         'spares/spare-request' => 'BUG-031 list calls the unregistered spare-request.data route (module rebuild: D28)',
     ];
 

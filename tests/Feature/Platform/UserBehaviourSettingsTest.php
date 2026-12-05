@@ -47,7 +47,8 @@ class UserBehaviourSettingsTest extends TestCase
         $this->post(route('backpack.account.personal'), ['gender' => 'Female', 'email' => 'me@example.com', 'pan_no' => 'ZZZPZ9999Z'])
             ->assertRedirect(route('backpack.account.info'))->assertSessionHasNoErrors();
 
-        $person = Person::withTrashed()->where('person_code', $user->person_code)->toBase()->first();
+        // DEC-216 / D-10: PAN is stored encrypted — read through the model
+        $person = Person::withTrashed()->where('person_code', $user->person_code)->first();
         $this->assertSame(['Female', 'ABCPE1234F'], [$person->gender, $person->pan_no], 'PAN is not switched on, so it is ignored');
         $this->assertTrue(PersonContact::query()->where('person_code', $user->person_code)
             ->where('data_type', 'Email')->where('contact_type', 'Primary')->where('contact_detail', 'me@example.com')->whereNull('deleted_at')->exists());
@@ -55,13 +56,13 @@ class UserBehaviourSettingsTest extends TestCase
         $this->post(route('backpack.account.personal'), ['gender' => 'Robot'])->assertSessionHasErrorsIn('personal', 'gender');
     }
 
-    public function test_the_lite_edition_has_no_appearance_panel_or_colour_mode_switch(): void
+    public function test_the_appearance_panel_can_be_hidden(): void
     {
         $this->actingAs(User::whereHas('roles', fn ($q) => $q->where('name', 'superadmin'))->firstOrFail(), 'backpack');
+        $this->get('/admin/dashboard')->assertSee('aria-controls="xl-theme-settings"', false);
 
-        $this->get('/admin/dashboard')->assertOk()
-            ->assertDontSee('xl-theme-settings', false)
-            ->assertDontSee('js/xl-theme.js', false)
-            ->assertSee("root.setAttribute('data-bs-theme', 'light')", false);
+        app(SettingsService::class)->set('ui.appearance_enabled', false);
+
+        $this->get('/admin/dashboard')->assertDontSee('aria-controls="xl-theme-settings"', false);
     }
 }

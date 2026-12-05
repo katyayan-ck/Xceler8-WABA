@@ -1,0 +1,112 @@
+/* Moved verbatim from resources/views/admin/sales/booking/show.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .chip-container .badge {
+        transition: all 0.2s;
+    }
+
+    .chip-container .badge:hover {
+        background-color: var(--tblr-bg-surface-secondary) !important;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .text-truncate {
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    .proof-chip {
+        display: inline-flex;
+        align-items: center;
+        background-color: var(--tblr-bg-surface-secondary);
+        border: 1px solid var(--tblr-border-color);
+        border-radius: 50px;
+        padding: 6px 16px;
+        font-size: 0.95rem;
+        max-width: 100%;
+        transition: all 0.2s ease;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        cursor: pointer;
+    }
+
+    .proof-chip:hover {
+        background-color: var(--tblr-bg-surface-secondary);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .proof-chip .file-name {
+        max-width: 180px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin: 0 8px;
+        color: var(--tblr-body-color);
+    }
+
+    .proof-chip .btn-action {
+        background: none;
+        border: none;
+        font-size: 1.1rem;
+        padding: 0 4px;
+        cursor: pointer;
+        color: var(--tblr-muted);
+    }
+
+    .proof-chip .btn-download:hover {
+        color: var(--tblr-primary);
+    }
+
+    / #proofPreviewModal .modal-content {
+        border-radius: 12px !important;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3) !important;
+        border: none !important;
+        overflow: hidden;
+    }
+
+    #proofPreviewModal .modal-header {
+        background: var(--tblr-primary) !important;
+        color: var(--tblr-white) !important;
+        border-bottom: none !important;
+    }
+
+    #proofPreviewModal .modal-body {
+        background: var(--tblr-bg-surface) !important;
+        padding: 0 !important;
+        min-height: 65vh;
+        max-height: 85vh;
+        overflow: hidden;
+    }
+
+    #modalProofImage,
+    #modalProofPdf {
+        max-height: 85vh !important;
+        width: 100% !important;
+        object-fit: contain !important;
+        border: none !important;
+    }
+
+    /* Footer buttons - clean & clickable */
+    #proofPreviewModal .modal-footer {
+        background: var(--tblr-bg-surface-secondary) !important;
+        border-top: none !important;
+        padding: 1rem 1.5rem !important;
+    }
+
+    #proofPreviewModal .modal-footer .btn {
+        min-width: 130px;
+        padding: 10px 20px;
+        font-weight: 500;
+        border-radius: 6px;
+    }
+
+    #proofPreviewModal {
+        z-index: 1070 !important;
+    }
+
+    #proofPreviewModal .modal-dialog {
+        z-index: 1071 !important;
+    }
+
+    .modal-backdrop {
+        display: none !important;
+    }

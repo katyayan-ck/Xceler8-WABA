@@ -1,0 +1,5 @@
+/* Moved verbatim from resources/views/admin/spare-request/list.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .ag-theme-quartz .center-header .ag-header-cell-label,
+    .ag-theme-quartz .ag-header-group-cell-label {
+        justify-content: center !important;
+    }

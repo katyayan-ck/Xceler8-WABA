@@ -1,0 +1,31 @@
+/* Moved verbatim from resources/views/admin/sales/booking/rto-edit.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .proof-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 6px;
+        color: var(--tblr-white);
+        font-size: 13px;
+    }
+
+    .proof-chip i {
+        margin-right: 6px;
+    }
+
+    .file-name {
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .btn-action {
+        background: none;
+        border: none;
+        color: var(--tblr-white);
+        cursor: pointer;
+    }
+
+    .btn-download {
+        color: var(--tblr-white);
+    }

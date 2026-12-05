@@ -36,7 +36,7 @@ class DepartmentService extends EntityService
     public function fields(): array
     {
         return [
-            Field::code('code', 10)->label('Department Code')->rules('min:2')->required()->unique()->immutable(),
+            Field::code('code', 10)->family('department')->label('Department Code')->rules('min:2')->required()->unique()->immutable(),
             Field::name('name')->label('Department Name')->required(),
             Field::text('description', 5000)->label('Description'),
             Field::flag('is_active')->label('Active'),

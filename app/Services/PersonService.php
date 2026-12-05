@@ -10,6 +10,7 @@ use App\Services\Person\PersonAddressService;
 use App\Services\Person\PersonBankingService;
 use App\Services\Person\PersonContactService;
 use App\Services\Person\PersonRecordService;
+use App\Support\Privacy\BlindIndex;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -65,8 +66,9 @@ class PersonService
                     ->orWhere('first_name', 'like', "%{$q}%")
                     ->orWhere('last_name', 'like', "%{$q}%")
                     ->orWhere('person_code', 'like', "%{$q}%")
-                    ->orWhere('pan_no', 'like', "%{$q}%")
-                    ->orWhere('aadhaar_no', 'like', "%{$q}%");
+                    // DEC-216 / D-10: encrypted — a full PAN / Aadhaar finds its person by the blind index
+                    ->orWhere('pan_hash', BlindIndex::of('pan', (string) $q))
+                    ->orWhere('aadhaar_hash', BlindIndex::of('aadhaar', (string) $q));
             });
         }
 
@@ -190,6 +192,13 @@ class PersonService
     // PRIVATE HELPERS
     // ─────────────────────────────────────────────────────────────────────
 
+    /**
+     * The person query for a code / identifier / criteria array (see `find()`).
+     *
+     * @param  string|array<string, mixed>  $criteria
+     * @param  array<string, mixed>  $options
+     * @return Builder<Person>
+     */
     private static function buildQuery(string|array $criteria, array $options = []): Builder
     {
         $query = Person::query();
@@ -216,9 +225,9 @@ class PersonService
             match (strtolower($key)) {
                 'person_code', 'code' => $query->where('person_code', self::normalizeCode($value)),
 
-                'pan_no', 'pan' => $query->where('pan_no', self::normalizeCode($value)),
+                'pan_no', 'pan' => $query->where('pan_hash', BlindIndex::of('pan', (string) $value)),   // DEC-216 / D-10
 
-                'aadhaar_no', 'aadhaar', 'aadhar' => $query->where('aadhaar_no', self::normalizeCode($value)),
+                'aadhaar_no', 'aadhaar', 'aadhar' => $query->where('aadhaar_hash', BlindIndex::of('aadhaar', (string) $value)),
 
                 'tan_no', 'tan' => $query->where('tan_no', self::normalizeCode($value)),
 
@@ -245,7 +254,7 @@ class PersonService
                     $b->where('account_number', $value)->whereNull('deleted_at');
                 }),
 
-                // NEW: username or employee_code
+                // NEW: username or emp_code
                 'username_or_emp', 'username', 'employee_code', 'emp_code' => $query->where(function ($q) use ($value) {
                     $q->whereHas('user', fn ($u) => $u->where('username', $value))
                         ->orWhereHas('employee', fn ($e) => $e->where('code', strtoupper($value)));
@@ -284,7 +293,7 @@ class PersonService
             return ['email' => strtolower($value)];
         }
 
-        // Username / employee_code style (bmpl-0282, BMPL-0282, etc.)
+        // Username / emp_code style (bmpl-0282, BMPL-0282, etc.)
         if (preg_match('/^[a-z0-9\-_]+$/i', $value) && ! preg_match('/^\d+$/', $value)) {
             return ['username_or_emp' => strtolower($value)];
         }
@@ -311,7 +320,7 @@ class PersonService
         $profile = [
             'person_code' => $p->person_code,
             'display_name' => $p->display_name,
-            'employee_code' => $p->employee?->code,
+            'emp_code' => $p->employee?->code,
             'user_id' => $primaryRecord?->user_id,
             'username' => $primaryRecord?->user?->username,
 
@@ -382,7 +391,7 @@ class PersonService
             return false;
         }
 
-        $contact->makesPrimary();
+        app(PersonContactService::class)->makePrimary($contact);   // DEC-177
 
         return true;
     }
@@ -397,7 +406,7 @@ class PersonService
             return false;
         }
 
-        $address->makePrimary();
+        app(PersonAddressService::class)->makePrimary($address);   // DEC-177
 
         return true;
     }
@@ -412,7 +421,7 @@ class PersonService
             return false;
         }
 
-        $bank->makePrimary();
+        app(PersonBankingService::class)->makePrimary($bank);   // DEC-177
 
         return true;
     }

@@ -45,7 +45,7 @@ class EntityHistoryService
             $body,
             $extraData,
             $parentThread?->id,
-            $actor?->id ?? (is_int($actor) ? $actor : null),
+            $actor->id ?? (is_int($actor) ? $actor : null),
         );
 
         foreach ($media as $file) {

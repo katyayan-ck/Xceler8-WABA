@@ -49,9 +49,9 @@ final class PersonContactService extends EntityService
             Field::make('contact_detail')->label(__('org.fields.contact_detail'))
                 ->format('Mobile: 10 digits; Email: lower-case; Landline/Fax: digits')
                 ->rules('string', 'max:100',
-                    Rule::when(fn (Fluent $in) => $in->data_type === 'Mobile', ['digits:10']),
-                    Rule::when(fn (Fluent $in) => $in->data_type === 'Email', ['email']),
-                    Rule::when(fn (Fluent $in) => in_array($in->data_type, ['Landline', 'Fax'], true), ['regex:/^\+?[0-9()\- ]{6,20}$/']),
+                    Rule::when(fn (Fluent $in) => $in->get('data_type') === 'Mobile', ['digits:10']),
+                    Rule::when(fn (Fluent $in) => $in->get('data_type') === 'Email', ['email']),
+                    Rule::when(fn (Fluent $in) => in_array($in->get('data_type'), ['Landline', 'Fax'], true), ['regex:/^\+?[0-9()\- ]{6,20}$/']),
                 )->required(),
             Field::flag('is_primary', false)->virtual(),
         ];
@@ -96,11 +96,5 @@ final class PersonContactService extends EntityService
     protected function slotTypes(): array
     {
         return PersonContact::CONTACT_TYPES;
-    }
-
-    /** @param  PersonContact  $model */
-    protected function promote(Model $model): void
-    {
-        $model->makesPrimary();
     }
 }

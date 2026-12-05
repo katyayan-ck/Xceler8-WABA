@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Services\Platform\Comms;
 
 use App\Models\User;
+use App\Services\Platform\Settings\SettingsService;
 use Illuminate\Support\Facades\Log;
 
 /**
  * Notify → channel wrappers (FRS §17): Notify stays the orchestrator; EMAIL / SMS / WHATSAPP
- * options are forwarded unchanged. A bare `true` uses the `notify.generic` template of the channel.
+ * options are forwarded unchanged. A bare `true` uses the `notify.generic` template of the channel; WhatsApp uses the
+ * approved WABA template named in Settings `whatsapp.notify_template` (DEC-292).
  */
 final class CommsRouter
 {
@@ -20,6 +22,7 @@ final class CommsRouter
         private readonly EmailService $email,
         private readonly SmsService $sms,
         private readonly WhatsAppService $whatsapp,
+        private readonly SettingsService $settings,
     ) {}
 
     /**
@@ -53,6 +56,9 @@ final class CommsRouter
                 continue;
             }
             $args = $base + ['to' => $personCode, 'idempotency_key' => isset($options['idempotency_key']) ? $options['idempotency_key'].'.'.$personCode : null];
+            if ($channel === 'WHATSAPP' && $args['template'] === self::GENERIC_TEMPLATE) {
+                $args['template'] = (string) $this->settings->get('whatsapp.notify_template', 'notify_generic');
+            }
             $result = $channel === 'SMS' ? $this->sms->send($args) : $this->whatsapp->send($args);
             $this->log($channel, $result->ok, $result->message);
         }

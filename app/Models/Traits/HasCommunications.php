@@ -59,7 +59,7 @@ trait HasCommunications
     public function addHistory(string $actionSlug, string $title, ?string $body = null, array $extraData = [], $parentThread = null, $actor = null): CommThread
     {
         return app(ChatService::class)->eventOnMaster(
-            $this->getOrCreateCommMaster(), $actionSlug, $title, $body, $extraData, $parentThread?->id, $actor?->id ?? (is_int($actor) ? $actor : null)
+            $this->getOrCreateCommMaster(), $actionSlug, $title, $body, $extraData, $parentThread?->id, $actor->id ?? (is_int($actor) ? $actor : null)
         );
     }
 

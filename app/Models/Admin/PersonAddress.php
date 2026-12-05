@@ -2,7 +2,6 @@
 
 namespace App\Models\Admin;
 
-use App\Models\Admin\Concerns\SwapsPrimarySlot;
 use App\Models\Traits\HasColumnTransformations;
 use App\Services\Person\PersonAddressService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
@@ -11,10 +10,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 
-/** One address of a person (type slot: Primary, Office…; Primary swaps). Written through PersonAddressService. */
+/**
+ * One address of a person (type slot: Primary, Office…; Primary swaps). Written through PersonAddressService.
+ *
+ * @property mixed $address_line_1
+ * @property mixed $address_line_2
+ * @property mixed $address_type
+ * @property mixed $city
+ * @property mixed $country
+ * @property mixed $created_by
+ * @property mixed $deleted_by
+ * @property mixed $district
+ * @property mixed $landmark
+ * @property mixed $person_code
+ * @property mixed $pincode
+ * @property mixed $state
+ * @property mixed $updated_by
+ */
 class PersonAddress extends Model
 {
-    use CrudTrait, HasColumnTransformations, SoftDeletes, SwapsPrimarySlot;
+    use CrudTrait, HasColumnTransformations, SoftDeletes;
 
     /** Field rules and transformations live in the entity service (DEC-050/053). */
     protected string $entityService = PersonAddressService::class;
@@ -27,7 +42,7 @@ class PersonAddress extends Model
     |  - address_type replaces is_primary + type columns
     |  - One Primary per person_code (DB UNIQUE enforced)
     |  - First address for a person is auto-set to Primary
-    |  - Use makePrimary() to change the Primary address
+    |  - Use the service's makePrimary() to change the Primary address
     |  - NO is_primary, notes columns
     |--------------------------------------------------------------------------
     */
@@ -104,15 +119,6 @@ class PersonAddress extends Model
     }
 
     // ── Business logic ────────────────────────────────────────────────────────
-
-    /**
-     * Make this address the Primary; the old Primary takes this row's former slot.
-     * See SwapsPrimarySlot (DEC-053).
-     */
-    public function makePrimary(): void
-    {
-        $this->swapIntoPrimary('address_type', ['person_code'], self::ADDRESS_TYPES);
-    }
 
     // ── Accessors ─────────────────────────────────────────────────────────────
 

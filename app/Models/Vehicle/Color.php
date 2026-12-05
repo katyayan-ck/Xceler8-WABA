@@ -4,9 +4,19 @@ namespace App\Models\Vehicle;
 
 use App\Models\BaseModel;
 use App\Models\Traits\HasColumnTransformations;
+use App\Services\Vehicle\ColorService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A colour master row (`xlr8_vehicle_color`); the colour sold is the variant's `color_code` (DEC-060). */
+/**
+ * A colour master row (`xlr8_vehicle_color`); the colour sold is the variant's `color_code` (DEC-060). The colour master
+ * screen was retired (DEC-216, D-15); the table and this model stay for the lead form's colour reference (D-18 on hold)
+ * and the Track B migration.
+ *
+ * @property string|null $code
+ * @property string|null $name
+ * @property mixed $is_active
+ */
 class Color extends BaseModel
 {
     use CrudTrait;
@@ -39,51 +49,15 @@ class Color extends BaseModel
         'deleted_at' => 'datetime',
     ];
 
-    protected array $columnTransformations = [
+    /** DEC-050 / DEC-177: the field rules and transforms live in the entity service (the only write path). */
+    protected string $entityService = ColorService::class;
 
-        'segment_code' => [
-            'trim',
-            'uppercase_alphanumeric_dash_underscore',
-        ],
-
-        'sub_segment_code' => [
-            'trim',
-            'uppercase_alphanumeric_dash_underscore',
-        ],
-
-        'model_code' => [
-            'trim',
-            'uppercase_alphanumeric_dash_underscore',
-        ],
-
-        'variant_code' => [
-            'trim',
-            'uppercase_alphanumeric_dash_underscore',
-        ],
-
-        'code' => [
-            'trim',
-            'uppercase_alphanumeric_dash_underscore',
-        ],
-
-        'name' => [
-            'strip_tags',
-            'trim_spaces',
-            'title_case',
-        ],
-
-        'hex_code' => [
-            'trim',
-            'uppercase',
-        ],
-
-        'image' => [
-            'trim',
-        ],
-    ];
-
-    /** The colour's segment (by code). */
-    public function segment()
+    /**
+     * The colour's segment (by code).
+     *
+     * @return BelongsTo<Segment, $this>
+     */
+    public function segment(): BelongsTo
     {
         return $this->belongsTo(
             Segment::class,
@@ -92,8 +66,12 @@ class Color extends BaseModel
         );
     }
 
-    /** The colour's sub-segment (by code). */
-    public function subSegment()
+    /**
+     * The colour's sub-segment (by code).
+     *
+     * @return BelongsTo<SubSegment, $this>
+     */
+    public function subSegment(): BelongsTo
     {
         return $this->belongsTo(
             SubSegment::class,
@@ -102,8 +80,12 @@ class Color extends BaseModel
         );
     }
 
-    /** The colour's vehicle model (by code). */
-    public function vehicleModel()
+    /**
+     * The colour's vehicle model (by code).
+     *
+     * @return BelongsTo<VehicleModel, $this>
+     */
+    public function vehicleModel(): BelongsTo
     {
         return $this->belongsTo(
             VehicleModel::class,
@@ -112,22 +94,17 @@ class Color extends BaseModel
         );
     }
 
-    /** The colour's variant (by code). */
-    public function variant()
+    /**
+     * The colour's variant (by code).
+     *
+     * @return BelongsTo<Variant, $this>
+     */
+    public function variant(): BelongsTo
     {
         return $this->belongsTo(
             Variant::class,
             'variant_code',
             'code'
-        );
-    }
-
-    /** Variants linked through the `variant_colors` pivot. */
-    public function variants()
-    {
-        return $this->belongsToMany(
-            Variant::class,
-            'variant_colors'
         );
     }
 

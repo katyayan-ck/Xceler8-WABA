@@ -25,6 +25,11 @@
     <div class="card mb-3" id="enqSavedCard">
         <div class="card-header d-flex flex-wrap align-items-center gap-2">
             <h3 class="card-title mb-0">Saved filters</h3>
+            @can('waba.wcam.mg')
+                {{-- DEC-291 (MOM 1): a saved filter is a WhatsApp campaign audience; the campaign form opens with it chosen --}}
+                <a href="#" class="btn btn-sm btn-outline-success disabled" id="enqFilterCampaign" aria-disabled="true"
+                   data-xl-tip="Pick a saved filter, then start a WhatsApp campaign with its enquiries"><i class="la la-whatsapp" aria-hidden="true"></i><span>Send WhatsApp</span></a>
+            @endcan
             @if ($canManage)
                 <div class="ms-auto d-flex flex-wrap gap-2 align-items-center">
                     <label class="visually-hidden" for="enqFilterName">Filter name</label>
@@ -234,6 +239,12 @@
     function markSaved(f) {
         selectedSaved = f;
         document.querySelectorAll('input[name="saved_filter"]').forEach((r) => { r.checked = !!f && String(f.id) === r.value; });
+        const campaign = document.getElementById('enqFilterCampaign');
+        if (campaign) {
+            campaign.classList.toggle('disabled', !f);
+            campaign.setAttribute('aria-disabled', String(!f));
+            campaign.href = f ? @json(route('waba.campaigns.create')) + '?filter=' + encodeURIComponent(f.name) : '#';
+        }
         if (!canManage) return;
         document.getElementById('enqFilterUpdate').disabled = !f;
         document.getElementById('enqFilterDelete').disabled = !f;

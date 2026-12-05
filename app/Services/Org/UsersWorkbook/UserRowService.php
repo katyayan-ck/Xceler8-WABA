@@ -4,16 +4,29 @@ declare(strict_types=1);
 
 namespace App\Services\Org\UsersWorkbook;
 
+use App\Models\Admin\Branch;
+use App\Models\Admin\Department;
+use App\Models\Admin\Designation;
+use App\Models\Admin\Division;
 use App\Models\Admin\Employee;
+use App\Models\Admin\Location;
+use App\Models\Admin\PersonContact;
+use App\Models\Admin\Vertical;
 use App\Models\IAM\Role;
 use App\Models\User;
+use App\Models\Vehicle\Segment;
+use App\Models\Vehicle\SubSegment;
+use App\Models\Vehicle\VehicleModel;
 use App\Services\HR\EmployeeJourneyService;
 use App\Services\IAM\UserScopeService;
 use App\Services\IAM\UserService;
 use App\Services\IdentifierService;
 use App\Services\Org\EmployeeService;
+use App\Services\Person\PersonContactService;
 use App\Services\PersonService;
 use App\Services\PersonUserTypeService;
+use App\Services\Utils\SynonymService;
+use App\Support\Workbook\WorkbookLists;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -32,6 +45,9 @@ use Illuminate\Validation\ValidationException;
  *  - a value the employee already has (stored or held) is never re-checked, and a cell repeating what is stored changes
  *    nothing — legacy values never block an edit and an unchanged export re-imports as a no-op (DEC-054);
  *  - Aadhaar: a full 12-digit value replaces the stored one; a masked (`XXXXXXXX1234`) or blank value keeps it;
+ *  - `NONE` clears an optional value (BUG-291): official mobile, personal / official e-mail (the contact is deleted),
+ *    Aadhaar, OEM Mile ID, reporting manager; name and personal mobile are required and cannot be cleared. The bulk
+ *    screen sends `NONE` for a cell the user emptied; in the workbook a blank cell still keeps what is stored;
  *  - a new employee or a change of designation, primaries, vertical, manager or scopes writes an employee history row.
  */
 final class UserRowService
@@ -91,6 +107,7 @@ final class UserRowService
     {
         $this->errors = [];
         $this->notes = [];
+        $row = $this->resolveNames($row);
         $empCode = strtoupper($this->text($row['emp_code'] ?? null) ?? '');
 
         if ($empCode === '') {
@@ -106,7 +123,7 @@ final class UserRowService
             $messages = [];
             foreach ($e->errors() as $key => $list) {
                 foreach ((array) $list as $message) {
-                    $messages[] = (isset(UsersWorkbookColumns::HEADERS[$key]) ? $this->header($key).': ' : '').$message;
+                    $messages[] = (isset(UsersWorkbookColumns::HEADERS[$key]) || isset(UsersWorkbookColumns::EXTRA[$key]) ? $this->header($key).': ' : '').$message;
                 }
             }
 
@@ -120,13 +137,16 @@ final class UserRowService
     private function write(array $row, string $empCode, ?Employee $employee, ?int $actorId): void
     {
         $isNew = $employee === null;
-        $user = $isNew ? null : (User::where('employee_code', $empCode)->first() ?? User::where('username', strtolower($empCode))->first());
+        $user = $isNew ? null : (User::where('emp_code', $empCode)->first() ?? User::where('username', strtolower($empCode))->first());
 
         $currentScopes = $user === null ? [] : $user->getAllScopes();
         $employeeData = $this->employeeInput($row, $employee, $isNew, $currentScopes);
         $personData = $this->personInput($row, $employee?->getAttribute('person_code'), $isNew);
         $this->throwIfErrors();
+        $clear = $personData['clear_contacts'];
+        unset($personData['clear_contacts']);
         $personCode = (string) PersonService::upsert($personData, ['with' => []])->getAttribute('person_code');
+        $this->clearContacts($personCode, $clear);
 
         $before = $isNew ? [] : $this->snapshot($employee);
         $employeeData['code'] = $empCode;
@@ -136,7 +156,7 @@ final class UserRowService
             : $this->employees->update($employee, $employeeData);
 
         $userType = in_array(strtoupper((string) $employee->designation_code), ['RTO', 'DSA'], true) ? 'Associate' : 'Emp';
-        $account = ['user_type' => $userType, 'person_code' => $personCode, 'employee_code' => $empCode];
+        $account = ['user_type' => $userType, 'person_code' => $personCode, 'emp_code' => $empCode];
         if ($user === null) {
             $user = $this->users->create($account + [
                 'username' => strtolower($empCode),
@@ -163,13 +183,21 @@ final class UserRowService
     }
 
     /**
-     * Person fields: name, contacts and Aadhaar. Blank cells are left out, so they keep what is stored.
+     * Person fields: name, contacts, Aadhaar and (DEC-187) date of birth. Blank cells are left out, so they keep what is
+     * stored; `NONE` clears an optional one (BUG-291): `clear_contacts` lists the contact slots to delete, Aadhaar / date
+     * of birth are set empty. The date's format and rule are `PersonRecordService`'s.
      *
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
     private function personInput(array $row, ?string $personCode, bool $isNew): array
     {
+        foreach (['name', 'personal_mobile'] as $required) {
+            if ($this->cleared($row[$required] ?? null)) {
+                $this->error($required, 'required — it cannot be cleared');
+                $row[$required] = null;
+            }
+        }
         $name = $this->text($row['name'] ?? null);
         $mobile = $this->identifiers->cleanMobile($this->text($row['personal_mobile'] ?? null));
         if ($isNew && $name === null) {
@@ -177,6 +205,15 @@ final class UserRowService
         }
         if ($isNew && $mobile === null) {
             $this->error('personal_mobile', 'required for a new employee');
+        }
+
+        // BUG-291: NONE clears the slot (the export reads personal = Alternate e-mail, official = Primary e-mail)
+        $clear = [];
+        foreach (['official_mobile' => ['Mobile', 'Office'], 'official_email' => ['Email', 'Primary'], 'personal_email' => ['Email', 'Alternate']] as $key => $slot) {
+            if ($this->cleared($row[$key] ?? null)) {
+                $clear[] = $slot;
+                $row[$key] = null;
+            }
         }
 
         $contacts = [];
@@ -203,6 +240,10 @@ final class UserRowService
             $payload['display_name'] = $name;
         }
         $aadhaar = $this->text($row['aadhaar'] ?? null);
+        $clearAadhaar = $this->cleared($aadhaar) && ! $isNew;
+        if ($this->cleared($aadhaar)) {
+            $aadhaar = null;
+        }
         if ($aadhaar !== null && ! preg_match('/[x*]/i', $aadhaar)) {
             $digits = (string) preg_replace('/[\s-]/', '', $aadhaar);
             preg_match('/^\d{12}$/', $digits)
@@ -210,7 +251,39 @@ final class UserRowService
                 : $this->error('aadhaar', 'must be 12 digits (a masked value keeps the stored number)');
         }
 
-        return array_filter($payload, fn ($v) => $v !== null) + ['contacts' => $contacts, 'addresses' => [], 'banking' => []];
+        $dob = $this->text($row['dob'] ?? null);
+        $clearDob = $this->cleared($dob) && ! $isNew;
+        if ($dob !== null && ! $this->cleared($dob)) {
+            $payload['dob'] = $dob;
+        }
+
+        return array_filter($payload, fn ($v) => $v !== null)
+            + ($clearAadhaar ? ['aadhaar_no' => null] : [])
+            + ($clearDob ? ['dob' => null] : [])
+            + ['contacts' => $contacts, 'addresses' => [], 'banking' => [], 'clear_contacts' => $isNew ? [] : $clear];
+    }
+
+    /** A cell holding the clear word `NONE` (BUG-291). */
+    private function cleared(mixed $value): bool
+    {
+        return is_string($value) && strtoupper(trim($value)) === UsersWorkbookColumns::NONE;
+    }
+
+    /**
+     * Delete the person's contacts in the given slots (BUG-291) through the contact service (permanent: frees the slot,
+     * BUG-175). A slot that is empty is skipped.
+     *
+     * @param  list<array{0: string, 1: string}>  $slots  [data_type, contact_type]
+     */
+    private function clearContacts(string $personCode, array $slots): void
+    {
+        foreach ($slots as [$dataType, $contactType]) {
+            $contact = PersonContact::query()->where('person_code', $personCode)
+                ->where('data_type', $dataType)->where('contact_type', $contactType)->first();
+            if ($contact !== null) {
+                app(PersonContactService::class)->delete($contact);
+            }
+        }
     }
 
     /**
@@ -287,6 +360,27 @@ final class UserRowService
         $mile = $this->text($row['mile_id'] ?? null);
         if ($mile !== null) {
             $data['mile_id'] = strtoupper($mile) === UsersWorkbookColumns::NONE ? null : $mile;
+        }
+
+        // DEC-187: extra employee info; formats and rules are EmployeeService's (blank keeps, NONE clears)
+        $doj = $this->text($row['doj'] ?? null);
+        if ($this->cleared($doj)) {
+            $this->error('doj', 'required — it cannot be cleared');
+        } elseif ($doj !== null) {
+            $data['joining_date'] = $doj;
+        }
+        foreach (['blood_group' => 'blood_group', 'biometric_id' => 'biometric_id'] as $key => $column) {
+            $value = $this->text($row[$key] ?? null);
+            if ($value !== null) {
+                $data[$column] = $this->cleared($value) ? null : $value;
+            }
+        }
+        // DEC-289: the captured columns, as given (EmployeeService checks only length / date)
+        foreach (UsersWorkbookColumns::CAPTURED as $key) {
+            $value = $this->text($row[$key] ?? null);
+            if ($value !== null) {
+                $data[$key] = $this->cleared($value) ? null : $value;
+            }
         }
 
         return $data;
@@ -540,18 +634,78 @@ final class UserRowService
         return $out;
     }
 
-    /** A master code from a cell: trimmed, upper-case; `Name (CODE)` gives CODE; blank gives null. */
+    /** Row key => [synonym entity type, master model] (DEC-153). */
+    private const NAME_TYPES = [
+        'primary_branch' => ['Branch', Branch::class], 'addon_branch' => ['Branch', Branch::class],
+        'primary_location' => ['Location', Location::class], 'addon_location' => ['Location', Location::class],
+        'primary_department' => ['Department', Department::class], 'addon_department' => ['Department', Department::class],
+        'primary_division' => ['Division', Division::class], 'addon_division' => ['Division', Division::class],
+        'designation' => ['Designation', Designation::class], 'vertical' => ['Vertical', Vertical::class],
+        'segment' => ['Segment', Segment::class], 'sub_segment' => ['SubSegment', SubSegment::class],
+        'models' => ['Model', VehicleModel::class],
+    ];
+
+    /**
+     * DEC-153: an org / vehicle cell may hold a known spelling or the master's name instead of its code ("SJN",
+     * "Accounts", "Sales Consultant", "NON XUV"): each piece goes through the synonym service, then a master name
+     * becomes its code. `ALL` / `NONE` and unknown values pass through unchanged (they are checked later).
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function resolveNames(array $row): array
+    {
+        $synonyms = app(SynonymService::class);
+        foreach (self::NAME_TYPES as $key => [$type, $model]) {
+            $value = $row[$key] ?? null;
+            if (! is_string($value) || trim($value) === '') {
+                continue;
+            }
+            $pieces = [];
+            foreach ((array) preg_split('/[,;\r\n]+/', $value) as $piece) {
+                $piece = self::labelCode(trim((string) $piece));
+                if ($piece === '' || in_array(strtoupper($piece), [UsersWorkbookColumns::ALL, UsersWorkbookColumns::NONE], true)) {
+                    $pieces[] = $piece;
+
+                    continue;
+                }
+                $piece = (string) $synonyms->resolve($type, $piece);
+                if (! $model::query()->where('code', $piece)->exists()) {
+                    $piece = (string) ($model::query()->whereRaw('UPPER(TRIM(name)) = ?', [strtoupper($piece)])->value('code') ?? $piece);
+                }
+                $pieces[] = $piece;
+            }
+            $row[$key] = implode(',', $pieces);
+        }
+
+        return $row;
+    }
+
+    /**
+     * A master code from a cell: trimmed, upper-case; `Name (CODE)`, `CODE : Name` and `CODE — Name` give CODE; blank
+     * gives null.
+     */
     private function code(mixed $value): ?string
     {
         $text = $this->text($value);
         if ($text === null) {
             return null;
         }
+        $text = self::labelCode($text);
         if (preg_match('/\(([^()]+)\)\s*$/', $text, $m)) {
             $text = $m[1];
         }
 
         return strtoupper(trim($text));
+    }
+
+    /**
+     * The code of a labelled cell: `CODE : Name` / an old export's `CODE — Name` (DEC-173, WorkbookLists) → `CODE`;
+     * anything else unchanged.
+     */
+    private static function labelCode(string $text): string
+    {
+        return (string) WorkbookLists::code($text);
     }
 
     private function text(mixed $value): ?string
@@ -575,6 +729,6 @@ final class UserRowService
 
     private function header(string $key): string
     {
-        return rtrim(UsersWorkbookColumns::HEADERS[$key] ?? $key, '*');
+        return rtrim(UsersWorkbookColumns::HEADERS[$key] ?? UsersWorkbookColumns::EXTRA[$key] ?? $key, '*');
     }
 }

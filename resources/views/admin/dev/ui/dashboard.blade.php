@@ -138,10 +138,10 @@
         <div class="card">
             <div class="card-header"><h3 class="card-title">Today's follow-ups</h3></div>
             <div class="list-group list-group-flush">
-                @foreach ([['10:30', 'Call Sneha Joshi', 'Tiago · finance docs'], ['12:00', 'Test drive — Arjun Gupta', 'Harrier · Jaipur'], ['15:45', 'Delivery — Pooja Nair', 'Punch · Kota'], ['17:30', 'Quote revision', 'Safari · GM approval']] as [$time, $title, $sub])
+                @foreach ([['10:30', 'Call Sneha Joshi', 'Tiago · finance docs'], ['12:00', 'Test drive — Arjun Gupta', 'Harrier · Jaipur'], ['15:45', 'Delivery — Pooja Nair', 'Punch · Kota'], ['17:30', 'Quote revision', 'Safari · GM approval']] as [$time, $heading, $sub])
                     <label class="list-group-item d-flex gap-3 align-items-start">
                         <input class="form-check-input flex-shrink-0 mt-1" type="checkbox" aria-label="Done">
-                        <span class="flex-fill"><span class="d-block fw-medium">{{ $title }}</span><span class="text-secondary small">{{ $sub }}</span></span>
+                        <span class="flex-fill"><span class="d-block fw-medium">{{ $heading }}</span><span class="text-secondary small">{{ $sub }}</span></span>
                         <span class="badge bg-secondary-lt">{{ $time }}</span>
                     </label>
                 @endforeach
@@ -154,12 +154,13 @@
 @push('after_scripts')
 @basset('https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js', true, ['integrity' => 'sha256-VvsSKf53yMxm8x6hJb6p7TejhAyXtmoj5EyFHP9xeys=', 'crossorigin' => 'anonymous'])
 <script>
-/* Theme-aware ApexCharts: every colour is read from Tabler tokens (CSS variables). Copy this pattern for real dashboards. */
+/* Theme-aware ApexCharts: every colour is read from Tabler tokens, and charts are rebuilt when the colour mode,
+   primary colour or font changes (XL.theme.onChange). Copy this pattern for real dashboards. */
 document.addEventListener('DOMContentLoaded', function () {
-    if (!window.ApexCharts) { return; }
+    if (!window.ApexCharts || !window.XL || !XL.theme) { return; }
     var charts = [];
 
-    function t(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+    function t(name) { return XL.theme.token(name); }
     function base(type, height, extra) {
         var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
         return Object.assign({
@@ -231,6 +232,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     build();
+    var last = null;
+    XL.theme.onChange(function (state) {
+        var key = [document.documentElement.getAttribute('data-bs-theme'), state.primary, state.base, state.font].join('|');
+        if (key !== last) { last = key; build(); }
+    });
+    last = [document.documentElement.getAttribute('data-bs-theme'), XL.theme.get().primary, XL.theme.get().base, XL.theme.get().font].join('|');
 });
 </script>
 @endpush

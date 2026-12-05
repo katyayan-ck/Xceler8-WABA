@@ -23,7 +23,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class CommTemplate extends BaseModel
 {
-    public const CHANNELS = ['EMAIL', 'SMS', 'WHATSAPP', 'PUSH', 'PRINT'];
+    /** DEC-292: no WHATSAPP — WhatsApp copy is a WABA template approved by Meta (WhatsApp → Templates). */
+    public const CHANNELS = ['EMAIL', 'SMS', 'PUSH', 'PRINT'];
 
     public const CATEGORIES = ['TRANSACTIONAL', 'OTP', 'OPERATIONAL', 'PROMOTIONAL'];
 

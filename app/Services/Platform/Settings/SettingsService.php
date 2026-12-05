@@ -8,6 +8,7 @@ use App\Events\Platform\SettingsChanged;
 use App\Models\Utilities\Settings\SettingScope;
 use App\Models\Utilities\Settings\SystemSetting;
 use App\Models\Utilities\Settings\SystemSettingAudit;
+use App\Services\Vehicle\Pricing\Session\PendingChangeService;
 use App\Support\Result;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -100,6 +101,11 @@ final class SettingsService
             return Result::fail('INVALID_VALUE', $error);
         }
         $stored = $this->serialise($value, $type);
+        // DEC-257: a price-affecting setting changed and not yet recalculated is not changed again (recalculate or discard first)
+        if ($scopeType === null && (string) $stored !== (string) $row->value && class_exists(PendingChangeService::class)   // DEC-355: no pricing in the WABA edition
+            && ($pending = app(PendingChangeService::class)->settingProblem($key)) !== null) {
+            return Result::fail('PRICING_PENDING_CHANGE', $pending);
+        }
 
         try {
             return DB::transaction(function () use ($key, $row, $type, $stored, $scopeType, $scopeCode, $actorId) {
@@ -125,8 +131,8 @@ final class SettingsService
                     'action' => $scopeType ? "update:{$scopeType}:{$scopeCode}" : 'update',
                     'old_value' => $secret ? '***' : $old,
                     'new_value' => $secret ? '***' : $stored,
-                    'ip_address' => request()?->ip(),
-                    'user_agent' => substr((string) request()?->userAgent(), 0, 250),
+                    'ip_address' => request()->ip(),
+                    'user_agent' => substr((string) request()->userAgent(), 0, 250),
                 ]);
                 SystemSetting::flushCache($key);
                 unset($this->rows[$key]);

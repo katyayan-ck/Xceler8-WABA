@@ -2,6 +2,8 @@
 
 namespace Tests\Unit\Services;
 
+use App\Models\Admin\Branch;
+use App\Services\Org\BranchService;
 use App\Services\OrgService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -11,7 +13,7 @@ use Tests\TestCase;
 
 /**
  * Covers the query-caching pass added to OrgService's user/keyword lookup
- * methods, per the project rule "apply query caching
+ * methods, per the database rules' (the project database rules) "apply query caching
  * ... when touching a data-rendering screen" requirement. These methods
  * are called repeatedly by every Booking sub-domain service's
  * resolveEditData() (BookingKycService, BookingRtoService,
@@ -26,6 +28,19 @@ class OrgServiceCachingTest extends TestCase
     {
         parent::setUp();
         Cache::flush();
+        OrgService::flushMemo();   // a fresh org cache version for each test (F-11)
+    }
+
+    /** DEC-207 F-11: editing a master makes the cached org lists stale at once (not after the hour). */
+    public function test_a_saved_branch_is_shown_at_once(): void
+    {
+        $branch = Branch::query()->firstOrFail();
+        OrgService::branches();   // cached
+
+        app(BranchService::class)->update($branch, ['name' => 'Zq Renamed Branch']);
+        OrgService::flushMemo();   // a new request
+
+        $this->assertContains('Zq Renamed Branch', OrgService::branches());
     }
 
     public function test_sales_consultants_result_is_cached_after_first_call(): void
@@ -44,7 +59,7 @@ class OrgServiceCachingTest extends TestCase
 
     public function test_sales_consultants_cache_key_is_scoped_by_branch_code(): void
     {
-        // BUG-108: passing a real (non-'ALL') branch
+        // BUG-108 (the bug log (git history of docs/bugs)): passing a real (non-'ALL') branch
         // code into userQuery()'s branch scope throws, because
         // xlr8_admin_emp_branch_pivot doesn't exist in this database - a
         // pre-existing, previously-undiscovered issue surfaced while
@@ -54,21 +69,21 @@ class OrgServiceCachingTest extends TestCase
         // query.
         OrgService::salesConsultants('ALL');
 
-        $this->assertTrue(Cache::has('org.sales_consultants.ALL'));
+        $this->assertTrue(Cache::has(OrgService::cacheKey('org.sales_consultants.v2.ALL')));
     }
 
     public function test_users_by_designation_is_cached(): void
     {
         OrgService::usersByDesignation('CNS');
 
-        $this->assertTrue(Cache::has('org.users_by_designation.CNS.ALL'));
+        $this->assertTrue(Cache::has(OrgService::cacheKey('org.users_by_designation.v2.CNS.ALL')));
     }
 
     public function test_users_by_department_uses_a_distinct_cache_key_per_department(): void
     {
         OrgService::usersByDepartment('SLS');
 
-        $this->assertTrue(Cache::has('org.users_by_department.SLS.ALL.ALL'));
+        $this->assertTrue(Cache::has(OrgService::cacheKey('org.users_by_department.SLS.ALL.ALL')));
     }
 
     public function test_get_key_values_by_code_is_cached_and_returns_consistent_results(): void
@@ -93,7 +108,7 @@ class OrgServiceCachingTest extends TestCase
     {
         OrgService::keywordValueByCode('EXISTING_CAR_OEM');
 
-        $this->assertTrue(Cache::has('org.keyword_value_by_code.EXISTING_CAR_OEM'));
+        $this->assertTrue(Cache::has(OrgService::cacheKey('org.keyword_value_by_code.EXISTING_CAR_OEM')));
     }
 
     /** Queries run by the callback (DEC-093: counted from the query events, not the connection's query log). */

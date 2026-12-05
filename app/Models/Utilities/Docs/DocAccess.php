@@ -9,7 +9,15 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/** A document shared with one user (entitlement); audited. */
+/**
+ * A document shared with one user (entitlement); audited.
+ *
+ * @property int $id
+ * @property int $document_id
+ * @property int|null $user_id
+ * @property string|null $access_type USER, DESIGNATION, …
+ * @property array<string, mixed>|null $access_combo
+ */
 class DocAccess extends BaseModel implements Auditable
 {
     use AuditableTrait;

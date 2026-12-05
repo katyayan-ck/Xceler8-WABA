@@ -16,5 +16,5 @@
 
 @endphp
 @if ($translatable && config('backpack.crud.show_translatable_field_icon'))
-    <i class="la la-flag-checkered pull-{{ config('backpack.crud.translatable_field_icon_position') }}" style="margin-top: 3px;" title="This field is translatable."></i>
+    <i class="la la-flag-checkered pull-{{ config('backpack.crud.translatable_field_icon_position') }} xl-mt-3px" title="This field is translatable."></i>
 @endif

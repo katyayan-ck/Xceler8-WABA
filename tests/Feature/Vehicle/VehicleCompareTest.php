@@ -82,6 +82,18 @@ class VehicleCompareTest extends TestCase
         $this->assertSame('VEHICLE_COMPARE_SELECTION', app(CompareService::class)->models([$m1])->code);
     }
 
+    public function test_the_admin_screen_compares_and_needs_the_permission(): void
+    {
+        [$model, $a, $b] = $this->twoTrims();
+        $user = User::create(['username' => 'cmp_'.uniqid(), 'password' => bcrypt('password'), 'user_type' => 'Emp', 'is_active' => 1]);
+        $this->actingAs($user, 'backpack');
+        $this->get(route('vehicle.compare'))->assertForbidden();
+
+        $user->givePermissionTo(Permission::findOrCreate('veh.cmpr.vw', 'web'));
+        $this->actingAs($user->fresh(), 'backpack');
+        $this->get(route('vehicle.compare', ['mode' => 'variants', 'model' => $model, 'v' => [$a, $b]]))->assertOk()->assertSee('Compare vehicles');
+    }
+
     public function test_the_app_api_returns_the_envelope_and_refuses_mixed_segments(): void
     {
         [$m1, $m2] = $this->twoModels();

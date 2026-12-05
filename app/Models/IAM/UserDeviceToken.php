@@ -7,7 +7,19 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A user's FCM push token per device (platform, last use, notification count, active flag). */
+/**
+ * A user's FCM push token per device (platform, last use, notification count, active flag).
+ *
+ * @property mixed $deleted_at
+ * @property mixed $device_id
+ * @property mixed $device_name
+ * @property mixed $fcm_token
+ * @property mixed $is_active
+ * @property mixed $notification_count
+ * @property mixed $platform
+ * @property mixed $token_expires_at
+ * @property mixed $user_id
+ */
 class UserDeviceToken extends BaseModel
 {
     protected $table = 'xlr8_iam_user_device_token';
@@ -88,51 +100,6 @@ class UserDeviceToken extends BaseModel
         }
 
         return $this->is_active && ! $this->deleted_at;
-    }
-
-    /** Stamp the token's last use now. */
-    public function markAsUsed(): self
-    {
-        $this->update([
-            'last_used_at' => now(),
-            'updated_by' => auth()->id(),
-        ]);
-
-        return $this;
-    }
-
-    /** Count one more notification sent to the token, with the time. */
-    public function recordNotificationSent(): self
-    {
-        $this->update([
-            'notification_count' => $this->notification_count + 1,
-            'last_notification_sent_at' => now(),
-            'updated_by' => auth()->id(),
-        ]);
-
-        return $this;
-    }
-
-    /** Switch the token off. */
-    public function deactivate(): self
-    {
-        $this->update([
-            'is_active' => false,
-            'updated_by' => auth()->id(),
-        ]);
-
-        return $this;
-    }
-
-    /** Switch the token on. */
-    public function activate(): self
-    {
-        $this->update([
-            'is_active' => true,
-            'updated_by' => auth()->id(),
-        ]);
-
-        return $this;
     }
 
     /** "Device name (platform)". */

@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    // DEC-198: PIN look-ups (India Post) — App\Services\Platform\Postal\PostalService is the only caller
+    'postal' => [
+        'url' => env('POSTAL_API_URL', 'https://api.postalpincode.in/pincode'),
+        'timeout' => (int) env('POSTAL_API_TIMEOUT', 8),
+        'cache_days' => (int) env('POSTAL_CACHE_DAYS', 30),
+        // BUG-343: India Post drops requests with Guzzle's default user agent
+        'user_agent' => env('POSTAL_USER_AGENT', 'Mozilla/5.0 (compatible; PostalLookup/1.0)'),
+    ],
+
 ];

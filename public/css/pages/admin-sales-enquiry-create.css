@@ -1,0 +1,32 @@
+/* Moved verbatim from resources/views/admin/sales/enquiry/create.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+        .enquiry-card {
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border: none;
+            margin-bottom: 2rem;
+            background: var(--tblr-card-bg);
+        }
+
+        .enquiry-card .card-header {
+            background: var(--tblr-card-bg);
+            border-bottom: 1px solid var(--tblr-border-color);
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            padding: 1.25rem 1.5rem;
+        }
+
+        /* --- REMOVE NUMBER ARROWS --- */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .table-responsive table {
+            white-space: nowrap;
+        }
+    

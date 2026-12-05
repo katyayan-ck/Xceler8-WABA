@@ -75,7 +75,7 @@ class PreflightTest extends TestCase
         $this->assertSame('PASS', $rows['Queue connection']['status']);
     }
 
-    /** BUG-244: a config cache older than a config file is reported. */
+    /** BUG-244: a config cache older than a config file is reported (it silently ran without the Login As middleware). */
     public function test_a_config_cache_older_than_a_config_file_is_reported(): void
     {
         $cache = $this->tempStorage.DIRECTORY_SEPARATOR.'config-cache.php';

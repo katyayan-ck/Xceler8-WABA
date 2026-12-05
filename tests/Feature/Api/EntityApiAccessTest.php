@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Api;
 
-use App\Models\CRM\Enquiry;
 use App\Models\IAM\DeviceSession;
 use App\Models\User;
 use App\Models\Utilities\Docs\DocGroup;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\Concerns\MakesSalesRecords;
 use Tests\TestCase;
 
 /**
@@ -15,7 +15,7 @@ use Tests\TestCase;
  */
 class EntityApiAccessTest extends TestCase
 {
-    use DatabaseTransactions;
+    use DatabaseTransactions, MakesSalesRecords;
 
     /** @return array<string, string> */
     private function headersFor(User $user): array
@@ -43,11 +43,11 @@ class EntityApiAccessTest extends TestCase
 
     public function test_a_record_the_user_may_not_see_is_forbidden(): void
     {
-        $enquiry = Enquiry::query()->withoutGlobalScopes()->firstOrFail();
-        $headers = $this->headersFor($this->userWithout('sls.enqr.vw'));
+        $booking = $this->aBooking();
+        $headers = $this->headersFor($this->userWithout('sls.bkng.vw'));
 
-        $this->getJson("/api/v1/history/ENQUIRY/{$enquiry->id}", $headers)->assertForbidden();
-        $this->postJson("/api/v1/history/Enquiry/{$enquiry->id}/thread", ['action_key' => 'REMARK', 'message' => 'x'], $headers)->assertForbidden();
+        $this->getJson("/api/v1/history/BOOKING/{$booking->id}", $headers)->assertForbidden();
+        $this->postJson("/api/v1/history/Booking/{$booking->id}/thread", ['action_key' => 'REMARK', 'message' => 'x'], $headers)->assertForbidden();
     }
 
     public function test_document_groups_and_approval_check_the_caller(): void
@@ -63,11 +63,11 @@ class EntityApiAccessTest extends TestCase
 
     public function test_a_permitted_user_reaches_a_registered_record_by_code_or_short_name(): void
     {
-        $enquiry = Enquiry::query()->withoutGlobalScopes()->firstOrFail();
+        $booking = $this->aBooking();
         $headers = $this->headersFor(User::role('superadmin')->firstOrFail());
 
-        foreach (['ENQUIRY', 'Enquiry'] as $type) {
-            $status = $this->getJson("/api/v1/history/{$type}/{$enquiry->id}", $headers)->status();
+        foreach (['BOOKING', 'Booking'] as $type) {
+            $status = $this->getJson("/api/v1/history/{$type}/{$booking->id}", $headers)->status();
             $this->assertContains($status, [200, 404], "{$type}: the record is resolved (404 here = no history yet, not a refusal)");
             $this->app['auth']->forgetGuards();
         }

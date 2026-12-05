@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Traits\HasColumnTransformations;
+use App\Services\IAM\ImpersonationService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,13 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * Base of every domain model: soft deletes with the actor, created_by / updated_by stamping from the backpack guard, media collections, column transforms (DEC-050) and generic scopes.
+ *
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ * @property int|null $created_by
+ * @property int|null $updated_by
+ * @property int|null $deleted_by
  */
 abstract class BaseModel extends Model implements HasMedia
 {
@@ -84,8 +92,17 @@ abstract class BaseModel extends Model implements HasMedia
 
     protected static function resolveActorId(): ?int
     {
+        // DEC-117: while a superadmin uses "Login As", writes are theirs, never the impersonated user's (checked first:
+        // it is null without a switch, e.g. in queue workers and the console)
+        $real = app(ImpersonationService::class)->realUserId();
+        if ($real !== null) {
+            return $real;
+        }
+
         if (app()->runningInConsole()) {
-            return config('app.system_user_id');
+            // BUG-338 / DEC-234: a queued import runs as its uploader (QueuedAudit::run() signs them in on the backpack
+            // guard for the job), so their rows name them; any other console work stays the system user
+            return auth(backpack_guard_name())->id() ?? config('app.system_user_id');
         }
 
         // Admin users authenticate on Backpack's own guard, which auth() (the default
@@ -239,7 +256,7 @@ abstract class BaseModel extends Model implements HasMedia
         return [
             'created_at' => $this->created_at?->toIso8601String(),
             'created_by_id' => $this->created_by,
-            'created_by_name' => $this->createdByUser?->display_name ?? 'System',
+            'created_by_name' => $this->createdByUser->display_name ?? 'System',
         ];
     }
 
@@ -249,7 +266,7 @@ abstract class BaseModel extends Model implements HasMedia
         return [
             'updated_at' => $this->updated_at?->toIso8601String(),
             'updated_by_id' => $this->updated_by,
-            'updated_by_name' => $this->updatedByUser?->display_name ?? 'System',
+            'updated_by_name' => $this->updatedByUser->display_name ?? 'System',
         ];
     }
 
@@ -263,7 +280,7 @@ abstract class BaseModel extends Model implements HasMedia
         return [
             'deleted_at' => $this->deleted_at->toIso8601String(),
             'deleted_by_id' => $this->deleted_by,
-            'deleted_by_name' => $this->deletedByUser?->display_name ?? 'System',
+            'deleted_by_name' => $this->deletedByUser->display_name ?? 'System',
         ];
     }
 

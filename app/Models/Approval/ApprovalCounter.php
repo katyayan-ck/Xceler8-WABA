@@ -21,6 +21,9 @@ use Illuminate\Support\Carbon;
  * @property bool $is_system
  * @property ?Carbon $created_at
  * @property-read ?User $actor
+ * @property-read int|string $counters report alias (`ApprovalReportService`, per-level `count(*)`), not a column
+ * @property-read int|string $actors report alias (`count(distinct actor_id)`), not a column
+ * @property-read float|string $total_value report alias (`sum(value)`), not a column
  */
 class ApprovalCounter extends Model
 {

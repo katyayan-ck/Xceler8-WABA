@@ -46,8 +46,7 @@ class SendOutboxMessageJob implements ShouldQueue
     /** Called by the queue when the job finally fails (tries / timeout used up), so the failure is recorded. */
     public function failed(Throwable $e): void
     {
-        CommOutbox::query()->whereKey($this->outboxId)->whereIn('status', ['QUEUED', 'RETRY'])
-            ->update(['status' => 'FAILED', 'error' => mb_substr($e->getMessage(), 0, 500)]);
+        app(OutboxService::class)->markFailed($this->outboxId, $e->getMessage());   // DEC-177
         Log::error("[Comms] outbox #{$this->outboxId} failed: ".$e->getMessage());
     }
 }

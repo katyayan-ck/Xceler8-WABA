@@ -10,6 +10,7 @@ use App\Models\Utilities\CommHistory\CommMaster;
 use App\Models\Utilities\CommHistory\CommSubscription;
 use App\Models\Utilities\CommHistory\CommThread;
 use App\Services\KeywordValueService;
+use App\Services\OrgService;
 use App\Services\Platform\Docs\DocsService;
 use App\Services\Platform\Notify\Audience;
 use App\Services\Platform\Notify\NotifyService;
@@ -157,9 +158,12 @@ final class ChatService
         }
 
         $window = (int) $this->settings->get('chat.edit_window_minutes', 15);
-        $moderator = $viewerId !== null && (bool) User::query()->find($viewerId)?->can('utl.chat.moderate');
+        $viewer = $viewerId !== null ? User::query()->find($viewerId) : null;
+        $moderator = (bool) $viewer?->can('utl.chat.moderate');
+        // DEC-317: an internal remark is seen by its writer, everyone above the writer on the reporting chain, and moderators
+        $team = $viewer ? OrgService::teamOf($viewer)['ids'] : [];
         $rows = CommThread::withTrashed()->where('comm_master_id', $master->id)->with('actor:id,username,person_code')->orderBy('created_at')->orderBy('id')->get()
-            ->filter(fn (CommThread $t) => ! $t->is_internal || (int) $t->actor_id === (int) $viewerId || $moderator)
+            ->filter(fn (CommThread $t) => ! $t->is_internal || (int) $t->actor_id === (int) $viewerId || $moderator || in_array((int) $t->actor_id, $team, true))
             ->map(fn (CommThread $t) => $this->present($t, $viewerId, $window, $moderator))
             ->values();
 
@@ -317,7 +321,7 @@ final class ChatService
             'action' => $extra['action'] ?? null,
             'action_label' => ucwords(strtolower(str_replace('_', ' ', (string) ($extra['action'] ?? '')))),
             'actor_id' => $t->actor_id,
-            'actor_name' => $t->actor?->display_name ?? 'System',
+            'actor_name' => $t->actor->display_name ?? 'System',
             'time_human' => $t->created_at?->diffForHumans(),
             'time_iso' => $t->created_at?->toIso8601String(),
             'title' => $removed ? 'Remark removed' : $t->title,

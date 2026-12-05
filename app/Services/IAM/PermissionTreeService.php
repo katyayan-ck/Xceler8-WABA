@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  * used by every role/permission management screen (demo/roles, demo/users, and
  * the real per-entity "Permissions" panels such as Designation's). Parses the
  * real xlr8_iam_permissions rows via the MODULE_PROCESS_ACTIVITY naming
- * convention.
+ * convention established in the project admin panel rules.
  */
 class PermissionTreeService
 {

@@ -6,9 +6,13 @@ namespace App\Services\IAM\DataScope;
 
 use App\Models\Admin\Location;
 use App\Models\CRM\Enquiry;
+use App\Models\CRM\Quotation;
+use App\Models\Module\Booking\Booking;
 use App\Models\User;
 use App\Models\Vehicle\Variant;
 use App\Models\Vehicle\VehicleModel;
+use App\Services\Vehicle\VehicleService;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Fills the scope codes a record is filtered on (DEC-071) — only codes that are still empty, never overwriting.
@@ -20,6 +24,42 @@ use App\Models\Vehicle\VehicleModel;
  */
 class ScopeCodeFiller
 {
+    /** Fills empty booking codes from its enquiry and quotation; returns the columns it set. @return list<string> */
+    public function fillBooking(Booking $booking): array
+    {
+        $before = $this->snapshot($booking, ['branch_code', 'location_code', 'segment_code', 'sub_segment_code', 'model_code', 'variant_code']);
+
+        $enquiry = $this->enquiryFor($booking);
+        // to-do 1.51 (BT-052): the indexed link the booking list and badge counts join on — follows `enq_no` on every save
+        if ((int) $booking->getAttribute('enquiry_id') !== (int) $enquiry?->id) {
+            $booking->setAttribute('enquiry_id', $enquiry?->id);
+        }
+        if ($enquiry) {
+            $this->fillEmpty($booking, [
+                'branch_code' => $enquiry->dealer_branch,
+                'location_code' => $enquiry->dealer_location,
+                'segment_code' => $enquiry->segment_code,
+                'model_code' => $enquiry->model_code,
+                'variant_code' => $enquiry->variant_code,
+            ]);
+        }
+
+        if (! empty($booking->quotation_id)) {
+            $quotation = Quotation::withoutDataScope()->find($booking->quotation_id);
+            $data = is_array($quotation?->standard_data) ? $quotation->standard_data : [];
+            $this->fillEmpty($booking, [
+                'segment_code' => $data['segment_code'] ?? null,
+                'model_code' => $data['model_code'] ?? null,
+                'variant_code' => $data['variant_code'] ?? ($data['oem_code'] ?? null),
+            ]);
+        }
+
+        $this->deriveVehicle($booking, 'segment_code', 'sub_segment_code', 'model_code', 'variant_code');
+        $this->deriveBranch($booking, 'branch_code', 'location_code');
+
+        return $this->changed($booking, $before);
+    }
+
     /** Fills empty enquiry codes (acting employee's branch / location, vehicle parents); returns the columns set. @return list<string> */
     public function fillEnquiry(Enquiry $enquiry, ?User $actor = null): array
     {
@@ -39,13 +79,35 @@ class ScopeCodeFiller
         return $this->changed($enquiry, $before);
     }
 
+    private function enquiryFor(Booking $booking): ?Enquiry
+    {
+        $ref = trim((string) $booking->enq_no);
+        if ($ref === '') {
+            return null;
+        }
+
+        return Enquiry::withoutDataScope()
+            ->where(fn ($q) => $q->where('enquiry_no', $ref)->orWhere('quick_enquiry_no', $ref)
+                ->when(ctype_digit($ref), fn ($w) => $w->orWhere('id', (int) $ref))
+                ->when(preg_match('/^XENQ-(\d+)$/i', $ref, $m) === 1, fn ($w) => $w->orWhere('id', (int) ($m[1] ?? 0))))
+            ->first();
+    }
+
     /** Variant → model / sub-segment / segment; model → sub-segment / segment. */
     private function deriveVehicle(object $record, string $segmentCol, ?string $subSegmentCol, string $modelCol, string $variantCol): void
     {
+        // DEC-165: the variant dropdown sends the variant code; store the full vehicle code of the chosen colour
+        $current = $record->{$variantCol} ?? null;
+        if ($record instanceof Model && trim((string) $current) !== '' && $record->isDirty([$variantCol, 'color_code'])) {
+            $full = app(VehicleService::class)->colourVariantCode((string) $current, $record->getAttribute('color_code'));
+            if ($full !== null && $full !== $current) {
+                $record->{$variantCol} = $full;
+            }
+        }
+
         $variant = $this->code($record->{$variantCol} ?? null);
         if ($variant !== null) {
-            $row = Variant::query()->where('code', $variant)->toBase()
-                ->first(['segment_code', 'sub_segment_code', 'model_code']);
+            $row = app(VehicleService::class)->resolve($variant);   // DEC-236: a stored colour code finds its variant (price point)
             if ($row) {
                 $this->fillEmpty($record, array_filter([
                     $modelCol => $row->model_code,

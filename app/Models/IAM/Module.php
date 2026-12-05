@@ -4,6 +4,7 @@ namespace App\Models\IAM;
 
 use App\Models\BaseModel;
 use App\Models\Traits\HasColumnTransformations;
+use App\Services\IAM\Rbac\ModuleService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
 
 /**
@@ -35,24 +36,8 @@ class Module extends BaseModel
         ]);
     }
 
-    protected array $columnTransformations = [
-
-        'code' => [
-            'trim',
-            'uppercase_alphanumeric_dash_underscore',
-        ],
-
-        'name' => [
-            'strip_tags',
-            'trim_spaces',
-            'title_case',
-        ],
-
-        'description' => [
-            'strip_tags',
-            'trim_spaces',
-        ],
-    ];
+    /** DEC-050 / DEC-177: the field rules and transforms live in the entity service (the only write path). */
+    protected string $entityService = ModuleService::class;
 
     /** The module's processes (by `module_code`). */
     public function processes()

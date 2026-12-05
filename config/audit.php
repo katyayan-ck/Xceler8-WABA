@@ -10,21 +10,35 @@ use App\Models\Admin\UserScope;
 use App\Models\Admin\Vertical;
 use App\Models\Approval\ApprovalRule;
 use App\Models\Approval\ApprovalTopic;
+use App\Models\Fleet\FleetVehicle;
+use App\Models\IAM\AccessRule;
 use App\Models\User;
 use App\Models\Utilities\Docs\DocAccess;
 use App\Models\Utilities\Docs\DocGroup;
 use App\Models\Utilities\Docs\Document;
 use App\Models\Utilities\KeyValue\Keyvalue;
 use App\Models\Utilities\KeyValue\KeywordMaster;
+use App\Models\Vehicle\Pricing\Addon;
+use App\Models\Vehicle\Pricing\DealerCharge;
+use App\Models\Vehicle\Pricing\Discount;
+use App\Models\Vehicle\Pricing\InsAddon;
+use App\Models\Vehicle\Pricing\InsAddonRate;
+use App\Models\Vehicle\Pricing\InsBaseRule;
+use App\Models\Vehicle\Pricing\InsCompany;
+use App\Models\Vehicle\Pricing\InsDefault;
+use App\Models\Vehicle\Pricing\InsIdvSlot;
+use App\Models\Vehicle\Pricing\PermitMap;
+use App\Models\Vehicle\Pricing\RtoRule;
+use App\Models\Vehicle\Pricing\TcsConfig;
 use App\Models\Vehicle\Segment;
 use App\Models\Vehicle\SubSegment;
 use App\Models\Vehicle\Variant;
 use App\Models\Vehicle\VehicleModel;
+use App\Support\Audit\UserResolver;
 use OwenIt\Auditing\Models\Audit;
 use OwenIt\Auditing\Resolvers\IpAddressResolver;
 use OwenIt\Auditing\Resolvers\UrlResolver;
-use OwenIt\Auditing\Resolvers\UserAgentResolver;
-use OwenIt\Auditing\Resolvers\UserResolver;
+use OwenIt\Auditing\Resolvers\UserAgentResolver;   // DEC-117: the real superadmin while "Login As" is active
 
 return [
 
@@ -125,6 +139,7 @@ return [
         Employee::class => 'Employee',
         User::class => 'User',
         UserScope::class => 'User data scope',
+        AccessRule::class => 'Access rule',   // DEC-179
         ApprovalTopic::class => 'Approval topic',
         ApprovalRule::class => 'Approval rule',
         Keyvalue::class => 'Look-up value',
@@ -133,6 +148,19 @@ return [
         SubSegment::class => 'Sub-segment',
         VehicleModel::class => 'Vehicle model',
         Variant::class => 'Variant',
+        FleetVehicle::class => 'Fleet vehicle',   // DEC-139 (FLT-VEH-04)
+        RtoRule::class => 'Pricing · RTO rule',
+        TcsConfig::class => 'Pricing · TCS',
+        PermitMap::class => 'Pricing · Permit map',
+        DealerCharge::class => 'Pricing · Dealer charge',
+        Addon::class => 'Pricing · Add-on',
+        Discount::class => 'Pricing · Discount',
+        InsCompany::class => 'Pricing · Insurance company',
+        InsAddon::class => 'Pricing · Insurance add-on',
+        InsAddonRate::class => 'Pricing · Insurance add-on rate',
+        InsBaseRule::class => 'Pricing · Insurance base rule',
+        InsIdvSlot::class => 'Pricing · Insurance IDV slot',
+        InsDefault::class => 'Pricing · Insurance default',
         Document::class => 'Document',
         DocGroup::class => 'Document group',
         DocAccess::class => 'Document access',    ],

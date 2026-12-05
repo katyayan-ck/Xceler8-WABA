@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\Account;
 
 use App\Http\Controllers\Controller;
+use App\Services\IAM\ImpersonationService;
 use App\Services\IAM\SessionGuardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,7 @@ use Illuminate\View\View;
 class SessionLockController extends Controller
 {
     /** Inject the services this controller uses. */
-    public function __construct(private readonly SessionGuardService $guard) {}
+    public function __construct(private readonly SessionGuardService $guard, private readonly ImpersonationService $impersonation) {}
 
     /** The lock screen while the session is locked; otherwise back to the requested page (same-site targets only). */
     public function lockScreen(Request $request): View|RedirectResponse
@@ -25,7 +26,8 @@ class SessionLockController extends Controller
             return redirect()->to($this->safeTarget($request->query('to')));
         }
 
-        return view('admin.account.lock-screen', ['user' => backpack_user(), 'to' => $this->safeTarget($request->query('to'))]);
+        // BUG-243: the real person (the superadmin while "Login As" is active), never the user they switched to
+        return view('admin.account.lock-screen', ['user' => $this->impersonation->person(), 'to' => $this->safeTarget($request->query('to'))]);
     }
 
     /** Lock the screen now (the menu item, or the idle timer with `idle=1`); 404 when the lock is switched off. */
@@ -44,7 +46,8 @@ class SessionLockController extends Controller
     public function unlock(Request $request): RedirectResponse
     {
         $data = $request->validate(['password' => ['required', 'string'], 'to' => ['nullable', 'string']]);
-        $result = $this->guard->unlock($request->session(), backpack_user() ?? abort(403), $data['password']);
+        // BUG-243: checked against the real person's password — while "Login As" is active that is the superadmin's
+        $result = $this->guard->unlock($request->session(), $this->impersonation->person() ?? abort(403), $data['password']);
         if ($result->ok) {
             return redirect()->to($this->safeTarget($data['to'] ?? null));
         }

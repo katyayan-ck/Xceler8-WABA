@@ -12,6 +12,12 @@
                     <h2 class="page-title">{{ $pages[$page][0] }}</h2>
                 </div>
                 <div class="col-auto d-flex gap-2">
+                    <a href="#xl-theme-settings" class="btn" data-bs-toggle="offcanvas" role="button" aria-controls="xl-theme-settings">
+                        <i class="la la-palette me-1"></i> Appearance
+                    </a>
+                    <button type="button" class="btn btn-icon" onclick="XL.theme.set('mode', document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark')" aria-label="Toggle dark mode">
+                        <i class="la la-adjust"></i>
+                    </button>
                 </div>
             </div>
             <nav class="mt-3 overflow-auto" aria-label="UI kit sections">

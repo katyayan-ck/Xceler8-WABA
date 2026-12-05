@@ -1,0 +1,11 @@
+/* Moved verbatim from resources/views/admin/sales/booking/add.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+        /* --- REMOVE NUMBER ARROWS --- */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    

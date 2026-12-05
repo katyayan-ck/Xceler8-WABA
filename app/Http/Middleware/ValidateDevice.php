@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\IAM\DeviceSession;
-use App\Models\IAM\OtpAttemptLog;
+use App\Services\AuthService;
 use App\Support\ResponseCodes\ApiResponse;
 use Closure;
 use Illuminate\Http\Request;
@@ -50,23 +50,12 @@ class ValidateDevice
             ->first();
 
         if (! $deviceSession) {
-            OtpAttemptLog::create([
-                'user_id' => $user->id,
-                'mobile' => (string) ($user->primary_mobile ?? ''),
-                'action' => 'locked',
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-                'reason' => 'Invalid or revoked device',
-                'created_by' => $user->id,
-            ]);
+            app(AuthService::class)->logDeviceRefused($user, $request, 'Invalid or revoked device');   // DEC-177
 
             return ApiResponse::make($request, 'unauthenticated', null, 'This device was signed out or removed. Please sign in again.', [ApiResponse::issue('This device was signed out or removed. Please sign in again.', 'DEVICE_INVALID')]);
         }
 
-        $deviceSession->update([
-            'last_active_at' => now(),
-            'updated_by' => $user->id,
-        ]);
+        app(AuthService::class)->touchDevice($deviceSession, (int) $user->id);   // DEC-177
 
         $request->attributes->set('device_session', $deviceSession);
 

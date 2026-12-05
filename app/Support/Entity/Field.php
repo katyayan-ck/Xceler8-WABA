@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support\Entity;
 
+use App\Rules\CodeFormat as CodeFormatRule;
 use App\Services\IdentifierService;
 use App\Services\Utils\SynonymService;
+use App\Support\Formats\CodeFormat;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -47,12 +49,15 @@ final class Field
 
     public bool $json = false;
 
+    /** A blank value is stored as '' (not null) — legacy tables whose code and queries compare with '' (DEC-177). */
+    public bool $keepBlank = false;
+
     /** @var list<mixed> rules applied to each item of an array input ("name.*") */
     public array $eachRules = [];
 
     public mixed $default = null;
 
-    /** @var array{table: ?string, column: ?string, scope: list<string>, trashed: bool}|null */
+    /** @var array{table: ?string, column: ?string, scope: list<string>, trashed: bool, value?: ?Closure}|null */
     public ?array $unique = null;
 
     private function __construct(public readonly string $name)
@@ -81,6 +86,18 @@ final class Field
         return self::make($name)
             ->format("Name: Title Case, max {$max}")
             ->transform('strip_tags', 'trim_spaces', 'title_case')
+            ->rules('string', "max:{$max}");
+    }
+
+    /**
+     * Human name kept in the case it was typed (DEC-252): tags stripped, spaces collapsed, no Title Case — for names an
+     * owner writes on purpose (vehicle custom / OEM / display names).
+     */
+    public static function nameAsTyped(string $name, int $max = 255): self
+    {
+        return self::make($name)
+            ->format("Name: kept as typed, max {$max}")
+            ->transform('strip_tags', 'trim_spaces')
             ->rules('string', "max:{$max}");
     }
 
@@ -255,6 +272,14 @@ final class Field
         return $field;
     }
 
+    /** Keep a blank value as '' instead of null (legacy booking tables). */
+    public function keepBlank(): self
+    {
+        $this->keepBlank = true;
+
+        return $this;
+    }
+
     /** Stored exactly as given — no trimming or transforms (passwords). */
     public function raw(): self
     {
@@ -303,6 +328,28 @@ final class Field
         return $this;
     }
 
+    /**
+     * Resolve the value through the synonym service first (DEC-197): a known spelling of this entity type ("SJN" → SUJ,
+     * "3 XO" → XUV-3XO) becomes its code before the field's other transforms and its validation, on every entry point.
+     */
+    public function synonyms(string $entityType): self
+    {
+        array_unshift($this->transforms, fn (string $v) => (string) (app(SynonymService::class)->resolve($entityType, $v) ?? $v));
+
+        return $this;
+    }
+
+    /**
+     * The code family of the code-format registry (DEC-217 B-14, `App\Support\Formats\CodeFormat`): the value must fit
+     * the family's pattern, and the format text says so. Use on `Field::code()` fields of masters.
+     */
+    public function family(string $family): self
+    {
+        $this->format = 'Code: '.CodeFormat::describe($family);
+
+        return $this->rules(new CodeFormatRule($family));
+    }
+
     /** Add validation rules. */
     public function rules(mixed ...$rules): self
     {
@@ -340,12 +387,14 @@ final class Field
      * (e.g. variant `code` unique per `color_code`).
      *
      * $includeTrashed: the table's unique index also covers soft-deleted rows, so they count too.
+     * $value: maps the value before the comparison — for an encrypted column the blind index is compared instead
+     * (`column: 'aadhaar_hash', value: fn ($v) => BlindIndex::of('aadhaar', $v)`, DEC-216 / D-10).
      *
      * @param  list<string>  $scope
      */
-    public function unique(array $scope = [], ?string $table = null, ?string $column = null, bool $includeTrashed = false): self
+    public function unique(array $scope = [], ?string $table = null, ?string $column = null, bool $includeTrashed = false, ?Closure $value = null): self
     {
-        $this->unique = ['table' => $table, 'column' => $column, 'scope' => $scope, 'trashed' => $includeTrashed];
+        $this->unique = ['table' => $table, 'column' => $column, 'scope' => $scope, 'trashed' => $includeTrashed, 'value' => $value];
 
         return $this;
     }

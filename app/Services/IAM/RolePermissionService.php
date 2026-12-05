@@ -11,10 +11,25 @@ use Spatie\Permission\Contracts\Role as RoleContract;
  */
 class RolePermissionService
 {
-    /** @param  array<int, string>  $permissionCodes */
+    /**
+     * Replace the role's permissions; an action brings its screen's view (DEC-174, `PermissionDependencyService`).
+     *
+     * @param  array<int, string>  $permissionCodes
+     */
     public function syncRolePermissions(RoleContract $role, array $permissionCodes): void
     {
-        $role->syncPermissions($permissionCodes);
+        $role->syncPermissions(app(PermissionDependencyService::class)->withViews(array_values($permissionCodes)));
+    }
+
+    /**
+     * Replace the role's permissions with exactly these codes — no view added for an action. Only the owner's
+     * designation mapping uses it (DEC-218 strict reset, `DesignationPermissionMapService`).
+     *
+     * @param  array<int, string>  $permissionCodes
+     */
+    public function syncExact(RoleContract $role, array $permissionCodes): void
+    {
+        $role->syncPermissions(array_values($permissionCodes));
     }
 
     /** @return array<int, string> */

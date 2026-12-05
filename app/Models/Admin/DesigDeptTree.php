@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Table: xlr8_admin_desig_dept_tree
+ *
+ * Optional feature (DEC-200, owner 19-10): decided once at the initial setup (setting `org.designation_tree`, off). Nothing
+ * reads this table while the feature is off; the reset empties it like other data.
  * All relations are Eloquent-only (no DB FKs).
  * desig_code → xlr8_admin_designation.code  (NOT desig_code — that was dropped from designation)
  * dept_code  → xlr8_admin_department.code

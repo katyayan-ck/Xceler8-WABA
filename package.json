@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:receipt-css": "vite build -c vite.receipt.config.js",
         "dev": "vite",
         "e2e": "playwright test"
     },

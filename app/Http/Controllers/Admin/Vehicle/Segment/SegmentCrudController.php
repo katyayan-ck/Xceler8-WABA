@@ -3,17 +3,24 @@
 namespace App\Http\Controllers\Admin\Vehicle\Segment;
 
 use App\Models\Vehicle\Segment;
+use App\Models\Vehicle\SubSegment;
 use App\Services\Vehicle\SegmentService;
 use App\Support\Ui\RowAction;
 use Backpack\CRUD\app\Http\Controllers\CrudController;
+use Backpack\CRUD\app\Http\Controllers\Operations\CreateOperation;
+use Backpack\CRUD\app\Http\Controllers\Operations\DeleteOperation;
 use Backpack\CRUD\app\Http\Controllers\Operations\ListOperation;
+use Backpack\CRUD\app\Http\Controllers\Operations\UpdateOperation;
 use Backpack\CRUD\app\Library\CrudPanel\CrudPanelFacade as CRUD;
 use Illuminate\Http\Request;
 
 /** Vehicle → Segments: list / form screens over SegmentService (DEC-050). */
 class SegmentCrudController extends CrudController
 {
+    use CreateOperation;
+    use DeleteOperation;
     use ListOperation;
+    use UpdateOperation;
 
     /** Backpack set-up of the segment screens: model, route and entity names. */
     public function setup()
@@ -43,16 +50,15 @@ class SegmentCrudController extends CrudController
 
         $segments = Segment::orderBy('id', 'desc')->get();
 
-        $canEdit = backpack_user()->can('veh.seg.ed');
-        $gridData = $segments->map(function ($segment, $index) use ($canEdit) {
+        $gridData = $segments->map(function ($segment, $index) {
             $mapped = $segment->toArray();
             $mapped['serial_no'] = $index + 1;
 
+            $editUrl = backpack_url("vehicle/segment/{$segment->id}/edit");
+
+            $mapped['action'] = RowAction::group(RowAction::link('edit', $editUrl));   // DEC-118
+
             $mapped['is_active'] = $segment->is_active ? 'Active' : 'Inactive';
-            // owner 16-11: the WhatsApp number IDs are edited here; the rest of the segment stays read-only
-            $mapped['action'] = $canEdit
-                ? RowAction::group(RowAction::link('edit', backpack_url("vehicle/segment/{$segment->id}/edit"), [], 'Edit — the WhatsApp number IDs of this segment'))
-                : '';
 
             return $mapped;
         })->values();
@@ -64,7 +70,7 @@ class SegmentCrudController extends CrudController
                     ['field' => 'serial_no', 'headerName' => 'S.No.'],
                     ['field' => 'code', 'headerName' => 'Code'],
                     ['field' => 'name', 'headerName' => 'Segment Name'],
-                    // DEC-270: editable here (owner 16-11)
+                    // DEC-270
                     ['field' => 'sales_waba_id', 'headerName' => __('vehicle.fields.sales_waba_id')],
                     ['field' => 'service_waba_id', 'headerName' => __('vehicle.fields.service_waba_id')],
                     ['field' => 'insurance_waba_id', 'headerName' => __('vehicle.fields.insurance_waba_id')],
@@ -76,29 +82,88 @@ class SegmentCrudController extends CrudController
         ]);
     }
 
-    /** The edit form of one segment's WhatsApp number IDs (needs `veh.seg.ed`); code, name and status are shown read-only. */
+    /** The edit form of one segment (needs `veh.seg.ed`). */
     public function edit($id)
     {
         if (! backpack_user()->can('veh.seg.ed')) {
             abort(403, 'Unauthorized. You do not have permission to edit segments.');
         }
 
+        $this->crud->setEditView('admin.vehicle.segment.edit');
+
         $segment = Segment::findOrFail($id);
 
-        return view('admin.vehicle.segment.edit', ['title' => 'Edit Segment - '.$segment->name, 'segment' => $segment]);
+        $activeSubSegments = SubSegment::where(
+            'segment_code',
+            $segment->code
+        )
+            ->where('is_active', 1)
+            ->pluck('name')
+            ->toArray();
+
+        return view('admin.vehicle.segment.edit', [
+            'title' => 'Edit Segment - '.$segment->name,
+            'segment' => $segment,
+            'activeSubSegments' => $activeSubSegments,
+        ]);
     }
 
-    /** Save the three WhatsApp number IDs through SegmentService, the only write path (DEC-050 / DEC-270). */
+    /** Update through SegmentService, the only write path (DEC-050). */
     public function update(Request $request, $id)
     {
         if (! backpack_user()->can('veh.seg.ed')) {
             abort(403, 'Unauthorized. You do not have permission to edit segments.');
         }
 
-        app(SegmentService::class)->update(Segment::findOrFail($id), $request->only(array_values(SegmentService::WABA_COLUMNS)));
+        app(SegmentService::class)->update(Segment::findOrFail($id), $request->all());
 
         \Alert::success(__('vehicle.flash.segment_updated_successfully'))->flash();
 
         return redirect(backpack_url('vehicle/segment'));
+    }
+
+    /** The new-segment form (needs `veh.seg.cr`). */
+    public function create()
+    {
+        if (! backpack_user()->can('veh.seg.cr')) {
+            abort(403, 'Unauthorized. You do not have permission to create segments.');
+        }
+
+        $this->crud->setCreateView('admin.vehicle.segment.create');
+
+        return view('admin.vehicle.segment.create', [
+            'title' => 'Add New Segment',
+        ]);
+    }
+
+    /** Create through SegmentService, the only write path (DEC-050). */
+    public function store(Request $request)
+    {
+        if (! backpack_user()->can('veh.seg.cr')) {
+            abort(403, 'Unauthorized. You do not have permission to create segments.');
+        }
+
+        app(SegmentService::class)->create($request->all());
+
+        \Alert::success(__('vehicle.flash.segment_created_successfully'))->flash();
+
+        return redirect(backpack_url('vehicle/segment'));
+    }
+
+    protected function setupCreateOperation()
+    {
+        if (! backpack_user()->can('veh.seg.cr')) {
+            abort(403, 'Unauthorized. You do not have permission to create segments.');
+        }
+    }
+
+    /** Delete one segment (needs `veh.seg.dl`). */
+    public function destroy($id)
+    {
+        if (! backpack_user()->can('veh.seg.dl')) {
+            abort(403, 'Unauthorized. You do not have permission to delete segments.');
+        }
+
+        return $this->crud->delete($id);
     }
 }

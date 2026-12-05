@@ -5,6 +5,9 @@ namespace App\Services\IAM;
 use App\Models\IAM\Module;
 use App\Models\IAM\Permission;
 use App\Models\IAM\Process;
+use App\Services\IAM\Rbac\ModuleService;
+use App\Services\IAM\Rbac\PermissionService;
+use App\Services\IAM\Rbac\ProcessService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -99,8 +102,13 @@ class PermissionCatalogueService
         if ($text === '' || $text === (string) $model->description) {
             return 0;
         }
-        $model->description = $model instanceof Permission ? mb_substr($text, 0, 500) : $text;   // module / process: TEXT
-        $model->save();
+        // DEC-177: through the entity service of the record (module / process: TEXT; permission: 500)
+        $service = match (true) {
+            $model instanceof Permission => app(PermissionService::class),
+            $model instanceof Module => app(ModuleService::class),
+            default => app(ProcessService::class),
+        };
+        $service->update($model, ['description' => $model instanceof Permission ? mb_substr($text, 0, 500) : $text]);
 
         return 1;
     }

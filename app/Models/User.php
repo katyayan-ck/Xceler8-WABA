@@ -9,7 +9,6 @@ use App\Models\Admin\UserScope;
 use App\Models\IAM\UserDeviceToken;
 use App\Models\IAM\UserPermissionDenial;
 use App\Models\Traits\HasColumnTransformations;
-use App\Models\Utilities\Noty\NotificationsMaster;
 use App\Services\IAM\UserService;
 use App\Services\IdentifierService;
 use App\Services\OrgService;
@@ -17,6 +16,7 @@ use Backpack\CRUD\app\Models\Traits\CrudTrait;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -27,6 +27,17 @@ use Spatie\Permission\Traits\HasRoles;
 
 /**
  * A login account (Laravel auth, backpack guard, Sanctum tokens). Links to its person and employee by code; roles = designations; audited (DEC-108).
+ *
+ * @property int $id
+ * @property string $username login (the employee code for staff)
+ * @property string|null $name
+ * @property string|null $email
+ * @property mixed $bypass_data_scoping
+ * @property mixed $emp_code
+ * @property mixed $is_active
+ * @property mixed $password
+ * @property mixed $person_code
+ * @property mixed $user_type
  */
 class User extends Authenticatable implements Auditable
 {
@@ -57,7 +68,7 @@ class User extends Authenticatable implements Auditable
         'password',
         'user_type',
         'person_code',
-        'employee_code',
+        'emp_code',
         'user_type_id',
         'avatar',
         'is_active',
@@ -88,7 +99,7 @@ class User extends Authenticatable implements Auditable
     /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
-        return $this->belongsTo(Employee::class, 'employee_code', 'code');
+        return $this->belongsTo(Employee::class, 'emp_code', 'code');
     }
 
     /**
@@ -152,8 +163,12 @@ class User extends Authenticatable implements Auditable
         return $this->belongsTo(Person::class, 'person_code', 'person_code');
     }
 
-    /** The user's data-scope rows (all, active or not). */
-    public function scopes()
+    /**
+     * The user's data-scope rows (all, active or not).
+     *
+     * @return HasMany<UserScope, $this>
+     */
+    public function scopes(): HasMany
     {
         return $this->hasMany(UserScope::class);
     }
@@ -162,12 +177,6 @@ class User extends Authenticatable implements Auditable
     public function deviceTokens()
     {
         return $this->hasMany(UserDeviceToken::class);
-    }
-
-    /** Inbox counters (BUG-181: the v1 API and NotificationService called this, it did not exist). */
-    public function getOrCreateNotificationsMaster(): NotificationsMaster
-    {
-        return NotificationsMaster::firstOrCreate(['user_id' => $this->id]);
     }
 
     /** The user's active data-scope rows. */
@@ -209,7 +218,7 @@ class User extends Authenticatable implements Auditable
     /** The employee's designation code ("—" when none); the name is from the retired "post" concept. */
     public function primaryPost(): ?string
     {
-        return $this->employee?->desig_code ?? $this->employee?->designation_code ?? '—';
+        return $this->employee->desig_code ?? $this->employee->designation_code ?? '—';
     }
 
     /** The person's primary mobile (users have no mobile column). */
@@ -243,39 +252,31 @@ class User extends Authenticatable implements Auditable
     /** All of the person's mobiles. */
     public function getAllMobilesAttribute()
     {
-        return $this->person?->all_mobiles ?? collect();
+        return $this->person->all_mobiles ?? collect();
     }
 
     /** All of the person's emails. */
     public function getAllEmailsAttribute()
     {
-        return $this->person?->all_emails ?? collect();
+        return $this->person->all_emails ?? collect();
     }
 
     /** All of the person's addresses. */
     public function getAllAddressesAttribute()
     {
-        return $this->person?->addresses ?? collect();
+        return $this->person->addresses ?? collect();
     }
 
     /** All of the person's bank accounts. */
     public function getAllBankingAttribute()
     {
-        return $this->person?->bankingDetails ?? collect();
+        return $this->person->bankingDetails ?? collect();
     }
 
     /** Whether the user has an employee record. */
     public function isEmployee(): bool
     {
         return $this->employee()->exists();
-    }
-
-    /**
-     * Dead relation: the employee–division pivot table does not exist (BUG-158); use `employee.primary_div_code` and the user's scopes.
-     */
-    public function divisions()
-    {
-        return $this->belongsToMany(Division::class, 'xlr8_admin_emp_division_pivot', 'employee_code', 'div_code');
     }
 
     /** Whether the user holds an active scope of that type and code (case-insensitive). */
@@ -331,8 +332,8 @@ class User extends Authenticatable implements Auditable
     /** The person's display name, else the employee's person's, else the username. */
     public function getDisplayNameAttribute(): string
     {
-        return $this->person?->display_name
-            ?? $this->employee?->person?->display_name
+        return $this->person->display_name
+            ?? $this->employee?->person->display_name
             ?? $this->username
             ?? 'N/A';
     }
@@ -364,8 +365,8 @@ class User extends Authenticatable implements Auditable
     /** The employee's designation name (or code), or null. */
     public function getPrimaryDesignationAttribute(): ?string
     {
-        return $this->employee?->designation?->name
-            ?? $this->employee?->desig_code
+        return $this->employee?->designation->name
+            ?? $this->employee->desig_code
             ?? null;
     }
 

@@ -166,7 +166,7 @@ final class TemplateService
             $draft = CommTemplateVersion::query()->where('template_id', $template->id)->where('status', 'DRAFT')->latest('version')->first();
             if (! $draft) {
                 $base = CommTemplateVersion::query()->where('template_id', $template->id)->latest('version')->first();
-                $draft = new CommTemplateVersion(['template_id' => $template->id, 'status' => 'DRAFT', 'version' => (int) ($base?->version ?? 0) + 1]);
+                $draft = new CommTemplateVersion(['template_id' => $template->id, 'status' => 'DRAFT', 'version' => (int) ($base->version ?? 0) + 1]);
                 if ($base) {
                     $draft->fill($base->only(self::EDITABLE));
                 }
@@ -262,6 +262,25 @@ final class TemplateService
      * is_system. Idempotent — an existing family is left untouched (DEC-064).
      *
      * @param  array<string, mixed>  $payload  channel, category, name + version fields
+     */
+    /** WA-09: the provider approved / rejected a template version waiting for it (the WhatsApp webhook). */
+    public function providerDecision(string $providerTemplateId, string $status): Result
+    {
+        $version = CommTemplateVersion::query()->where('provider_template_id', $providerTemplateId)->where('status', 'PENDING_PROVIDER')->latest('id')->first();
+        if (! $version) {
+            return Result::ok([], 'No pending template');
+        }
+        $version->forceFill(['status' => $status === 'APPROVED' ? 'APPROVED' : 'REJECTED'])->save();
+
+        return Result::ok();
+    }
+
+    /**
+     * Seed a system template (seeders / install): skipped when the code already exists for the channel + locale
+     * (even soft-deleted, ok `{skipped: true}`); otherwise saved as a draft, marked `is_system` and made ACTIVE at once
+     * (no approval — system copy ships with the code). ok `{template_id}` · the draft's failure as is.
+     *
+     * @param  array<string, mixed>  $payload  as `saveDraft()` (`channel`, `locale`, subject / body …)
      */
     public function seedSystem(string $code, array $payload): Result
     {

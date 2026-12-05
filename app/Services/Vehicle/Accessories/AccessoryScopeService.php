@@ -10,7 +10,7 @@ use App\Support\Entity\Field;
 
 /**
  * Where an accessory applies (xlr8_vehicle_accessory_scopes: part no × segment / model / variant / permit, blank = all) —
- * the write path of the Accessory Scopes master screen (DEC-050 / DEC-083).
+ * the write path of accessory scopes, filled by the accessories workbook (DEC-050 / DEC-083; the screen was removed, DEC-282).
  *
  * @extends EntityService<AccessoryScope>
  */

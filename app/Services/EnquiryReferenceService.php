@@ -11,7 +11,8 @@ namespace App\Services;
  *
  * Previously reimplemented independently (build and/or parse) in
  * EnquiryCrudController, OrgService, ReceiptCrudController,
- * JournalVoucherCrudController and a raw-SQL CONCAT() in Enquiry.php (2026-09-22).
+ * JournalVoucherCrudController and a raw-SQL CONCAT() in Enquiry.php - see
+ * docs/changelog.md (2026-09-22).
  *
  * Registered as a singleton in AppServiceProvider. Inject via constructor
  * property promotion, e.g. public function __construct(private

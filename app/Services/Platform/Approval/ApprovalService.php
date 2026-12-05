@@ -65,7 +65,7 @@ final class ApprovalService
             return Result::fail('UNKNOWN_TOPIC', "No active approval topic {$topicCode}".($itemKey ? " / {$itemKey}" : '').'.');
         }
         $scope = $this->rules->normaliseScope((array) ($ask['scope'] ?? []));
-        $scope['branch'] ??= strtoupper((string) ($requester->employee?->primary_branch_code ?? '')) ?: null;
+        $scope['branch'] ??= strtoupper((string) ($requester->employee->primary_branch_code ?? '')) ?: null;
         $scope = array_filter($scope);
         $rule = $this->rules->match($resolved, $scope);
         if ($rule === null) {
@@ -358,7 +358,7 @@ final class ApprovalService
         }
         $actor = User::query()->with('employee')->find($actorId);
         $scope = $this->rules->normaliseScope($scope);
-        $scope['branch'] ??= strtoupper((string) ($actor?->employee?->primary_branch_code ?? '')) ?: null;
+        $scope['branch'] ??= strtoupper((string) ($actor?->employee->primary_branch_code ?? '')) ?: null;
         $scope = array_filter($scope);
         $rule = $this->rules->match($resolved, $scope);
         if ($rule === null) {
@@ -419,7 +419,7 @@ final class ApprovalService
     public function levelOf(ApprovalRequest $request, int $userId): ?array
     {
         $user = User::query()->with('employee')->find($userId);
-        $designation = strtoupper((string) ($user?->employee?->designation_code ?? ''));
+        $designation = strtoupper((string) ($user?->employee->designation_code ?? ''));
         $level = collect($request->snapshot['levels'] ?? [])
             ->filter(fn (array $l) => ($designation !== '' && strtoupper((string) $l['designation_code']) === $designation) || in_array($userId, (array) ($l['user_ids'] ?? []), true))
             ->sortByDesc('level_no')->first();
@@ -446,7 +446,7 @@ final class ApprovalService
             'request' => $request,
             'levels' => $request->snapshot['levels'] ?? [],
             'counters' => $counters->map(fn (ApprovalCounter $c) => [
-                'id' => $c->id, 'level' => $c->level_no, 'actor' => $c->actor?->display_name ?? 'System', 'value' => (float) $c->value,
+                'id' => $c->id, 'level' => $c->level_no, 'actor' => $c->actor->display_name ?? 'System', 'value' => (float) $c->value,
                 'remark' => $c->remark, 'revision' => $c->ask_revision, 'stale' => $c->ask_revision !== $request->ask_revision,
                 'winning' => $effective && $effective['counter_id'] === $c->id, 'is_system' => $c->is_system, 'at' => $c->created_at,
             ])->all(),

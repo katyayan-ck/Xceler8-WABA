@@ -1,6 +1,6 @@
 @props(['name' => 'file', 'multiple' => false, 'accept' => null, 'url' => null, 'fields' => [], 'reload' => false, 'maxKb' => null, 'id' => null])
 {{--
-    Drop-zone uploader (DEC-066): drag & drop / browse, previews, remove before upload,
+    Drop-zone uploader (the project UI rules, DEC-066): drag & drop / browse, previews, remove before upload,
     type + size checks from Settings (docs.allowed_mimes, docs.max_upload_kb).
     - inside a normal form: <x-ui.upload name="file" />  (files post with the form)
     - AJAX, per-file progress + errors: <x-ui.upload :url="route('utils.docs.store')" :fields="['ref_type' => 'TASK', 'ref_id' => $id]" multiple reload />

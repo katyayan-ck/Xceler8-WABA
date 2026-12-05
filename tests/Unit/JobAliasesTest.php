@@ -17,7 +17,7 @@ class JobAliasesTest extends TestCase
     {
         $names = [
             'AutoCloseResolvedTickets', 'FlagMissingCallRecordings', 'FlagTicketSlaBreaches', 'PurgeDeletedDocuments',
-            'SendOutboxMessage', 'SendPushNotification',
+            'PurgeHelpUsage', 'PurgeSupportBundles', 'SendOutboxMessage', 'SendPushNotification',
         ];
 
         return array_combine($names, array_map(fn (string $old) => [$old], $names));

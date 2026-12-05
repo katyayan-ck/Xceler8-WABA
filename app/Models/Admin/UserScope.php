@@ -13,6 +13,10 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * One data-scope grant of a user (type + code, dated, active flag); revoked rows stay inactive. Written through UserScopeService; audited (DEC-108).
+ *
+ * @property mixed $is_active
+ * @property mixed $scope_code
+ * @property mixed $scope_type
  */
 class UserScope extends BaseModel implements Auditable
 {
@@ -50,19 +54,6 @@ class UserScope extends BaseModel implements Auditable
     }
 
     // Scopes
-
-    // public function scopeActive($query)
-    // {
-    //     return $query->where('is_active', true)
-    //         ->where(function ($q) {
-    //             $q->whereNull('from_date')
-    //               ->orWhere('from_date', '<=', now()->toDateString());
-    //         })
-    //         ->where(function ($q) {
-    //             $q->whereNull('to_date')
-    //               ->orWhere('to_date', '>=', now()->toDateString());
-    //         });
-    // }
 
     /** Scopes of one type (branch, location…). */
     public function scopeOfType($query, string $type)

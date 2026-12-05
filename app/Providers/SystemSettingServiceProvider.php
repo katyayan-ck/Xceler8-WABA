@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Facades\SystemSetting;
-use App\Services\SystemSettingExportImportService;
 use App\Services\SystemSettingService;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,14 +18,6 @@ class SystemSettingServiceProvider extends ServiceProvider
         $this->app->singleton(SystemSettingService::class, function ($app) {
             return new SystemSettingService;
         });
-
-        // Register export/import service
-        $this->app->singleton(
-            SystemSettingExportImportService::class,
-            function ($app) {
-                return new SystemSettingExportImportService;
-            }
-        );
     }
 
     /**

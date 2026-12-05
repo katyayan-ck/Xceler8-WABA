@@ -25,9 +25,38 @@
 <meta name="xl-upload-types" content="{{ setting('docs.allowed_mimes', '') }}">
 <link rel="stylesheet" href="{{ asset('css/xl-ui.css') }}?v={{ @filemtime(public_path('css/xl-ui.css')) }}">
 <script defer src="{{ asset('js/xl-ui.js') }}?v={{ @filemtime(public_path('js/xl-ui.js')) }}"></script>
+<script defer src="{{ asset('js/xl-theme.js') }}?v={{ @filemtime(public_path('js/xl-theme.js')) }}"></script>
+{{-- F1 help pane (DEC-094, W16b) — signed-in admin pages; the article is fetched on the first open only. `article`
+     (key + updated) drives the "new" dot on ?; tours run with Driver.js (W16c, approved in DEC-094) --}}
 @if (backpack_user())
     {{-- DEC-118: the row-action registry (icon, tone, label, tooltip) for XL.rowAction() in JS-built grid cells --}}
     <meta name="xl-row-actions" content="{{ json_encode(\App\Support\Ui\RowAction::registry()) }}">
+    @php
+        $xlHelpRoute = (string) \Illuminate\Support\Facades\Route::currentRouteName();
+        $xlHelpArticle = $xlHelpRoute !== '' ? app(\App\Services\Platform\Help\HelpService::class)->forRoute($xlHelpRoute, backpack_user(), false) : null;
+    @endphp
+    <meta name="xl-help" content="{{ json_encode(['route' => $xlHelpRoute, 'pane' => route('utils.help.pane'),
+        'search' => route('utils.help.search'), 'centre' => route('utils.help.index'), 'track' => route('utils.help.track'), 'labels' => trans('utils.help'),
+        'support' => setting('support.pane_requests', true) ? ['store' => route('utils.support.store'), 'list' => route('utils.support.mine'), 'labels' => trans('utils.support')] : null,
+        'article' => $xlHelpArticle ? ['key' => $xlHelpArticle['key'], 'updated' => (string) $xlHelpArticle['updated'], 'tour' => $xlHelpArticle['tour'] !== []] : null]) }}">
+    @if ($xlHelpArticle && $xlHelpArticle['tour'] !== [])
+        @basset('https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css')
+        @basset('https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js')
+    @endif
+    <script defer src="{{ asset('js/xl-help.js') }}?v={{ @filemtime(public_path('js/xl-help.js')) }}"></script>
+    {{-- Diagnostics for support requests (DEC-094, W16d): action / network / error buffer; html2canvas-pro (approved 03-10, BUG-232) is cached
+         by Basset here but only loaded when a screenshot is taken --}}
+    @php
+        $xlH2c = 'https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.11/dist/html2canvas-pro.min.js';
+        try {
+            \Backpack\Basset\Facades\Basset::basset($xlH2c, false);
+            $xlH2cUrl = \Backpack\Basset\Facades\Basset::isAssetCached($xlH2c) ? \Backpack\Basset\Facades\Basset::getUrl($xlH2c) : $xlH2c;
+        } catch (\Throwable $e) {
+            $xlH2cUrl = $xlH2c;
+        }
+    @endphp
+    <meta name="xl-diag" content="{{ json_encode(['route' => $xlHelpRoute, 'version' => config('app.version'), 'html2canvas' => $xlH2cUrl]) }}">
+    <script defer src="{{ asset('js/xl-diag.js') }}?v={{ @filemtime(public_path('js/xl-diag.js')) }}"></script>
 @endif
 {{-- Idle auto-logout / screen lock (go-live to-do S1 / S2) — signed-in pages only, never on the lock screen itself --}}
 @if (backpack_user() && ! request()->routeIs('admin.session.lock-screen'))
@@ -50,7 +79,13 @@
        can give their own flatpickr instances a site-format display: altInput: true, altFormat: XL.flatpickrFormat(). */
     XL.dateFormat = @json($xlDates->phpFormat());
     XL.dateTimeFormat = @json($xlDates->phpDateTimeFormat());
-    XL.flatpickrFormat = function (withTime) { return withTime ? XL.dateTimeFormat : XL.dateFormat; };
+    /* DEC-301 (owner 24-11: AM / PM in every time picker): the site format in flatpickr tokens — PHP h (01-12) = G,
+       g (1-12) = h, A / a (AM / PM) = K; the date tokens are the same in both */
+    XL.flatpickrFormat = function (withTime) {
+        var php = withTime ? XL.dateTimeFormat : XL.dateFormat, map = { h: 'G', g: 'h', A: 'K', a: 'K' };
+        return php.replace(/\\?[a-zA-Z]/g, function (t) { return t.length === 2 ? t : (map[t] || t); });
+    };
+    XL.twelveHour = /[hgAa]/.test(XL.dateTimeFormat.slice(XL.dateFormat.length).replace(/\\./g, ''));
     function isDateColumn(c) {
         var f = String(c.field || ''), h = String(c.headerName || '');
         if (c.valueFormatter || c.cellRenderer || c.xlDate === false) return false;
@@ -89,12 +124,15 @@
             rowHeight: 38,
             headerHeight: 40,
             cellHorizontalPadding: 10,
+            // owner 07-11 (DEC-249): vertical separators between columns, in the header and the body, for clear grouping
+            columnBorder: true,
+            headerColumnBorder: true,
         });
         return tablerTheme;
     }
     XL.agTheme = function () { return window.agGrid ? theme(window.agGrid) : null; };
 
-    /* Owner standing rule (05-10, "AG-Grid columns"): on every grid
+    /* Owner standing rule (05-10, the project UI rules "AG-Grid columns"): on every grid
        - columns start at their minimum: sized to their content (headers left out — long titles wrap instead);
        - numbers always show in full; text is capped at ~15 characters, the rest on hover (tooltip);
        - a column the user resizes by hand is never re-fitted; a width / flex set by the page is respected;
@@ -108,7 +146,20 @@
             v = String(v);
             return v.length > 15 && !/<[a-z][\s\S]*>/i.test(v) ? v : undefined;   // never raw HTML (action cells)
         },
+        // owner 07-11 (DEC-249): the cells of a column whose values are all numbers are right-aligned (headers stay centred)
+        cellClassRules: { 'xl-num': function (p) { return !!(p.api && p.api.__xlNumCols && p.column && p.api.__xlNumCols[p.column.getColId()]); } },
     };
+    /* Mark the numeric columns of a grid (from its data) and redraw their cells right-aligned. */
+    function alignNumbers(api) {
+        if (!api || api.isDestroyed && api.isDestroyed() || !api.getColumns) return;
+        var marks = {}, changed = false, old = api.__xlNumCols || {};
+        (api.getColumns() || []).forEach(function (c) {
+            if (numeric(api, c)) marks[c.getColId()] = true;
+            if (!!marks[c.getColId()] !== !!old[c.getColId()]) changed = true;
+        });
+        api.__xlNumCols = marks;
+        if (changed && api.refreshCells) api.refreshCells({ force: true });
+    }
     function numeric(api, col) {
         var d = col.getColDef(), type = [].concat(d.type || []);
         if (type.indexOf('numericColumn') >= 0 || type.indexOf('rightAligned') >= 0) return true;
@@ -188,7 +239,7 @@
                     if (e.finished && e.source === 'uiColumnResized') (e.columns || [e.column]).forEach(function (c) { if (c) api.__xlUserSized[c.getColId()] = true; });
                 });
                 ['firstDataRendered', 'rowDataUpdated'].forEach(function (ev) {
-                    api.addEventListener(ev, function () { setTimeout(function () { fitColumns(api); }, 0); });
+                    api.addEventListener(ev, function () { setTimeout(function () { alignNumbers(api); fitColumns(api); }, 0); });
                 });
             }
             return api;

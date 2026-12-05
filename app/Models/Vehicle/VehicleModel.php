@@ -6,6 +6,7 @@ use App\Models\BaseModel;
 use App\Models\Traits\HasColumnTransformations;
 use App\Services\Vehicle\VehicleModelService;
 use Backpack\CRUD\app\Models\Traits\CrudTrait;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -53,8 +54,12 @@ class VehicleModel extends BaseModel implements Auditable
 
     // ── Relationships ─────────────────────────────────────────────
 
-    /** The model's segment (by code). */
-    public function segment()
+    /**
+     * The model's segment (by code).
+     *
+     * @return BelongsTo<Segment, $this>
+     */
+    public function segment(): BelongsTo
     {
         return $this->belongsTo(
             Segment::class,
@@ -63,8 +68,12 @@ class VehicleModel extends BaseModel implements Auditable
         );
     }
 
-    /** The model's sub-segment (by code). */
-    public function subSegment()
+    /**
+     * The model's sub-segment (by code).
+     *
+     * @return BelongsTo<SubSegment, $this>
+     */
+    public function subSegment(): BelongsTo
     {
         return $this->belongsTo(
             SubSegment::class,

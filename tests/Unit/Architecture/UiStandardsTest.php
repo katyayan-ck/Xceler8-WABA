@@ -5,9 +5,10 @@ namespace Tests\Unit\Architecture;
 use PHPUnit\Framework\TestCase;
 
 /**
- * UI standards (DEC-066 / DEC-097 item 5; to-do Q7 / U2 / W19e): Blade views style with Tabler tokens
+ * UI standards (the project UI rules, DEC-066 / DEC-097 item 5; to-do Q7 / U2 / W19e): Blade views style with Tabler tokens
  * and use the UI-kit components — no hex colours in styles, no `bg-white`, no inline `<style>` blocks, no native date
- * inputs (`<x-ui.date>`), no bare file inputs (`<x-ui.upload>`) and no list boxes (`<x-ui.select multiple>`).
+ * inputs (`<x-ui.date>`), no bare file inputs (`<x-ui.upload>`) and no list boxes (`<x-ui.select multiple>`); since
+ * DEC-162 also no Bootstrap 4 classes and no inline `style=""` attributes (the legacy counts are in the baseline).
  *
  * The legacy views are listed per file and rule in `ui-standards-baseline.json`. Like the DB-facade guard this is a
  * ratchet: a view may never gain a violation, a new view may never add one, and a converted view must lower its counts.
@@ -20,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 class UiStandardsTest extends TestCase
 {
     /** Views exempt by design (path fragments). */
-    private const EXEMPT = ['errors/', 'emails/', 'mail/', 'pdf', 'print'];
+    private const EXEMPT = ['errors/', 'emails/', 'mail/', 'pdf', 'print', 'components/ui/'];   // components/ui = the kit's own controls
 
     public function test_no_view_adds_a_ui_standard_violation_beyond_the_legacy_baseline(): void
     {
@@ -60,6 +61,9 @@ class UiStandardsTest extends TestCase
             }
         }
         foreach ($baseline as $file => $counts) {
+            if (! file_exists(resource_path('views/'.$file))) {
+                continue;   // DEC-355: a view this copy does not carry (the WABA edition) — nothing to lower
+            }
             foreach ($counts as $rule => $allowed) {
                 if (($found[$file][$rule] ?? 0) < $allowed) {
                     $problems[] = "{$file}: {$rule} now ".($found[$file][$rule] ?? 0)." (baseline {$allowed}) — lower the baseline (see the class doc)";
@@ -109,7 +113,31 @@ class UiStandardsTest extends TestCase
             'native-date' => preg_match_all('/<input\b[^>]*\btype\s*=\s*["\'](?:date|datetime-local)["\']/i', $view),
             'file-input' => preg_match_all('/<input\b[^>]*\btype\s*=\s*["\']file["\']/i', $view),
             'list-box' => preg_match_all('/<select\b[^>]*\bmultiple\b/i', $view),
+            'bootstrap4-class' => $this->bootstrap4Classes($view),
+            'inline-style' => count($attributes[0]),
         ];
+    }
+
+    /**
+     * Bootstrap-4-only class tokens inside class attributes (DEC-162): `ml-* / mr-* / pl-* / pr-*`, `float-` / `text-`
+     * `left|right`, `badge-{colour}`, `badge-pill`, `btn-block`, `no-gutters`, `font-weight-*`, `font-italic`,
+     * `sr-only`, `custom-select / -control / -checkbox / -radio / -switch`, `input-group-prepend / -append`.
+     * `form-group` is not counted: Backpack 7 fields and xl-ui still use it.
+     */
+    private function bootstrap4Classes(string $view): int
+    {
+        $bp = '(?:(?:sm|md|lg|xl|xxl)-)?';
+        $token = '/(?<![\w-])(?:[mp][lr]-'.$bp.'(?:auto|n?[0-5])|(?:float|text)-'.$bp.'(?:left|right)'
+            .'|badge-(?:primary|secondary|success|danger|warning|info|light|dark)|badge-pill|btn-block|no-gutters'
+            .'|font-weight-(?:bold|normal|light|bolder)|font-italic|sr-only|custom-(?:select|control|checkbox|radio|switch)'
+            .'|input-group-(?:prepend|append))(?![\w-])/';
+        $n = 0;
+        preg_match_all('/\bclass\s*=\s*"([^"]*)"/i', $view, $classes);
+        foreach ($classes[1] as $value) {
+            $n += (int) preg_match_all($token, (string) preg_replace('/\{\{.*?\}\}|\{!!.*?!!\}/s', '', $value));
+        }
+
+        return $n;
     }
 
     private static function advice(string $rule): string
@@ -118,6 +146,8 @@ class UiStandardsTest extends TestCase
             'hex-colour', 'bg-white' => 'use Tabler tokens (var(--tblr-*), bg-body, text-body-secondary)',
             'style-block' => 'move the CSS to public/css/xl-ui.css or xl-theme.css',
             'native-date' => 'use <x-ui.date>',
+            'bootstrap4-class' => 'use the Bootstrap 5 class (ms-/me-/ps-/pe-, float-end, text-end, fw-bold, rounded-pill, bg-*, w-100 …)',
+            'inline-style' => 'use a utility class or a class in public/css/xl-ui.css (tokens only)',
             'file-input' => 'use <x-ui.upload>',
             default => 'use <x-ui.select multiple>',
         };

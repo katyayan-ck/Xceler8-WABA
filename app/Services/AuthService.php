@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Laravel\Sanctum\PersonalAccessToken;
 use Throwable;
 
 /**
@@ -416,6 +417,42 @@ class AuthService
      * @param  string  $mobile  Mobile number
      * @return bool True if valid format
      */
+    /**
+     * A device check refused a token whose device row is gone (ValidateDevice): logged here — DEC-177, the attempt log
+     * has one writer.
+     */
+    public function logDeviceRefused(User $user, Request $request, string $reason): void
+    {
+        OtpAttemptLog::create([
+            'user_id' => $user->id,
+            'mobile' => (string) ($user->primary_mobile ?? ''),
+            'action' => 'locked',
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'reason' => $reason,
+            'created_by' => $user->id,
+        ]);
+    }
+
+    /** A device was used (ValidateDevice): its last-active time — DEC-177, device sessions have one writer. */
+    public function touchDevice(DeviceSession $device, int $userId): void
+    {
+        $device->update(['last_active_at' => now(), 'updated_by' => $userId]);
+    }
+
+    /**
+     * Sign one app device out (My Account → Sessions, WebSessionService): every Sanctum token bound to it
+     * (`device_id:<id>` ability) and its device row go.
+     */
+    public function revokeDevice(User $user, DeviceSession $device): void
+    {
+        $deviceId = (string) $device->getAttribute('device_id');
+        $user->tokens()->get()
+            ->filter(fn (PersonalAccessToken $t) => in_array("device_id:{$deviceId}", (array) $t->getAttribute('abilities'), true))
+            ->each->delete();
+        $device->delete();
+    }
+
     private function isValidMobile(string $mobile): bool
     {
         // Remove any non-digit characters
@@ -590,26 +627,6 @@ class AuthService
                 403
             );
         }
-    }
-
-    /**
-     * Create device session
-     */
-    private function createDeviceSession(User $user, string $deviceId, string $deviceName, string $platform): DeviceSession
-    {
-        return DeviceSession::updateOrCreate(
-            [
-                'user_id' => $user->id,
-                'device_id' => $deviceId,
-            ],
-            [
-                'device_name' => $deviceName,
-                'platform' => $platform,
-                'last_active_at' => now(),
-                'created_by' => $user->id,
-                'updated_by' => $user->id,
-            ]
-        );
     }
 
     /** A sign-in limit from its site setting (at least 1). */

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +38,7 @@ class CheckIfAdmin
     {
         // Emergency coarse-grained gate: only internal staff (user_type = 'Emp')
         // may reach the /admin panel. Per-controller RBAC is separate, later work.
-        return $user
+        return $user instanceof User
             && $user->user_type === 'Emp'
             && (bool) $user->is_active;
     }

@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\Utilities\Settings\SystemSetting;
-use Illuminate\Support\Facades\Validator;
+use App\Services\Platform\Settings\SettingsService;
 
 /**
  * SystemSettingService
@@ -14,11 +14,13 @@ use Illuminate\Support\Facades\Validator;
 class SystemSettingService
 {
     /**
-     * Get a single setting value
+     * A single setting's value — through SettingsService, the one reader (stored row, else the seed in
+     * `config('platform.settings')`, else $default; typed as the setting says). DEC-207 F-08: this used to read the model
+     * directly, which ignored the seeds, cached the first caller's default forever and returned bool settings as "0" / "1".
      */
     public function get(string $key, mixed $default = null): mixed
     {
-        return SystemSetting::get($key, $default);
+        return app(SettingsService::class)->get($key, $default);
     }
 
     /**
@@ -43,35 +45,6 @@ class SystemSettingService
     public function topic(string $topic): array
     {
         return SystemSetting::getByTopic($topic);
-    }
-
-    /**
-     * Set a setting value with validation
-     */
-    public function set(string $key, mixed $value, ?string $topic = null): SystemSetting
-    {
-        $setting = SystemSetting::where('key', $key)->first();
-
-        if (! $setting) {
-            throw new \InvalidArgumentException("Setting '{$key}' does not exist");
-        }
-
-        // Validate value if rules exist
-        if ($setting->validation_rules) {
-            $rules = [
-                'value' => $setting->validation_rules,
-            ];
-
-            $validator = Validator::make(['value' => $value], $rules);
-
-            if ($validator->fails()) {
-                throw new \InvalidArgumentException(
-                    "Validation failed for '{$key}': ".implode(', ', $validator->errors()->all())
-                );
-            }
-        }
-
-        return SystemSetting::set($key, $value, $topic);
     }
 
     /**
@@ -122,24 +95,6 @@ class SystemSettingService
     }
 
     /**
-     * Bulk set multiple settings
-     */
-    public function setMultiple(array $settings): array
-    {
-        $saved = [];
-
-        foreach ($settings as $key => $value) {
-            try {
-                $saved[$key] = $this->set($key, $value);
-            } catch (\Exception $e) {
-                \Log::warning("Failed to set setting '{$key}': {$e->getMessage()}");
-            }
-        }
-
-        return $saved;
-    }
-
-    /**
      * Get settings as key-value for environment variables
      */
     public function getAsEnv(): array
@@ -169,6 +124,14 @@ class SystemSettingService
     public function getDealershipSettings(): array
     {
         return SystemSetting::getByTopic('dealership');
+    }
+
+    /**
+     * Get pricing-specific settings
+     */
+    public function getPricingSettings(): array
+    {
+        return SystemSetting::getByTopic('pricing');
     }
 
     /**

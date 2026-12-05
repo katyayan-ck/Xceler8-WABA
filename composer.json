@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "bmpl/xceler8",
     "type": "project",
-    "description": "Xceler8 WABA — enquiry data, campaign audiences and the WhatsApp enquiry service for BMPL WhatsApp campaigns.",
+    "description": "Xceler8 — BMPL dealership management system (enquiry, quotation, booking, pricing, org/IAM).",
     "keywords": [
         "dms",
         "dealership",
@@ -15,8 +15,8 @@
         "backpack/crud": "^7.0",
         "backpack/theme-tabler": "^2.0",
         "barryvdh/laravel-dompdf": "^3.1",
+        "darkaonline/l5-swagger": "^9.0",
         "google/apiclient": "^2.19",
-        "google/cloud-vision": "^2.1",
         "kalnoy/nestedset": "^6.0",
         "kreait/firebase-php": "^7.24",
         "laravel/framework": "^12.0",

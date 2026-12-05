@@ -23,18 +23,16 @@ class AdminAuthGuardTest extends TestCase
         Route::middleware(array_merge((array) config('backpack.base.web_middleware', 'web'), (array) config('backpack.base.middleware_key', 'admin')))
             ->get('admin/__guard-probe', fn () => response()->json([
                 'auth_id' => auth()->id(),
-                'gate' => Gate::allows('sys.dash.vw'),
-                'backpack_can' => backpack_user()->can('sys.dash.vw'),
+                'gate' => Gate::allows('utl.docs.vw'),
+                'backpack_can' => backpack_user()->can('utl.docs.vw'),
             ]));
     }
 
     public function test_admin_requests_resolve_the_backpack_user_for_auth_and_gate(): void
     {
-        $user = User::where('is_active', 1)->get()
-            ->first(fn (User $u) => ! $u->isSuperAdmin() && $u->hasPermissionTo('sys.dash.vw'));
-        if (! $user) {
-            $this->markTestSkipped('No non-superadmin user with sys.dash.vw.');
-        }
+        // DEC-218: no designation holds utl.docs.vw any more — the test gives it to its own user
+        $user = User::create(['username' => 'guard_'.uniqid(), 'password' => bcrypt('password'), 'user_type' => 'Emp', 'is_active' => 1]);
+        $user->givePermissionTo('utl.docs.vw');
 
         $this->actingAs($user, 'backpack')
             ->get('/admin/__guard-probe')

@@ -11,6 +11,7 @@ use App\Models\Vehicle\Segment;
 use App\Models\Vehicle\SubSegment;
 use App\Models\Vehicle\Variant;
 use App\Models\Vehicle\VehicleModel;
+use App\Support\Workbook\WorkbookLists;
 use Illuminate\Support\Str;
 
 /**
@@ -176,8 +177,8 @@ class OrgScopeService
     }
 
     /**
-     * Resolve an export dropdown label `Name (CODE)` (or a plain code/name) to its code.
-     * The trailing parenthesised part is tried as a code first, then the whole value.
+     * Resolve an export dropdown label `CODE : Name` (DEC-173), an older `Name (CODE)`, or a plain code / name to its
+     * code. The label's code part is tried first, then the trailing parenthesised part, then the whole value.
      */
     public static function resolveLabel(string $type, ?string $value): ?string
     {
@@ -185,6 +186,13 @@ class OrgScopeService
             return null;
         }
 
+        // DEC-173: an export label `CODE : Name` (or an older `CODE — Name`) — the code part
+        if (WorkbookLists::isLabel(trim($value))) {
+            $code = self::resolveCode($type, (string) WorkbookLists::code(trim($value)));
+            if ($code) {
+                return $code;
+            }
+        }
         if (preg_match('/\(([^()]+)\)\s*$/', trim($value), $m)) {
             $code = self::resolveCode($type, $m[1]);
             if ($code) {

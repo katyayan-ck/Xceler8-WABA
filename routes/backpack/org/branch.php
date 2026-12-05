@@ -11,5 +11,5 @@ use App\Http\Controllers\Admin\Org\Branch\BranchCrudController;
 use App\Support\Routing\AdminRoutes;
 
 AdminRoutes::group(function () {
-    AdminRoutes::listOnly('org/branch', 'org.branch', BranchCrudController::class);   // index, store, create, search, destroy, update, details, edit
+    AdminRoutes::crud('org/branch', 'org.branch', BranchCrudController::class, ['index' => 'org.brch.vw', 'store' => 'org.brch.cr', 'create' => 'org.brch.cr', 'search' => 'org.brch.vw', 'destroy' => 'org.brch.dl', 'update' => 'org.brch.ed', 'showDetailsRow' => 'org.brch.vw', 'edit' => 'org.brch.ed']);   // DEC-151 #2   // index, store, create, search, destroy, update, details, edit
 });

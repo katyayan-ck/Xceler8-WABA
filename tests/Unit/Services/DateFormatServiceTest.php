@@ -4,8 +4,11 @@ namespace Tests\Unit\Services;
 
 use App\Models\Utilities\Settings\SystemSetting;
 use App\Services\DateFormatService;
+use App\Services\Platform\Settings\SettingsService;
 use App\Services\SystemSettingService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class DateFormatServiceTest extends TestCase
@@ -20,9 +23,16 @@ class DateFormatServiceTest extends TestCase
         $this->service = new DateFormatService(new SystemSettingService);
     }
 
+    /** Set the site date format through the settings' one write path (DEC-177) and drop the cached value. */
+    private function siteFormat(string $format): void
+    {
+        app(SettingsService::class)->set('display.date_format', $format);
+        Cache::forget('setting.display.date_format');
+    }
+
     public function test_format_uses_the_configured_site_setting(): void
     {
-        SystemSetting::ensure('display.date_format', 'd-M-Y', 'string', 'Date Display Format');
+        $this->siteFormat('d-M-Y');
 
         $this->assertSame('23-Sep-2026', $this->service->format('2026-09-23'));
     }
@@ -30,15 +40,15 @@ class DateFormatServiceTest extends TestCase
     public function test_format_falls_back_to_default_when_setting_missing(): void
     {
         SystemSetting::where('key', 'display.date_format')->delete();
-        \Illuminate\Support\Facades\Cache::forget('setting.display.date_format');
+        Cache::forget('setting.display.date_format');
 
         $this->assertSame('23-Sep-2026', $this->service->format('2026-09-23'));
     }
 
     public function test_format_respects_a_changed_site_setting(): void
     {
-        SystemSetting::ensure('display.date_format', 'd-M-Y', 'string', 'Date Display Format');
-        SystemSetting::set('display.date_format', 'Y-m-d');
+        app(SettingsService::class)->set('display.date_format', 'Y-m-d');   // the settings' one write path (DEC-177)
+        Cache::forget('setting.display.date_format');
 
         $this->assertSame('2026-09-23', $this->service->format('2026-09-23'));
     }
@@ -57,8 +67,8 @@ class DateFormatServiceTest extends TestCase
 
     public function test_format_accepts_a_carbon_instance(): void
     {
-        SystemSetting::ensure('display.date_format', 'd-M-Y', 'string', 'Date Display Format');
+        $this->siteFormat('d-M-Y');
 
-        $this->assertSame('23-Sep-2026', $this->service->format(\Carbon\Carbon::parse('2026-09-23')));
+        $this->assertSame('23-Sep-2026', $this->service->format(Carbon::parse('2026-09-23')));
     }
 }

@@ -1,47 +1,75 @@
 @extends('admin.dev.ui._layout')
 
 @section('kit')
-@php $colours = ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'dark']; @endphp
 <div class="row row-cards">
 
-    {{-- Buttons --}}
+    {{-- Buttons — DEC-290 (owner 24-11): ONE style everywhere: outlined in its colour, icon + short label, small or regular --}}
     <div class="col-12">
         <div class="card">
-            <div class="card-header"><h3 class="card-title">Buttons</h3></div>
+            <div class="card-header"><h3 class="card-title">Buttons — the one style (DEC-290)</h3></div>
             <div class="card-body">
+                <p class="text-body-secondary small mb-3">
+                    Every button is outlined on the card: border and text in its colour (grey for secondary), its icon before a
+                    short label, a light tint on hover. Write plain Tabler classes — <code>btn btn-sm btn-outline-success</code>,
+                    <code>btn btn-primary</code> — with <code>&lt;i class="la la-…"&gt;&lt;/i&gt;&lt;span&gt;Label&lt;/span&gt;</code>; the shared
+                    stylesheet gives every variant this look. Small (<code>btn-sm</code>) in tables, toolbars and cards; regular for a
+                    form's main action. No large, filled, pill or picture buttons.
+                </p>
+                <h4 class="mb-2">Colours (small)</h4>
                 <div class="d-flex flex-wrap gap-2 mb-3">
-                    @foreach ($colours as $c) <button type="button" class="btn btn-{{ $c }}">{{ ucfirst($c) }}</button> @endforeach
-                    <button type="button" class="btn">Default</button>
-                    <button type="button" class="btn btn-link">Link</button>
+                    <button type="button" class="btn btn-sm btn-primary"><i class="la la-save" aria-hidden="true"></i><span>Save</span></button>
+                    <button type="button" class="btn btn-sm btn-success"><i class="la la-sync-alt" aria-hidden="true"></i><span>Run</span></button>
+                    <button type="button" class="btn btn-sm btn-secondary"><i class="la la-history" aria-hidden="true"></i><span>History</span></button>
+                    <button type="button" class="btn btn-sm btn-danger"><i class="la la-trash-alt" aria-hidden="true"></i><span>Delete</span></button>
+                    <button type="button" class="btn btn-sm btn-warning"><i class="la la-hand-paper" aria-hidden="true"></i><span>Hold</span></button>
+                    <button type="button" class="btn btn-sm btn-info"><i class="la la-eye" aria-hidden="true"></i><span>View</span></button>
+                    <button type="button" class="btn btn-sm btn-indigo"><i class="la la-tasks" aria-hidden="true"></i><span>Process</span></button>
+                    <button type="button" class="btn btn-sm btn-teal"><i class="la la-file-invoice-dollar" aria-hidden="true"></i><span>Receipt</span></button>
+                    <button type="button" class="btn btn-sm btn-purple"><i class="la la-paper-plane" aria-hidden="true"></i><span>Send</span></button>
+                    <button type="button" class="btn btn-sm"><i class="la la-filter" aria-hidden="true"></i><span>Plain (no colour class)</span></button>
+                    <button type="button" class="btn btn-sm btn-link">Link</button>
                 </div>
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    @foreach ($colours as $c) <button type="button" class="btn btn-outline-{{ $c }}">{{ ucfirst($c) }}</button> @endforeach
-                </div>
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    @foreach ($colours as $c) <button type="button" class="btn btn-ghost-{{ $c }}">{{ ucfirst($c) }}</button> @endforeach
-                </div>
+                <h4 class="mb-2">Sizes and states</h4>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                    <button type="button" class="btn btn-primary"><i class="la la-plus me-1"></i>With icon</button>
-                    <button type="button" class="btn btn-icon btn-primary" aria-label="Add"><i class="la la-plus"></i></button>
-                    <button type="button" class="btn btn-icon" aria-label="Settings"><i class="la la-cog"></i></button>
-                    <button type="button" class="btn btn-pill btn-success">Pill</button>
-                    <button type="button" class="btn btn-square">Square</button>
-                    <button type="button" class="btn btn-primary btn-loading">Loading</button>
-                    <button type="button" class="btn btn-primary" disabled>Disabled</button>
-                    <button type="button" class="btn btn-sm">Small</button>
-                    <button type="button" class="btn btn-lg">Large</button>
+                    <button type="button" class="btn btn-primary"><i class="la la-save" aria-hidden="true"></i><span>Regular — a form's main action</span></button>
+                    <button type="button" class="btn"><span>Cancel</span></button>
+                    <button type="button" class="btn btn-sm btn-success" disabled><i class="la la-upload" aria-hidden="true"></i><span>Disabled</span></button>
+                    <button type="button" class="btn btn-sm btn-primary btn-loading"><span>Loading</span></button>
+                    <button type="button" class="btn btn-sm btn-icon btn-secondary" aria-label="Settings"><i class="la la-cog" aria-hidden="true"></i></button>
+                    <span class="text-body-secondary small">icon-only only where a cell has no room — with an <code>aria-label</code></span>
                 </div>
+                <h4 class="mb-2">Row actions — from the registry (<code>&lt;x-ui.row-action&gt;</code>, <code>RowAction</code>, <code>XL.rowAction</code>)</h4>
+                <div class="xl-row-actions mb-2">
+                    <x-ui.row-action action="view" href="#" />
+                    <x-ui.row-action action="edit" href="#" />
+                    <x-ui.row-action action="history" href="#" />
+                    <x-ui.row-action action="run_import" />
+                    <x-ui.row-action action="hold" />
+                    <x-ui.row-action action="delete" />
+                </div>
+                <div class="xl-row-actions mb-2">
+                    <x-ui.row-action action="blank_format" href="#" />
+                    <x-ui.row-action action="current_data" href="#" />
+                    <x-ui.row-action action="download" text="Export" href="#" />
+                    <x-ui.row-action action="edit" text="0" href="#" />
+                </div>
+                <p class="text-body-secondary small mb-3">
+                    Same action = same icon, colour and label everywhere; the tooltip explains it. <code>text="Export"</code> gives a
+                    screen's own label, <code>text="0"</code> an icon-only button. Downloads carry the round download icon, its colour
+                    = the kind of file (blue result, light blue format, green data).
+                </p>
+                <h4 class="mb-2">List toolbar exports</h4>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button type="button" class="btn btn-sm btn-outline-success"><i class="la la-file-excel" aria-hidden="true"></i><span>Excel</span></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger"><i class="la la-file-pdf" aria-hidden="true"></i><span>PDF</span></button>
+                </div>
+                <h4 class="mb-2">Groups and menus</h4>
                 <div class="d-flex flex-wrap gap-2">
                     <div class="btn-group" role="group" aria-label="Period">
-                        <button type="button" class="btn active">Day</button><button type="button" class="btn">Week</button><button type="button" class="btn">Month</button>
-                    </div>
-                    <div class="btn-list">
-                        <button type="button" class="btn btn-facebook btn-icon" aria-label="Facebook"><i class="la la-facebook"></i></button>
-                        <button type="button" class="btn btn-twitter btn-icon" aria-label="Twitter"><i class="la la-twitter"></i></button>
-                        <button type="button" class="btn btn-google btn-icon" aria-label="Google"><i class="la la-google"></i></button>
+                        <button type="button" class="btn btn-sm active">Day</button><button type="button" class="btn btn-sm">Week</button><button type="button" class="btn btn-sm">Month</button>
                     </div>
                     <div class="dropdown">
-                        <button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" type="button">Split actions</button>
+                        <button class="btn btn-sm btn-primary dropdown-toggle" data-bs-toggle="dropdown" type="button"><i class="la la-bolt" aria-hidden="true"></i><span>Actions</span></button>
                         <div class="dropdown-menu">
                             <span class="dropdown-header">Quick actions</span>
                             <a class="dropdown-item" href="#"><i class="la la-file-pdf me-2"></i>Download PDF <span class="badge bg-primary-lt ms-auto">new</span></a>
@@ -72,7 +100,7 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2 mb-3">
                     <span class="badge badge-outline text-primary">Outline</span>
-                    <span class="badge badge-pill bg-red">12</span>
+                    <span class="badge rounded-pill bg-red">12</span>
                     <span class="badge bg-green badge-dot" aria-label="online"></span>
                     <span class="status status-green"><span class="status-dot status-dot-animated"></span>Live</span>
                     <span class="status status-orange"><span class="status-dot"></span>Pending</span>
@@ -118,11 +146,11 @@
         <div class="card h-100">
             <div class="card-header"><h3 class="card-title">Alerts</h3></div>
             <div class="card-body">
-                @foreach (['success' => ['la-check-circle', 'Booking confirmed', 'Receipt RCPT/0192 was issued.'], 'info' => ['la-info-circle', 'Price list updated', 'New prices apply from tomorrow.'], 'warning' => ['la-exclamation-triangle', 'KYC pending', 'Aadhaar copy is missing.'], 'danger' => ['la-times-circle', 'Payment failed', 'The bank rejected the mandate.']] as $type => [$icon, $title, $text])
+                @foreach (['success' => ['la-check-circle', 'Booking confirmed', 'Receipt RCPT/0192 was issued.'], 'info' => ['la-info-circle', 'Price list updated', 'New prices apply from tomorrow.'], 'warning' => ['la-exclamation-triangle', 'KYC pending', 'Aadhaar copy is missing.'], 'danger' => ['la-times-circle', 'Payment failed', 'The bank rejected the mandate.']] as $type => [$icon, $heading, $text])
                     <div class="alert alert-{{ $type }} {{ $type === 'danger' ? 'alert-dismissible' : '' }}" role="alert">
                         <div class="d-flex gap-2">
                             <i class="la {{ $icon }} fs-2"></i>
-                            <div><h4 class="alert-title">{{ $title }}</h4><div class="text-secondary">{{ $text }}</div></div>
+                            <div><h4 class="alert-title">{{ $heading }}</h4><div class="text-secondary">{{ $text }}</div></div>
                         </div>
                         @if ($type === 'danger') <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a> @endif
                     </div>
@@ -221,13 +249,13 @@
             <div class="card-header"><h3 class="card-title">Timeline</h3></div>
             <div class="card-body">
                 <ul class="timeline">
-                    @foreach ([['la-user-plus', 'bg-blue', 'Enquiry created', 'Walk-in at Jaipur showroom', '2026-09-20 11:05'], ['la-file-invoice', 'bg-purple', 'Quote shared', 'Nexon Creative + · ₹ 9.42 L on-road', '2026-09-22 16:40'], ['la-gavel', 'bg-orange', 'Extra discount approved', 'GM countered ₹ 6,000', '2026-09-23 12:10'], ['la-check', 'bg-green', 'Booked', 'Receipt RCPT/0192 · ₹ 21,000', '2026-09-26 18:25']] as [$icon, $bg, $title, $text, $at])
+                    @foreach ([['la-user-plus', 'bg-blue', 'Enquiry created', 'Walk-in at Jaipur showroom', '2026-09-20 11:05'], ['la-file-invoice', 'bg-purple', 'Quote shared', 'Nexon Creative + · ₹ 9.42 L on-road', '2026-09-22 16:40'], ['la-gavel', 'bg-orange', 'Extra discount approved', 'GM countered ₹ 6,000', '2026-09-23 12:10'], ['la-check', 'bg-green', 'Booked', 'Receipt RCPT/0192 · ₹ 21,000', '2026-09-26 18:25']] as [$icon, $bg, $heading, $text, $at])
                         <li class="timeline-event">
                             <div class="timeline-event-icon {{ $bg }} text-white"><i class="la {{ $icon }}"></i></div>
                             <div class="card timeline-event-card">
                                 <div class="card-body">
                                     <div class="text-secondary float-end small">@sitedatetime($at)</div>
-                                    <h4 class="mb-1">{{ $title }}</h4>
+                                    <h4 class="mb-1">{{ $heading }}</h4>
                                     <p class="text-secondary mb-0">{{ $text }}</p>
                                 </div>
                             </div>

@@ -6,7 +6,25 @@ use App\Models\BaseModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** An in-app notification (inbox kind N), with priority, payload (deep link, action) and FCM delivery flags. */
+/**
+ * An in-app notification (inbox kind N), with priority, payload (deep link, action) and FCM delivery flags.
+ *
+ * @property mixed $kind
+ * @property mixed $payload
+ * @property mixed $type
+ * @property mixed $user_id
+ * @property mixed $title
+ * @property mixed $description
+ * @property mixed $category
+ * @property mixed $priority
+ * @property mixed $reference_type
+ * @property mixed $reference_id
+ * @property mixed $is_read
+ * @property mixed $read_at
+ * @property mixed $is_sent_via_fcm
+ * @property mixed $sent_at
+ * @property mixed $created_at
+ */
 class Notification extends BaseModel
 {
     protected $table = 'xlr8_utils_noty_notification';
@@ -49,13 +67,21 @@ class Notification extends BaseModel
 
     // ========== RELATIONSHIPS ==========
 
-    /** The notification's recipient. */
+    /**
+     * The notification's recipient.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    /** The user who caused it. */
+    /**
+     * The user who caused it.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
@@ -79,6 +105,12 @@ class Notification extends BaseModel
     public function scopeByType($query, string $type)
     {
         return $query->where('type', $type);
+    }
+
+    /** Notifications of one category (the API's `category` filter called this scope before it existed, DEC-161). */
+    public function scopeByCategory($query, string $category)
+    {
+        return $query->where('category', $category);
     }
 
     /** Notifications of one priority. */
@@ -112,48 +144,6 @@ class Notification extends BaseModel
     }
 
     // ========== METHODS ==========
-
-    /** Mark it read (with the time). */
-    public function markAsRead(): self
-    {
-        $this->update([
-            'is_read' => true,
-            'read_at' => now(),
-            'updated_by' => auth()->id(),
-        ]);
-
-        // Update master count
-        $this->user->notificationsMaster?->decrementUnreadCount();
-
-        return $this;
-    }
-
-    /** Mark it unread again. */
-    public function markAsUnread(): self
-    {
-        $this->update([
-            'is_read' => false,
-            'read_at' => null,
-            'updated_by' => auth()->id(),
-        ]);
-
-        // Update master count
-        $this->user->notificationsMaster?->incrementUnreadCount();
-
-        return $this;
-    }
-
-    /** Mark it pushed via FCM (with the time). */
-    public function markAsSent(): self
-    {
-        $this->update([
-            'is_sent_via_fcm' => true,
-            'sent_at' => now(),
-            'updated_by' => auth()->id(),
-        ]);
-
-        return $this;
-    }
 
     /** The deep link from the payload, or null. */
     public function getDeepLink(): ?string

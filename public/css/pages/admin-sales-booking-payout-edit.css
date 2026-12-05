@@ -1,0 +1,20 @@
+/* Moved verbatim from resources/views/admin/sales/booking/payout-edit.blade.php (to-do 1.5 / 2.7, 13-10-2026); loaded only on that page. */
+    .readonly-field {
+        background-color: var(--tblr-bg-surface-secondary);
+        border: 1px solid var(--tblr-border-color);
+        padding: 0.375rem 0.75rem;
+        border-radius: 0.25rem;
+        color: var(--tblr-body-color);
+        pointer-events: none;
+        height: 38px;
+    }
+
+    .photo-preview {
+        margin-top: 8px;
+    }
+
+    .photo-preview img {
+        border: 1px solid var(--tblr-border-color);
+        border-radius: 4px;
+        padding: 5px;
+    }

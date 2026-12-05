@@ -6,16 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Comms\CommCall;
 use App\Models\Comms\CommOutbox;
 use App\Models\Comms\CommSandbox;
-use App\Models\Comms\WaMessage;
-use App\Models\Comms\WaThread;
 use App\Models\Utilities\Docs\Document;
 use App\Services\KeywordValueService;
-use App\Services\OrgService;
 use App\Services\Platform\Comms\ContactService;
 use App\Services\Platform\Comms\EmailService;
 use App\Services\Platform\Comms\OutboxService;
 use App\Services\Platform\Comms\TelephonyService;
-use App\Services\Platform\Comms\WhatsAppService;
 use App\Support\Result;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,15 +21,14 @@ use Prologue\Alerts\Facades\Alert;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Comms operations: outbox + sandbox viewer with resend (utl.comm.vw / utl.comm.send), WhatsApp
- * agent inbox (utl.comm.wa_inbox), call log + click-to-call + dispositions (utl.comm.call).
+ * Comms operations: outbox + sandbox viewer with resend (utl.comm.vw / utl.comm.send), call log + click-to-call +
+ * dispositions (utl.comm.call). The WhatsApp inbox is WhatsApp → Inbox of the WABA module (DEC-292).
  */
 class CommsController extends Controller
 {
     /** Inject the services this controller uses. */
     public function __construct(
         private readonly OutboxService $outbox,
-        private readonly WhatsAppService $whatsapp,
         private readonly TelephonyService $telephony,
         private readonly ContactService $contacts,
     ) {}
@@ -100,64 +95,6 @@ class CommsController extends Controller
         ]);
 
         return $this->respond($result, 'Email queued (#'.($result->get('outbox_id') ?? '?').').');
-    }
-
-    // ── WhatsApp inbox ──────────────────────────────────────────────────
-
-    /** The WhatsApp inbox by box (mine, queue, all, done) with one thread open (needs `utl.comm.wa_inbox`). */
-    public function whatsapp(Request $request, ?int $threadId = null): View
-    {
-        $this->gate('utl.comm.wa_inbox');
-        $box = in_array(strtoupper((string) $request->query('box')), ['MINE', 'QUEUE', 'ALL', 'DONE'], true) ? strtoupper($request->query('box')) : 'QUEUE';
-        $thread = $threadId ? WaThread::query()->with('assignee')->findOrFail($threadId) : null;
-        $messages = $thread ? WaMessage::query()->where('thread_id', $thread->id)->latest('id')->limit(100)->get()->reverse()->values() : collect();
-        if ($thread && $messages->isNotEmpty() && $thread->unread > 0) {
-            $this->whatsapp->markRead((int) $messages->where('direction', 'IN')->last()?->id ?: $messages->last()->id);
-            $thread->refresh();
-        }
-
-        return view('admin.utils.platform.comms.whatsapp', [
-            'title' => 'WhatsApp inbox', 'box' => $box, 'threads' => $this->whatsapp->inbox(backpack_user()->id, $box),
-            'thread' => $thread, 'messages' => $messages, 'contacts' => $this->contacts, 'team' => $thread ? OrgService::teamOptions() : [],
-            'docs' => $thread ? Document::query()->whereIn('id', $messages->pluck('doc_id')->filter())->with('media')->get()->keyBy('id') : collect(),
-        ]);
-    }
-
-    /** Reply in a WhatsApp thread: text (within the 24-hour window), template or poll (needs `utl.comm.wa_inbox`). */
-    public function whatsappSend(Request $request, int $threadId): RedirectResponse
-    {
-        $this->gate('utl.comm.wa_inbox');
-        $thread = WaThread::query()->findOrFail($threadId);
-        $data = $request->validate([
-            'mode' => 'required|in:TEXT,TEMPLATE,POLL', 'text' => 'nullable|string|max:4000', 'template' => 'nullable|string|max:120',
-            'vars_json' => 'nullable|string|max:5000', 'question' => 'nullable|string|max:250', 'options' => 'nullable|string|max:1000',
-        ]);
-        $options = ['to' => '+'.$thread->wa_id, 'ref_type' => $thread->ref_type, 'ref_id' => $thread->ref_id];
-        $options += match ($data['mode']) {
-            'TEMPLATE' => ['template' => $data['template'], 'vars' => (array) json_decode((string) ($data['vars_json'] ?? '{}'), true)],
-            'POLL' => ['type' => 'POLL', 'poll' => ['question' => $data['question'], 'options' => array_values(array_filter(array_map('trim', explode("\n", (string) $data['options']))))]],
-            default => ['type' => 'TEXT', 'text' => $data['text'], 'raw' => true],
-        };
-
-        return $this->respond($this->whatsapp->send($options, backpack_user()->id), 'Message queued.');
-    }
-
-    /** Assign, label or link a WhatsApp thread to a record (needs `utl.comm.wa_inbox`). */
-    public function whatsappManage(Request $request, int $threadId): RedirectResponse
-    {
-        $this->gate('utl.comm.wa_inbox');
-        $data = $request->validate([
-            'assigned_to' => 'nullable|integer', 'label' => 'nullable|in:OPEN,PENDING,DONE',
-            'ref_type' => 'nullable|string|max:30', 'ref_id' => 'nullable|integer|required_with:ref_type',
-        ]);
-        if (! empty($data['ref_type'])) {
-            $linked = $this->whatsapp->link($threadId, $data['ref_type'], (int) $data['ref_id'], backpack_user()->id);
-            if (! $linked->ok) {
-                return $this->respond($linked, '');
-            }
-        }
-
-        return $this->respond($this->whatsapp->assign($threadId, isset($data['assigned_to']) ? (int) $data['assigned_to'] : null, $data['label'] ?? null), 'Conversation updated.');
     }
 
     // ── Calls ───────────────────────────────────────────────────────────

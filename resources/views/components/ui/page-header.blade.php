@@ -1,6 +1,6 @@
 @props(['title', 'pretitle' => null, 'pretitleUrl' => null])
 {{--
-    The one standard page header (UI rule "Dense, standard form screens") — the `xl-page-head` look the
+    The one standard page header (the project UI rules "Dense, standard form screens"; to-do 1.4) — the `xl-page-head` look the
     newer screens use (Settings, vehicle content, bulk users): a small upper-case eyebrow (module · list, optionally a link
     back), the title, and the actions on the right (the slot, an `xl-toolbar`).
     <x-ui.page-header title="Edit branch" pretitle="Organisation · Branches" :pretitle-url="route('org.branch.index')">

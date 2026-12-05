@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\IAM\AccountLockService;
 use App\Services\Platform\Settings\SettingsService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
@@ -50,10 +51,15 @@ class AdminLoginLockoutTest extends TestCase
             ->assertSessionHasErrors('username');
         $this->assertGuest('backpack');
 
-        // an administrator unlocks it (lite has no Users screen actions, to-do 1.23: the service call)
-        $this->assertTrue(app(AccountLockService::class)->unlock($user));
+        // a user admin unlocks it from Org → Users
+        $admin = User::create(['username' => 'lock_admin_'.uniqid(), 'password' => bcrypt('x'), 'user_type' => 'Emp', 'is_active' => 1]);
+        Permission::firstOrCreate(['name' => 'org.user.ed', 'guard_name' => 'web']);
+        $admin->givePermissionTo('org.user.ed');
+        $this->app['auth']->guard('backpack')->setUser($admin);
+        $this->post(route('org.user.unlock', ['id' => $user->id]))->assertRedirect();
         $this->assertFalse(app(AccountLockService::class)->isLocked($user));
 
+        $this->app['auth']->guard('backpack')->logout();
         $this->flushSession();
         $this->from('/admin/login')->post('/admin/login', ['username' => $user->username, 'password' => $password])->assertSessionHasNoErrors();
         $this->assertAuthenticatedAs($user, 'backpack');

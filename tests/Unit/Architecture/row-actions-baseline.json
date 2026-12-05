@@ -1,1 +1,3 @@
-{}
+{
+    "app/Http/Controllers/Admin/Spares/SpareRequest/SpareRequestCrudController.php": 2
+}

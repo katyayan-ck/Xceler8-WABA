@@ -1,6 +1,6 @@
 {{--
     Local machines only (BUG-244): this project's local setup keeps `php artisan config:cache`, so a pulled config change
-    stays invisible until the cache is rebuilt (e.g. the AG Grid URL). Shows a notice
+    stays invisible until the cache is rebuilt (the AG Grid URL, then "Login As" silently not switching). Shows a notice
     when a config file is newer than the cache. Never on UAT / production (they rebuild the cache on every deploy).
 --}}
 @if (app()->environment('local') && app()->configurationIsCached())
