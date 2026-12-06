@@ -1,7 +1,8 @@
 # Xceler8 WABA — branch `xlrm-edition`
 
 This branch replaces the code of `main` (16-11-2026) with the current Xceler8 code, cut down to what the WhatsApp work
-needs. All further work continues here. The file `EDITION` names the Xceler8 commit this copy was cut from.
+needs. All further work continues here. The file `EDITION` names the Xceler8 commit this copy was cut from; what each
+sync changed is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
@@ -21,7 +22,8 @@ needs. All further work continues here. The file `EDITION` names the Xceler8 com
 | WhatsApp → Accounts | WhatsApp Business numbers with their provider (Meta Cloud API or JS Coretech) and API key; Check button tests the key |
 | WhatsApp → Templates | create, edit, submit and sync message templates with the provider (text, media headers, buttons) |
 | WhatsApp → Campaigns | audience from a saved enquiry filter or an uploaded file; schedule, test, launch; per-minute send limit; delivery / read / reply counts |
-| WhatsApp → Inbox | conversations with the 24-hour reply window, text / media replies, templates outside the window, internal notes, Fresh / Existing enquiry tabs |
+| WhatsApp → Inbox | conversations with the 24-hour reply window, text / media replies, templates outside the window, internal notes, Fresh / Existing enquiry tabs; tab **Replies** = chats without an enquiry, with **Add enquiry** (quick enquiry pop-up) |
+| Sales → WhatsApp Replies | menu link above Enquiries that opens the inbox's Replies tab |
 | WhatsApp → Dashboard | messages, delivery and replies by account, campaign and day |
 | Webhook | `POST /api/waba/webhook` (Meta messages and delivery statuses; `GET` = subscription check) |
 | Enquiry linking | a reply joins the newest enquiry of that mobile, or opens a new WhatsApp enquiry |
@@ -40,7 +42,13 @@ included in this module.
   returns `has_open`, the open enquiry of each segment (active, not Lost / Dropped / Delivered — a booked one is open)
   and the number's newest conversation with `window_open`. Also on `WabaEnquiryLinkService::openForMobile()`.
 - Conversations follow the enquiry's team: the owner (consultant / CRE / CRM), everyone above them, and the creator.
-- A floating chat window (WhatsApp + internal tabs) on the enquiry pages.
+- A floating chat window on the enquiry pages, laid out like WhatsApp: *Chat* tab (the conversation, with the chat's
+  team notes in yellow) and *Team* tab (the enquiry's team chat). @mentions of the upline, downline and the enquiry's
+  owners in both tabs — a mention is always a team note, never sent to the customer. The first template (also with an
+  image / video / document) and attachments are sent from the window; the default first template comes from the setting
+  `whatsapp.first_templates` (screen / segment).
+- The chat bubble shows what the signed-in user has not seen on that enquiry (customer messages + colleagues' notes;
+  orange `@` when mentioned), cleared per user.
 
 ### Notifications and utilities (new)
 Bell and **My inbox** (business notifications for enquiries, follow-ups and WhatsApp replies), **My communications**,

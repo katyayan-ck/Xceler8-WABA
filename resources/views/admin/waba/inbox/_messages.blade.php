@@ -9,10 +9,16 @@
         e((string) $text),
     );
     $ticks = ['SENT' => 'la-check', 'DELIVERED' => 'la-check-double', 'READ' => 'la-check-double text-primary', 'FAILED' => 'la-exclamation-circle text-danger'];
+    // DEC-357: who sent each of our messages (the customer sees one number; the team sees the sender) — one query
+    $senders = \App\Models\User::query()->whereIn('username', collect($messages)->pluck('sent_by')->filter()->unique()->values()->all())->get()
+        ->mapWithKeys(fn ($u) => [strtolower((string) $u->username) => $u->display_name ?: $u->username])->all();
 @endphp
 @foreach ($messages as $m)
-    <div class="waba-msg waba-msg-{{ strtolower($m->direction) }}" data-msg-id="{{ $m->id }}">
+    <div class="waba-msg waba-msg-{{ strtolower($m->direction) }}" data-msg-id="{{ $m->id }}" data-day="{{ $m->created_at?->toDateString() }}">
         <div class="waba-bubble">
+            @if ($m->direction === 'OUT' && $m->sent_by && isset($senders[strtolower($m->sent_by)]))
+                <div class="waba-msg-sender">{{ $senders[strtolower($m->sent_by)] }}</div>
+            @endif
             @if ($m->type === 'template')
                 <div class="small text-body-secondary mb-1"><i class="la la-bullhorn me-1"></i>{{ $m->template_name }}
                     @if ($m->campaign) · <a href="{{ route('waba.campaigns.show', $m->campaign->code) }}">{{ $m->campaign->name }}</a>@endif

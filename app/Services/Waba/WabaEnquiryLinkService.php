@@ -75,6 +75,55 @@ class WabaEnquiryLinkService
         return $this->enquiries->openForMobile($phone);
     }
 
+    /**
+     * DEC-359 (to-do 1.129): the quick enquiry of the WhatsApp Replies screen — a chat not linked to an enquiry (a general
+     * reply or direct message) gets one on the spot: a WhatsApp enquiry (`WhatsappEnquiryService::create()`, campaign name
+     * "WhatsApp direct message"), the consultant assigned when given, and the chat linked to it (FRESH). When the number
+     * has an enquiry by now, the chat is linked to that one instead (EXISTING, MOM 4) and nothing new is opened.
+     *
+     *   $enquiry = app(WabaEnquiryLinkService::class)->openEnquiry($conversation, ['name' => 'Ravi', 'segment_code' => 'PV',
+     *       'consultant' => 'BMPL-0557', 'remarks' => 'Asked for the Thar price'], backpack_user());
+     *
+     * @param  array{name?: ?string, segment_code?: ?string, consultant?: ?string, remarks?: ?string}  $data
+     *
+     * @throws ValidationException already linked, a bad mobile / field, or an unknown consultant
+     */
+    public function openEnquiry(WabaConversation $conversation, array $data, User $actor): Enquiry
+    {
+        return Cache::lock('waba-enquiry-link-'.$conversation->code, 60)->block(20, function () use ($conversation, $data, $actor) {
+            $conversation->refresh();
+            if (filled($conversation->enquiry_ref) && $this->enquiry((string) $conversation->enquiry_ref) !== null) {
+                throw ValidationException::withMessages(['name' => 'This chat is already linked to '.$conversation->enquiry_ref.'.']);
+            }
+
+            return DataScope::off(function () use ($conversation, $data, $actor): Enquiry {
+                if ($existing = $this->existingEnquiry($conversation->phone)) {
+                    $this->inbox->setLink($conversation, ['enquiry_ref' => $this->references->toReference((int) $existing->id), 'link_status' => 'LINKED',
+                        'link_kind' => 'EXISTING', 'link_note' => 'The number already had this enquiry: the WhatsApp chat is attached to it.']);
+
+                    return $existing;
+                }
+                $now = Carbon::now()->format('Y-m-d H:i:s');
+                $enquiry = $this->enquiries->create(array_filter([
+                    'mobile' => WhatsappEnquiryService::normaliseMobile($conversation->phone),
+                    'name' => trim((string) ($data['name'] ?? '')) ?: $conversation->name,
+                    'segment_code' => $data['segment_code'] ?? null,
+                    'remarks' => $data['remarks'] ?? null,
+                    'lead_datetime' => $now,
+                    'wapp_campaign_name' => 'WhatsApp direct message',
+                    'wapp_campaign_date' => $now,
+                ], fn ($v) => $v !== null && $v !== ''), $actor);
+                if (filled($data['consultant'] ?? null)) {
+                    $enquiry = $this->enquiries->assign($enquiry, WhatsappEnquiryService::ROLE_FSC, (string) $data['consultant'], $actor);
+                }
+                $this->inbox->setLink($conversation, ['enquiry_ref' => $this->references->toReference((int) $enquiry->id), 'link_status' => 'LINKED',
+                    'link_kind' => 'FRESH', 'link_note' => 'Enquiry opened from the WhatsApp Replies screen by '.$actor->name.'.']);
+
+                return $enquiry;
+            }, 'WABA: quick enquiry from a WhatsApp reply (duplicate check sees every enquiry)');
+        });
+    }
+
     /** Link (or re-check) one conversation. */
     private function link(WabaConversation $conversation, ?WabaMessage $message): WabaConversation
     {

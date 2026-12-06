@@ -1,0 +1,69 @@
+# Changelog — branch `xlrm-edition`
+
+Newest first. Each sync is one commit `chore(sync): xlrm <commit>`; the file `EDITION` names the Xceler8 commit. The
+reference in brackets is BMPL's decision number, for questions about a change.
+
+After pulling a sync: `composer install`, `npm ci && npm run build`, `php artisan migrate --force`,
+`php artisan optimize:clear`, `php artisan queue:restart` (see README §2 *Updating an installation*).
+
+---
+
+## 06-12-2026 — WhatsApp-style chat window, team @mentions, WhatsApp Replies, per-user unread count
+
+### Floating chat window on the enquiry page (DEC-357)
+- **Looks like WhatsApp:** green header with the customer's initials, name, number and the 24-hour window state;
+  chat wallpaper; customer bubbles on the left, ours on the right with time and ticks; date chips (Today / Yesterday /
+  date); the team member's name on our messages; round composer with template, attach and send buttons.
+- **Two tabs:** *Chat* (the WhatsApp conversation, with the chat's team notes shown in yellow between the messages) and
+  *Team* (the enquiry's team chat as a group chat, names in colour, files).
+- **@mentions in both tabs:** typing `@` opens a list of the user's upline and downline and the enquiry's consultant,
+  CRE and CRM with their upline; the name shows in the text, `@username` is stored and the person is notified.
+  In the Chat tab a message with a mention, a message sent with the *Team note* switch, or any message while the
+  24-hour window is closed is saved as a **team note** — it is never sent to the customer.
+- **Start a chat from the window:** when the number has no conversation yet, pick the account and an approved template
+  and send it; templates with an image / video / document header take their file in the window. Attachments (inside
+  the 24-hour window) are sent from the window too.
+- Routes: `GET admin/sales/chat/{type}/{id}/unread` (`sales.chat.unread`), `POST admin/sales/chat/{type}/{id}/start`
+  (`sales.chat.start`, right `waba.winb.mg`). `POST waba/inbox/{code}/attach` answers JSON `{ok}` to a JSON request.
+- Service: `RecordChatService::mentionables()`, `mentionNames()`, `mentionHtml()`, `start()`, `unread()`.
+
+### Default first-message template (DEC-358)
+- New setting **`whatsapp.first_templates`** (Settings, JSON): which approved template the window offers first.
+  Keys from most to least specific: `ENQUIRY.PV` (screen + segment), `PV` (segment), `ENQUIRY` (screen), `*` (any);
+  value = the template's name or code. Blank = no default. The default is listed first and marked "default".
+- Service: `RecordChatService::firstTemplate($type, $segment)`.
+
+### WhatsApp Replies (DEC-359)
+- Inbox tab **Replies**: chats not linked to an enquiry yet (general replies, direct messages). Sales menu
+  **WhatsApp Replies**, above Enquiries, opens it (right `waba.winb.mg`).
+- **Add enquiry** on such a chat: a pop-up with customer name (WhatsApp profile name prefilled), segment, consultant and
+  remarks opens a WhatsApp enquiry (campaign name "WhatsApp direct message") and links the chat (Fresh). When the number
+  already has an enquiry, the chat is linked to it instead (Existing) — one enquiry per number.
+- Route `POST waba/inbox/{code}/enquiry` (`waba.inbox.enquiry`); service `WabaEnquiryLinkService::openEnquiry()`;
+  `WabaInboxService::TABS` and `tabCounts()` include `replies`.
+
+### Unread count per user on the chat bubble (DEC-360)
+- The bubble counts only what **the signed-in user** has not seen on that enquiry: customer WhatsApp messages and
+  colleagues' team notes (internal notes follow the reporting-chain rule). It turns orange with `@` when a note mentions
+  the user. Opening a tab marks it seen for that user only; the Team tab shows the user's unseen notes. A user who never
+  opened the chat sees the last 7 days. The inbox and menu counts (the team's shared queue) are unchanged.
+- **Migration:** `2026_12_06_100000_create_sales_chat_reads_dec360` — table `xlr8_sales_chat_reads` (model
+  `App\Models\Sales\SalesChatRead`, written only by `RecordChatService`). Run `php artisan migrate`.
+- Route `POST admin/sales/chat/{type}/{id}/seen` (`sales.chat.seen`, body `tab` = `WA` / `TEAM`); `sales.chat.unread`
+  now answers `{unread, whatsapp, team, mentions}`.
+
+### Tests
+`tests/Feature/Sales/EnquiryTeamAccessTest.php` (window, mentions, start chat, default template, per-user count),
+`tests/Feature/Waba/WhatsappRepliesTest.php` (Replies tab, quick enquiry), `tests/Feature/Waba/WabaInboxTabsTest.php`.
+
+---
+
+## 05-12-2026 — Open enquiry of a mobile (DEC-356)
+- `WhatsappEnquiryService::openForMobile($mobile)` (also `WabaEnquiryLinkService::openForMobile()`): `has_open`, the open
+  enquiry of each segment (active, not Lost / Dropped / Delivered — a booked one is open) and the number's newest
+  conversation with `window_open` / `window_ends_at`. The Duplicate list uses the same stage rule.
+- Test: `tests/Feature/Waba/OpenForMobileTest.php`.
+
+## 05-12-2026 — First cut of the current Xceler8 code (DEC-355)
+- This branch replaced the 16-11 stand-alone copy with the current Xceler8 code, limited to what the WhatsApp work
+  needs (README §1).

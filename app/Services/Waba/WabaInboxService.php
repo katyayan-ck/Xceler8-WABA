@@ -293,8 +293,11 @@ class WabaInboxService
         }
     }
 
-    /** DEC-333: the inbox tabs — all, reply window open (customer wrote in the last 24 h), template only, unread. */
-    public const TABS = ['all', 'open', 'closed', 'unread'];
+    /**
+     * DEC-333: the inbox tabs — all, reply window open (customer wrote in the last 24 h), template only, unread; DEC-359:
+     * replies = chats not linked to an enquiry yet (general replies, direct messages), the WhatsApp Replies menu.
+     */
+    public const TABS = ['all', 'open', 'closed', 'unread', 'replies'];
 
     /**
      * DEC-333: limit a conversation query to one inbox tab (unknown tab = all).
@@ -310,6 +313,7 @@ class WabaInboxService
             'open' => $query->where('last_inbound_at', '>', $since),
             'closed' => $query->where(fn (Builder $q) => $q->whereNull('last_inbound_at')->orWhere('last_inbound_at', '<=', $since)),
             'unread' => $query->where('unread_count', '>', 0),
+            'replies' => $query->where(fn (Builder $q) => $q->whereNull('enquiry_ref')->orWhere('enquiry_ref', '')),
             default => $query,
         };
     }
@@ -317,10 +321,10 @@ class WabaInboxService
     /**
      * DEC-333: the count of each inbox tab for an already filtered (team, account, search) conversation query.
      *
-     *   $counts = $inbox->tabCounts($scopedQuery);   // ['all' => 12, 'open' => 3, 'closed' => 9, 'unread' => 2]
+     *   $counts = $inbox->tabCounts($scopedQuery);   // ['all' => 12, 'open' => 3, 'closed' => 9, 'unread' => 2, 'replies' => 4]
      *
      * @param  Builder<WabaConversation>  $query
-     * @return array{all: int, open: int, closed: int, unread: int}
+     * @return array{all: int, open: int, closed: int, unread: int, replies: int}
      */
     public function tabCounts(Builder $query): array
     {
@@ -329,7 +333,7 @@ class WabaInboxService
             $counts[$tab] = $this->applyTab(clone $query, $tab)->count();
         }
 
-        /** @var array{all: int, open: int, closed: int, unread: int} $counts */
+        /** @var array{all: int, open: int, closed: int, unread: int, replies: int} $counts */
         return $counts;
     }
 

@@ -49,10 +49,10 @@
                     {{-- DEC-333: tabs by the 24-hour reply window, with counts (refreshed with the list) --}}
                     <input type="hidden" name="tab" value="{{ $tab }}">
                     <div class="nav nav-pills nav-fill small w-100 gap-1 waba-tabs" role="tablist" aria-label="Conversations">
-                        @foreach (['all' => 'All', 'open' => 'Reply window', 'closed' => 'Template only', 'unread' => 'Unread'] as $key => $label)
+                        @foreach (['all' => 'All', 'open' => 'Reply window', 'closed' => 'Template only', 'unread' => 'Unread', 'replies' => 'Replies'] as $key => $label)
                             <button type="submit" name="tab" value="{{ $key }}" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
                                 class="nav-link py-1 px-2 {{ $tab === $key ? 'active' : '' }}"
-                                @if ($key === 'open') data-xl-tip="The customer wrote in the last 24 hours: a free-text reply is allowed" @elseif ($key === 'closed') data-xl-tip="No customer message in the last 24 hours: only an approved template can be sent" @endif>
+                                @if ($key === 'open') data-xl-tip="The customer wrote in the last 24 hours: a free-text reply is allowed" @elseif ($key === 'closed') data-xl-tip="No customer message in the last 24 hours: only an approved template can be sent" @elseif ($key === 'replies') data-xl-tip="Chats not linked to an enquiry yet (general replies, direct messages): open an enquiry from the chat" @endif>
                                 {{ $label }} <span class="badge {{ $key === 'unread' ? 'bg-green-lt' : 'bg-secondary-lt' }} ms-1" data-tab-count="{{ $key }}">{{ $tabCounts[$key] ?? 0 }}</span>
                             </button>
                         @endforeach
@@ -78,6 +78,10 @@
                         @elseif ($conversation->link_status === 'UNMATCHED' || $conversation->link_status === 'ERROR')
                             <span class="badge bg-warning-lt" title="{{ $conversation->link_note }}">Unassigned · review</span>
                         @endif
+                        @if ($quickEnquiry)
+                            <button type="button" class="btn btn-sm btn-outline-indigo text-nowrap" data-bs-toggle="modal" data-bs-target="#wabaQuickEnquiry"
+                                    data-xl-tip="Open an enquiry for this number and link the chat to it"><i class="la la-plus-circle me-1"></i><span>Add enquiry</span></button>
+                        @endif
                         <button type="button" class="btn btn-sm btn-outline-warning text-nowrap" data-bs-toggle="collapse" data-bs-target="#wabaInternal" aria-expanded="false"
                                 data-xl-tip="Internal notes about this chat (team only, never sent to WhatsApp); @username mentions notify"><i class="la la-comments me-1"></i><span>Internal notes</span></button>
                         <span id="wabaWindow">
@@ -88,6 +92,44 @@
                             @endif
                         </span>
                     </div>
+
+                    @if ($quickEnquiry)
+                        {{-- DEC-359 (1.129): quick enquiry for a chat without one; the number's existing enquiry wins (MOM 4) --}}
+                        <div class="modal fade" id="wabaQuickEnquiry" tabindex="-1" aria-labelledby="wabaQuickEnquiryTitle" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <form method="POST" action="{{ route('waba.inbox.enquiry', $conversation->code) }}" class="modal-content">
+                                    @csrf
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="wabaQuickEnquiryTitle">Add enquiry · +{{ $conversation->phone }}</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body d-grid gap-2">
+                                        <div>
+                                            <label class="form-label" for="wabaQeName">Customer name</label>
+                                            <input type="text" name="name" id="wabaQeName" class="form-control form-control-sm" maxlength="100" required value="{{ old('name', $conversation->name) }}">
+                                        </div>
+                                        <div>
+                                            <label class="form-label" for="wabaQeSegment">Segment</label>
+                                            <x-ui.select name="segment_code" id="wabaQeSegment" :options="$quickEnquiry['segments']" :selected="old('segment_code')" placeholder="Not known yet" class="form-select-sm" />
+                                        </div>
+                                        <div>
+                                            <label class="form-label" for="wabaQeConsultant">Consultant</label>
+                                            <x-ui.select name="consultant" id="wabaQeConsultant" :options="$quickEnquiry['consultants']" :selected="old('consultant')" placeholder="Assign later" class="form-select-sm" />
+                                        </div>
+                                        <div>
+                                            <label class="form-label" for="wabaQeRemarks">Remarks</label>
+                                            <textarea name="remarks" id="wabaQeRemarks" class="form-control form-control-sm" rows="2" maxlength="500">{{ old('remarks') }}</textarea>
+                                        </div>
+                                        <div class="small text-body-secondary">If the number already has an enquiry, the chat is linked to it and no new one is opened.</div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal"><i class="la la-times"></i><span>Cancel</span></button>
+                                        <button type="submit" class="btn btn-sm btn-outline-indigo"><i class="la la-plus-circle"></i><span>Open enquiry</span></button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    @endif
 
                     {{-- DEC-291: internal notes are the chat's platform Chat thread (entity WA_CHAT): remarks, files, @mentions → Notify --}}
                     <div class="collapse border-bottom p-2" id="wabaInternal">

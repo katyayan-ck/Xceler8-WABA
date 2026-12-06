@@ -26,7 +26,7 @@ class WabaInboxTabsTest extends TestCase
         $this->conversationRow($account, ['phone' => '919000700003', 'name' => 'ZQ Never Wrote', 'last_message_at' => now()->subHours(2)]);
 
         $counts = app(WabaInboxService::class)->tabCounts(WabaConversation::query()->where('account_code', $account->code));
-        $this->assertSame(['all' => 3, 'open' => 1, 'closed' => 2, 'unread' => 1], $counts);
+        $this->assertSame(['all' => 3, 'open' => 1, 'closed' => 2, 'unread' => 1, 'replies' => 3], $counts);
 
         $this->get(route('waba.inbox.index', ['account' => $account->code, 'tab' => 'open']))->assertOk()
             ->assertSee('ZQ Open Window')->assertDontSee('ZQ Closed Window')->assertSee('Reply window');

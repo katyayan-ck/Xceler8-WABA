@@ -118,6 +118,8 @@ return [
 
     ['head' => 'Sales', 'icon' => 'la-chart-line', 'children' => [
         ['separator' => 'Sales Configuration'],
+        // DEC-359 (meeting 05-12, to-do 1.129): WhatsApp chats not linked to an enquiry yet, above Enquiries
+        ['link' => 'WhatsApp Replies', 'icon' => 'la-whatsapp', 'route' => 'waba.inbox.index', 'params' => ['tab' => 'replies'], 'can' => 'waba.winb.mg'],
         ['head' => 'Enquiries', 'icon' => 'la-question-circle', 'children' => [
             ['link' => 'Add New Enquiry', 'icon' => 'la-plus-circle', 'url' => 'sales/enquiry/create', 'can' => 'sls.enqr.vw'],
             ['link' => 'Master Enquiry List', 'icon' => 'la-list', 'url' => 'sales/enquiry', 'can' => 'sls.enqr.vw', 'badge' => 'all'],

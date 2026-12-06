@@ -54,5 +54,8 @@ return [
         'inbox_template_sent' => 'Template sent.',
         'inbox_template_refused' => 'WhatsApp refused the template: :error',
         'inbox_file_refused' => 'WhatsApp refused the file: :error',
+        // DEC-359: the quick enquiry of the WhatsApp Replies screen
+        'inbox_enquiry_opened' => 'Enquiry :ref opened and linked to this chat.',
+        'inbox_enquiry_existing' => 'The number already had enquiry :ref: the chat is linked to it.',
     ],
 ];

@@ -9,7 +9,9 @@ use App\Models\CRM\Enquiry;
 use App\Models\User;
 use App\Models\Waba\WabaAccount;
 use App\Models\Waba\WabaConversation;
+use App\Models\Waba\WabaMessage;
 use App\Services\OrgService;
+use App\Services\Platform\Settings\SettingsService;
 use App\Services\Sales\Chat\RecordChatService;
 use App\Services\Sales\Enquiry\EnquiryService;
 use App\Services\Sales\Enquiry\EnquiryTeamAccessService;
@@ -106,8 +108,10 @@ class EnquiryTeamAccessTest extends TestCase
         }
         $chats = app(RecordChatService::class);
 
+        // DEC-360: the consultant's internal note is unseen for the manager above them
         $mount = DataScope::off(fn () => $chats->mount($this->manager->fresh(), 'sales.enquiry.view', ['id' => (string) $enquiry->id]), 'test: the team rule alone');
-        $this->assertSame(['type' => 'ENQUIRY', 'id' => $enquiry->id, 'url' => route('sales.chat.panel', ['ENQUIRY', $enquiry->id]), 'unread' => 0], $mount);
+        $this->assertSame(['type' => 'ENQUIRY', 'id' => $enquiry->id, 'url' => route('sales.chat.panel', ['ENQUIRY', $enquiry->id]), 'unread' => 1,
+            'mentions' => 0, 'unread_url' => route('sales.chat.unread', ['ENQUIRY', $enquiry->id]), 'seen_url' => route('sales.chat.seen', ['ENQUIRY', $enquiry->id])], $mount);
         $this->assertNull(DataScope::off(fn () => $chats->mount($this->peer->fresh(), 'sales.enquiry.view', ['id' => (string) $enquiry->id]), 'test'));
 
         $panel = fn (User $u) => DataScope::off(function () use ($u, $enquiry) {
@@ -121,26 +125,135 @@ class EnquiryTeamAccessTest extends TestCase
         $panel($this->peer)->assertNotFound();
     }
 
-    /** DEC-333: the bubble counts the unread customer messages of the record's chat; opening the window reads them. */
-    public function test_the_bubble_counts_unread_messages_until_the_window_opens(): void
+    /**
+     * DEC-360: the bubble counts what each user has not seen — customer WhatsApp messages and colleagues' team notes (an
+     *
+     * @mention flagged) — and a tab seen by one user stays unseen for another.
+     */
+    public function test_the_bubble_counts_what_each_user_has_not_seen(): void
     {
         $enquiry = $this->enquiry($this->consultant);
-        $this->manager->givePermissionTo(['sls.enqr.vw', 'waba.winb.mg']);
+        foreach ([$this->manager, $this->consultant] as $user) {
+            $user->givePermissionTo(['sls.enqr.vw', 'waba.winb.mg']);
+        }
         $account = WabaAccount::create(['code' => 'WA'.random_int(9000, 9999), 'provider' => 'JSCORETECH', 'name' => 'ZQ Badge', 'display_phone' => '+91 90000 00000',
             'access_token' => 'test-token', 'is_active' => true]);
         $conversation = WabaConversation::create(['code' => 'WV9'.random_int(1000000, 9999999), 'account_code' => $account->code, 'phone' => '91'.$enquiry->mobile,
             'enquiry_ref' => 'XENQ-'.$enquiry->id, 'link_status' => 'LINKED', 'unread_count' => 3, 'last_inbound_at' => now(), 'last_message_at' => now()]);
+        foreach (['Hi', 'Price?', 'Call me'] as $text) {
+            WabaMessage::create(['conversation_code' => $conversation->code, 'account_code' => $account->code, 'direction' => 'IN', 'type' => 'text', 'body' => $text, 'status' => 'RECEIVED']);
+        }
+        WabaMessage::create(['conversation_code' => $conversation->code, 'account_code' => $account->code, 'direction' => 'OUT', 'type' => 'text', 'body' => 'ours, never counted', 'status' => 'SENT']);
+        Chat::remark($enquiry, 'Please call back @'.$this->manager->username, null, null, false, $this->consultant->id);
         $chats = app(RecordChatService::class);
+        $as = fn (User $u, \Closure $run) => DataScope::off(function () use ($u, $run) {
+            $this->flushSession();
+            $this->app['auth']->guard('backpack')->setUser($u->fresh());
+
+            return $run();
+        }, 'test: the team rule alone');
+        $unread = fn (User $u) => $as($u, fn () => $this->getJson(route('sales.chat.unread', ['ENQUIRY', $enquiry->id]))->assertOk()->json());
+        $seen = fn (User $u, string $tab) => $as($u, fn () => $this->postJson(route('sales.chat.seen', ['ENQUIRY', $enquiry->id]), ['tab' => $tab])->assertOk());
 
         $mount = DataScope::off(fn () => $chats->mount($this->manager->fresh(), 'sales.enquiry.view', ['id' => (string) $enquiry->id]), 'test: the team rule alone');
-        $this->assertSame(3, $mount['unread'] ?? null);
+        $this->assertSame([4, 1], [$mount['unread'] ?? null, $mount['mentions'] ?? null], '3 customer messages + the note that mentions the manager');
+        $this->assertSame(['unread' => 4, 'whatsapp' => 3, 'team' => 1, 'mentions' => 1], $unread($this->manager));
+        $this->assertSame(['unread' => 3, 'whatsapp' => 3, 'team' => 0, 'mentions' => 0], $unread($this->consultant), 'own notes never count');
+
+        $seen($this->manager, 'WA');
+        $this->assertSame(['unread' => 1, 'whatsapp' => 0, 'team' => 1, 'mentions' => 1], $unread($this->manager));
+        $seen($this->manager, 'TEAM');
+        $this->assertSame(0, $unread($this->manager)['unread']);
+        $this->assertSame(3, $unread($this->consultant)['unread'], 'seen by the manager only');
+
+        $as($this->manager, fn () => $this->postJson(route('sales.chat.seen', ['ENQUIRY', $enquiry->id]), ['tab' => 'OTHER'])->assertNotFound());
+        $as($this->peer, fn () => $this->getJson(route('sales.chat.unread', ['ENQUIRY', $enquiry->id]))->assertNotFound());
+        $as($this->peer, fn () => $this->postJson(route('sales.chat.seen', ['ENQUIRY', $enquiry->id]), ['tab' => 'WA'])->assertNotFound());
+    }
+
+    /** DEC-357: @mentions offer the user's upline and downline and the record's owners (with their upline), never the user. */
+    public function test_mentions_offer_the_upline_downline_and_record_owners(): void
+    {
+        $enquiry = $this->enquiry($this->consultant);
+        $chats = app(RecordChatService::class);
+        $names = fn (User $u) => array_map('strtolower', array_column($chats->mentionables($u, $enquiry), 'username'));
+
+        $forManager = $names($this->manager);
+        $this->assertContains(strtolower($this->consultant->username), $forManager, 'downline and record owner');
+        $this->assertNotContains(strtolower($this->manager->username), $forManager, 'never the user');
+
+        $forConsultant = $names($this->consultant);
+        $this->assertContains(strtolower($this->manager->username), $forConsultant, 'upline');
+        $this->assertNotContains(strtolower($this->peer->username), $forConsultant, 'another team');
+
+        $row = collect($chats->mentionables($this->manager, $enquiry))->firstWhere('username', $this->consultant->username);
+        $this->assertSame((string) ($this->consultant->display_name ?: $this->consultant->username), $row['name']);
+    }
+
+    /** DEC-357: a stored @username shows as a highlighted @Name; the text is escaped; unknown words stay as typed. */
+    public function test_mentions_render_as_names_and_text_stays_escaped(): void
+    {
+        $chats = app(RecordChatService::class);
+        $names = $chats->mentionNames(['Call @'.$this->manager->username.' now', null]);
+        $html = RecordChatService::mentionHtml('<b>Call</b> @'.$this->manager->username.' and @nobody-zq', $names);
+
+        $this->assertStringContainsString('&lt;b&gt;Call&lt;/b&gt;', $html);
+        $this->assertStringContainsString('<span class="xl-mention" title="@'.$this->manager->username.'">@'.e($names[strtolower($this->manager->username)]).'</span>', $html);
+        $this->assertStringContainsString('@nobody-zq', $html);
+    }
+
+    /** DEC-357: a team note on the WhatsApp chat shows in the Chat tab between the messages, with the mention as a name. */
+    public function test_a_team_note_on_the_whatsapp_chat_shows_in_the_chat_tab(): void
+    {
+        $enquiry = $this->enquiry($this->consultant);
+        $this->manager->givePermissionTo(['sls.enqr.vw', 'waba.winb.mg']);
+        $account = WabaAccount::create(['code' => 'WA'.random_int(9000, 9999), 'provider' => 'JSCORETECH', 'name' => 'ZQ Notes', 'display_phone' => '+91 90000 00000',
+            'access_token' => 'test-token', 'is_active' => true]);
+        $conversation = WabaConversation::create(['code' => 'WV9'.random_int(1000000, 9999999), 'account_code' => $account->code, 'phone' => '91'.$enquiry->mobile,
+            'enquiry_ref' => 'XENQ-'.$enquiry->id, 'link_status' => 'LINKED', 'last_inbound_at' => now(), 'last_message_at' => now()]);
+        Chat::remark($conversation, 'ZQ please call @'.$this->consultant->username, null, null, false, $this->manager->id);
 
         DataScope::off(function () use ($enquiry) {
             $this->flushSession();
             $this->app['auth']->guard('backpack')->setUser($this->manager->fresh());
-            $this->get(route('sales.chat.panel', ['ENQUIRY', $enquiry->id]))->assertOk();
+            $this->get(route('sales.chat.panel', ['ENQUIRY', $enquiry->id]))->assertOk()
+                ->assertSee('Team note')->assertSee('ZQ please call')
+                ->assertSee('@'.($this->consultant->display_name ?: $this->consultant->username), false)
+                ->assertSee('data-note-type="WA_CHAT"', false);
         }, 'test: the team rule alone');
-        $this->assertSame(0, $conversation->fresh()->unread_count);
+    }
+
+    /** DEC-357 (1.126): starting a chat from the window is refused without a mobile / account, or for another team. */
+    public function test_start_chat_from_the_window_is_refused_when_not_possible(): void
+    {
+        $enquiry = $this->enquiry($this->consultant);
+        foreach ([$this->manager, $this->peer] as $user) {
+            $user->givePermissionTo(['sls.enqr.vw', 'waba.winb.mg']);
+        }
+        $post = fn (User $u, array $data) => DataScope::off(function () use ($u, $data, $enquiry) {
+            $this->flushSession();
+            $this->app['auth']->guard('backpack')->setUser($u->fresh());
+
+            return $this->postJson(route('sales.chat.start', ['ENQUIRY', $enquiry->id]), $data);
+        }, 'test: the team rule alone');
+
+        $post($this->manager, ['account_code' => 'ZQ-NONE', 'template_code' => 'X'])->assertStatus(422)->assertJsonValidationErrors('account_code');
+        $post($this->peer, ['account_code' => 'ZQ-NONE', 'template_code' => 'X'])->assertStatus(422);
+    }
+
+    /** DEC-358 (1.128): the default first-message template — most specific key wins; blank or absent = no default. */
+    public function test_the_default_first_template_follows_screen_and_segment(): void
+    {
+        app(SettingsService::class)->set('whatsapp.first_templates', ['*' => 'hello_any', 'enquiry' => 'hello_enquiry', 'PV' => 'hello_pv', 'ENQUIRY.CV' => 'hello_enquiry_cv']);
+        $chats = app(RecordChatService::class);
+
+        $this->assertSame('hello_enquiry_cv', $chats->firstTemplate('ENQUIRY', 'cv'));
+        $this->assertSame('hello_pv', $chats->firstTemplate('ENQUIRY', 'PV'));
+        $this->assertSame('hello_enquiry', $chats->firstTemplate('ENQUIRY', null));
+        $this->assertSame('hello_any', $chats->firstTemplate('BOOKING', 'BEV'));
+
+        app(SettingsService::class)->set('whatsapp.first_templates', ['*' => '']);
+        $this->assertNull($chats->firstTemplate('ENQUIRY', 'PV'));
     }
 
     /** DEC-319: the record of a page comes from its route name and `{id}`; other pages get no chat. */

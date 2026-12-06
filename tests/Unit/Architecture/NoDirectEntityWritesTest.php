@@ -61,6 +61,7 @@ class NoDirectEntityWritesTest extends TestCase
         'app/Services/Waba/WabaTemplateService.php' => 'xlr8_waba_templates',
         'app/Services/Waba/WabaCampaignService.php' => 'xlr8_waba_campaigns, xlr8_waba_campaign_recipients',
         'app/Services/Waba/WabaInboxService.php' => 'xlr8_waba_conversations, xlr8_waba_messages',
+        'app/Services/Sales/Chat/RecordChatService.php' => 'xlr8_sales_chat_reads (DEC-360, per-user read markers of the record chat)',
         // DEC-345 (29-11): GPS ingest — positions (append-only, purge) and the GPS status columns of a device (last_*)
         'app/Services/Fleet/Gps/GpsEventService.php' => 'xlr8_flt_positions, xlr8_flt_devices (last_* GPS status columns only)',
         'app/Services/AuthService.php' => 'xlr8_iam_otp_token, xlr8_iam_otp_attempt_log, xlr8_iam_device_session, personal_access_tokens',

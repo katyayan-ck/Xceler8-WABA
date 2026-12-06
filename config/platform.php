@@ -141,6 +141,8 @@ return [
         'whatsapp.send_per_minute' => ['value' => 250, 'type' => 'int', 'label' => 'WhatsApp campaign messages per minute, per account (MOM: 200–300)'],
         'whatsapp.spoof' => ['value' => 'auto', 'type' => 'string', 'label' => 'WhatsApp spoof: auto (sandbox until the account / template is ready), on (always), off (DEC-293)'],
         'whatsapp.notify_template' => ['value' => 'notify_generic', 'type' => 'string', 'label' => 'WhatsApp template for notifications (approved WABA template name)'],
+        // DEC-358 (to-do 1.128): the first-message template offered by default in the record chat window
+        'whatsapp.first_templates' => ['value' => ['*' => ''], 'type' => 'json', 'label' => 'WhatsApp first-message template by screen / segment: keys ENQUIRY.PV, PV, ENQUIRY or * → approved template name or code (most specific wins)'],
         'telephony.driver' => ['value' => 'sandbox', 'type' => 'string', 'label' => 'Telephony driver'],
         'telephony.mask' => ['value' => true, 'type' => 'bool', 'label' => 'Mask customer numbers'],
         'telephony.recording_grace_minutes' => ['value' => 30, 'type' => 'int', 'label' => 'Recording grace period (minutes)'],

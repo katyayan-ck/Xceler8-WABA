@@ -6,12 +6,16 @@ namespace App\Http\Controllers\Admin\Waba;
 
 use App\Exceptions\Waba\WabaApiException;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Models\Waba\WabaAccount;
 use App\Models\Waba\WabaConversation;
 use App\Models\Waba\WabaMessage;
+use App\Services\OrgService;
 use App\Services\Platform\Comms\Drivers\WhatsApp\WhatsAppCloudDriver;
 use App\Services\Sales\Enquiry\EnquiryTeamAccessService;
+use App\Services\Vehicle\VehicleService;
 use App\Services\Waba\WabaContactParser;
+use App\Services\Waba\WabaEnquiryLinkService;
 use App\Services\Waba\WabaInboxService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +70,11 @@ class WabaInboxController extends Controller
             'accounts' => WabaAccount::query()->orderBy('name')->get()->mapWithKeys(fn (WabaAccount $a) => [$a->code => $a->label()])->all(),
             'activeAccounts' => WabaAccount::query()->where('is_active', true)->orderBy('name')->get()->mapWithKeys(fn (WabaAccount $a) => [$a->code => $a->label()])->all(),
             'limit' => self::THREAD_LIMIT,
+            // DEC-359: the quick-enquiry pop-up of a chat without an enquiry (WhatsApp Replies)
+            'quickEnquiry' => $conversation && blank($conversation->enquiry_ref) ? [
+                'segments' => app(VehicleService::class)->segmentOptions()->pluck('name', 'code')->all(),
+                'consultants' => OrgService::teamOptions(),
+            ] : null,
         ]);
     }
 
@@ -160,8 +169,8 @@ class WabaInboxController extends Controller
         return redirect()->route('waba.inbox.show', $code);
     }
 
-    /** Send an image or a document with an optional caption (24-hour window). */
-    public function attach(Request $request, string $code): RedirectResponse
+    /** Send an image or a document with an optional caption (24-hour window). JSON for the chat window (DEC-357). */
+    public function attach(Request $request, string $code): RedirectResponse|JsonResponse
     {
         if (! backpack_user()->can('waba.winb.mg')) {
             abort(403, 'You do not have permission to use the WhatsApp inbox.');
@@ -170,8 +179,40 @@ class WabaInboxController extends Controller
         try {
             $this->inbox->sendMedia($this->find($code), $file, $request->input('caption'), backpack_user()->id);
         } catch (WabaApiException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('waba.flash.inbox_file_refused', ['error' => $e->getMessage()])], 502);
+            }
             Alert::error(__('waba.flash.inbox_file_refused', ['error' => $e->getMessage()]))->flash();
         }
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return redirect()->route('waba.inbox.show', $code);
+    }
+
+    /**
+     * DEC-359 (to-do 1.129): the quick enquiry of the WhatsApp Replies screen — open an enquiry for a chat that has none
+     * and link the chat to it (`WabaEnquiryLinkService::openEnquiry()`).
+     */
+    public function enquiry(Request $request, string $code, WabaEnquiryLinkService $links): RedirectResponse
+    {
+        if (! backpack_user()->can('waba.winb.mg')) {
+            abort(403, 'You do not have permission to use the WhatsApp inbox.');
+        }
+        $conversation = $this->find($code);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'segment_code' => ['nullable', 'string', 'max:20'],
+            'consultant' => ['nullable', 'integer'],
+            'remarks' => ['nullable', 'string', 'max:500'],
+        ]);
+        // the picker offers users (OrgService::teamOptions); the enquiry stores the consultant's employee code
+        $data['consultant'] = filled($data['consultant'] ?? null) ? User::query()->whereKey((int) $data['consultant'])->value('emp_code') : null;
+        $enquiry = $links->openEnquiry($conversation, $data, backpack_user());
+        $conversation->refresh();
+        Alert::success(__($conversation->link_kind === 'EXISTING' ? 'waba.flash.inbox_enquiry_existing' : 'waba.flash.inbox_enquiry_opened',
+            ['ref' => $conversation->enquiry_ref ?? '#'.$enquiry->id]))->flash();
 
         return redirect()->route('waba.inbox.show', $code);
     }

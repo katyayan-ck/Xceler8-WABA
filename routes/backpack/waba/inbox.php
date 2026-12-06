@@ -23,5 +23,7 @@ AdminRoutes::group(function () {
         Route::post('inbox/{code}/reply', 'reply')->where('code', '[A-Z]{2}[0-9]+')->name('waba.inbox.reply');
         Route::post('inbox/{code}/template', 'template')->where('code', '[A-Z]{2}[0-9]+')->name('waba.inbox.template');
         Route::post('inbox/{code}/attach', 'attach')->where('code', '[A-Z]{2}[0-9]+')->name('waba.inbox.attach');
+        // DEC-359 (1.129): quick enquiry for a chat without one (WhatsApp Replies)
+        Route::post('inbox/{code}/enquiry', 'enquiry')->where('code', '[A-Z]{2}[0-9]+')->name('waba.inbox.enquiry');
     });
 }, 'waba');

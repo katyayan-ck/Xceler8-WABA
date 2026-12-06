@@ -4049,6 +4049,22 @@ CREATE TABLE `xlr8_privacy_kyc_mask_backup` (
   UNIQUE KEY `kyc_mask_backup_cell_unique` (`source_table`,`source_id`,`source_column`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `xlr8_sales_chat_reads`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `xlr8_sales_chat_reads` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL,
+  `record_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ENQUIRY / OTF / QUOTE / BOOKING',
+  `record_id` bigint unsigned NOT NULL,
+  `tab` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'WA = WhatsApp, TEAM = team chat',
+  `seen_at` timestamp NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `sales_chat_reads_unique` (`user_id`,`record_type`,`record_id`,`tab`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `xlr8_spare_closure`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -6738,3 +6754,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (308,'2026_12_04_11
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (309,'2026_12_04_120000_svc_fsc_matrix_udo_compensation_dec349',152);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (310,'2026_12_04_130000_service_ro_detail_permission_dec350',152);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (311,'2026_12_04_140000_svc_labour_bill_extra_columns_dec351',152);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (312,'2026_12_06_100000_create_sales_chat_reads_dec360',153);

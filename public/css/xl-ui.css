@@ -702,30 +702,100 @@ table td.xl-num { text-align: right; }
 /* DEC-290: small or regular only — a large button inside the admin pages takes the regular size (the sign-in page keeps its own) */
 .page-body .btn-lg { --tblr-btn-padding-y: .375rem; --tblr-btn-padding-x: .875rem; --tblr-btn-font-size: .875rem; --tblr-btn-border-radius: var(--tblr-border-radius); }
 
-/* DEC-319: floating chat of the sales record pages — a movable WhatsApp bubble and a movable window
-   (resources/views/admin/partials/record-chat.blade.php, public/js/xl-record-chat.js). Tokens only. */
-.xl-rchat { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040; }
-.xl-rchat-bubble { display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border: 0; border-radius: 50%;
-    background: var(--tblr-success); color: var(--tblr-white); font-size: 2rem; box-shadow: var(--tblr-box-shadow-dropdown, 0 .5rem 1.5rem rgba(0, 0, 0, .2));
+/* DEC-319 / DEC-357: floating chat of the sales record pages, laid out like WhatsApp — a movable bubble and a movable
+   window (resources/views/admin/partials/record-chat.blade.php, admin/sales/chat/_panel.blade.php,
+   public/js/xl-record-chat.js). Tokens only; the WhatsApp teal / green come from Tabler's teal and green. */
+.xl-rchat { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040;
+    --xl-wa-head: var(--tblr-teal); --xl-wa-out: color-mix(in srgb, var(--tblr-green) 20%, var(--tblr-bg-surface));
+    --xl-wa-wall: color-mix(in srgb, var(--tblr-yellow) 7%, var(--tblr-bg-surface-secondary));
+    --xl-wa-note: color-mix(in srgb, var(--tblr-yellow) 28%, var(--tblr-bg-surface)); }
+.xl-rchat-bubble { position: relative; display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border: 0; border-radius: 50%;
+    background: var(--tblr-green); color: var(--tblr-white); font-size: 2rem; box-shadow: var(--tblr-box-shadow-dropdown, 0 .5rem 1.5rem rgba(0, 0, 0, .2));
     cursor: grab; touch-action: none; user-select: none; }
-.xl-rchat-bubble:hover, .xl-rchat-bubble:focus-visible { filter: brightness(1.08); outline: 2px solid var(--tblr-success); outline-offset: 2px; }
+.xl-rchat-bubble:hover, .xl-rchat-bubble:focus-visible { filter: brightness(1.08); outline: 2px solid var(--tblr-green); outline-offset: 2px; }
 .xl-rchat.is-dragging .xl-rchat-bubble { cursor: grabbing; }
-.xl-rchat-bubble { position: relative; }
-/* DEC-333: unread customer messages on the bubble */
+/* DEC-333: unread customer messages on the bubble (refreshed live, DEC-357) */
 .xl-rchat-badge { position: absolute; top: -.25rem; right: -.25rem; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 1rem;
     background: var(--tblr-danger); color: var(--tblr-white); font-size: .72rem; font-weight: 600; line-height: 1.3rem; text-align: center;
     border: 2px solid var(--tblr-bg-surface); pointer-events: none; }
+/* DEC-360: someone mentioned this user in a note they have not seen */
+.xl-rchat-badge.xl-rchat-badge-mention { background: var(--tblr-orange); }
 .xl-rchat-window { position: fixed; right: 1.25rem; bottom: 5.5rem; z-index: 1041; display: flex; flex-direction: column;
-    width: min(26rem, calc(100vw - 1rem)); height: min(36rem, calc(100vh - 7rem)); background: var(--tblr-bg-surface);
-    border: 1px solid var(--tblr-border-color); border-radius: .75rem; box-shadow: var(--tblr-box-shadow-dropdown, 0 .5rem 1.5rem rgba(0, 0, 0, .15)); overflow: hidden; }
+    width: min(25rem, calc(100vw - 1rem)); height: min(38rem, calc(100vh - 7rem)); background: var(--tblr-bg-surface);
+    border-radius: .75rem; box-shadow: var(--tblr-box-shadow-dropdown, 0 .5rem 1.5rem rgba(0, 0, 0, .2)); overflow: hidden; }
 .xl-rchat-window.is-dragging { opacity: .92; }
-.xl-rchat-head { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid var(--tblr-border-color); cursor: move; touch-action: none; user-select: none; }
+
+/* header: avatar, name, number · record · reply window */
+.xl-rchat-head { display: flex; align-items: center; gap: .6rem; padding: .55rem .75rem; background: var(--xl-wa-head); color: var(--tblr-white);
+    cursor: move; touch-action: none; user-select: none; }
+.xl-rchat-avatar { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+    background: color-mix(in srgb, var(--tblr-white) 25%, transparent); color: var(--tblr-white); font-weight: 600; font-size: .9rem; }
+.xl-rchat-avatar-sm { width: 1.9rem; height: 1.9rem; font-size: .72rem; background: color-mix(in srgb, var(--tblr-teal) 18%, var(--tblr-bg-surface)); color: var(--tblr-teal); }
+.xl-rchat-who { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.2; }
+.xl-rchat-who strong { font-size: .95rem; }
+.xl-rchat-who span { font-size: .72rem; opacity: .85; }
+
 .xl-rchat-body, .xl-rchat-panel, .xl-rchat-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-.xl-rchat-tabs .nav-link { padding: .4rem .5rem; }
+.xl-rchat-panel { position: relative; }
+/* tabs: Chat · Team, on the header colour */
+.xl-rchat-tabs { display: flex; background: var(--xl-wa-head); }
+.xl-rchat-tab { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: .4rem .5rem .45rem; border: 0;
+    border-bottom: 3px solid transparent; background: transparent; color: color-mix(in srgb, var(--tblr-white) 75%, transparent); font-size: .8rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .02em; }
+.xl-rchat-tab.active { color: var(--tblr-white); border-bottom-color: var(--tblr-white); }
+.xl-rchat-tab-count { min-width: 1.1rem; padding: 0 .3rem; border-radius: 1rem; background: var(--tblr-white); color: var(--xl-wa-head); font-size: .68rem; line-height: 1.1rem; }
+
+/* the chat wall and its bubbles */
 .xl-rchat-thread { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.xl-rchat-composer { max-height: 45%; overflow-y: auto; padding: .5rem; }
-.xl-rchat .waba-msg .waba-bubble { max-width: 85%; }
+.xl-rchat-wall { display: flex; flex-direction: column; gap: .2rem; padding: .6rem .7rem; background-color: var(--xl-wa-wall);
+    background-image: radial-gradient(color-mix(in srgb, var(--tblr-secondary) 12%, transparent) 1px, transparent 1px); background-size: 14px 14px; }
+.xl-rchat .waba-msg { display: flex; }
+.xl-rchat .waba-msg .waba-bubble { max-width: 82%; padding: .35rem .55rem .25rem; font-size: .86rem; border-radius: .5rem; box-shadow: 0 1px .5px color-mix(in srgb, var(--tblr-dark) 13%, transparent); }
+.xl-rchat .waba-msg-in .waba-bubble { background: var(--tblr-bg-surface); border-top-left-radius: 0; }
+.xl-rchat .waba-msg-out { justify-content: flex-end; }
+.xl-rchat .waba-msg-out .waba-bubble { background: var(--xl-wa-out); border-top-right-radius: 0; }
+.xl-rchat .xl-rchat-note .waba-bubble { background: var(--xl-wa-note); border: 1px dashed color-mix(in srgb, var(--tblr-yellow) 70%, var(--tblr-dark)); }
+.xl-rchat .waba-msg-meta { float: right; margin: .25rem 0 -.1rem .6rem; font-size: .66rem; }
+.waba-msg-sender { font-size: .72rem; font-weight: 600; color: var(--tblr-teal); margin-bottom: .1rem; }
+.xl-rchat-name-0 { color: var(--tblr-teal); } .xl-rchat-name-1 { color: var(--tblr-purple); } .xl-rchat-name-2 { color: var(--tblr-orange); }
+.xl-rchat-name-3 { color: var(--tblr-blue); } .xl-rchat-name-4 { color: var(--tblr-pink); } .xl-rchat-name-5 { color: var(--tblr-green); }
+.xl-rchat-day { align-self: center; margin: .4rem 0 .2rem; padding: .15rem .6rem; border-radius: .45rem; background: var(--tblr-bg-surface);
+    color: var(--tblr-secondary); font-size: .7rem; box-shadow: 0 1px .5px color-mix(in srgb, var(--tblr-dark) 10%, transparent); }
+.xl-rchat-system { align-self: center; max-width: 92%; margin: .2rem 0 .4rem; padding: .25rem .6rem; border-radius: .45rem; text-align: center;
+    background: var(--xl-wa-note); color: var(--tblr-body-color); font-size: .7rem; }
+.xl-mention { color: var(--tblr-teal); font-weight: 600; }
+.xl-rchat-card { margin: .4rem auto; width: 100%; max-width: 20rem; padding: .7rem; border-radius: .6rem; background: var(--tblr-bg-surface); box-shadow: var(--tblr-box-shadow-sm); }
+.xl-rchat-preview { padding: .45rem; border-radius: .5rem; background: var(--xl-wa-wall); }
+.xl-rchat-preview .waba-bubble { max-width: 100%; background: var(--xl-wa-out); }
+
+/* composer: icons · round text box · send */
+.xl-rchat-compose { display: flex; align-items: flex-end; gap: .3rem; padding: .4rem .45rem; background: var(--tblr-bg-surface-secondary); border-top: 1px solid var(--tblr-border-color); }
+.xl-rchat-input { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding: .3rem .75rem; border-radius: 1.3rem; background: var(--tblr-bg-surface); }
+.xl-rchat-input textarea { width: 100%; min-height: 1.5rem; max-height: 7.5rem; padding: 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--tblr-body-color); font-size: .88rem; line-height: 1.5rem; }
+.xl-rchat-mode { font-size: .68rem; font-weight: 600; color: var(--tblr-yellow); }
+.xl-rchat-compose.is-note .xl-rchat-input { background: var(--xl-wa-note); }
+.xl-rchat-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.3rem; height: 2.3rem; border: 0; border-radius: 50%;
+    background: transparent; color: var(--tblr-secondary); font-size: 1.3rem; }
+.xl-rchat-icon:hover, .xl-rchat-icon:focus-visible { background: var(--tblr-bg-surface); color: var(--tblr-teal); }
+.xl-rchat-icon.active { color: var(--tblr-yellow); background: var(--tblr-bg-surface); }
+.xl-rchat-icon:disabled { opacity: .45; }
+.xl-rchat-send { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%;
+    background: var(--tblr-green); color: var(--tblr-white); font-size: 1.2rem; }
+.xl-rchat-compose.is-note .xl-rchat-send, .xl-rchat-send-team { background: var(--tblr-yellow); }
+.xl-rchat-send:disabled { opacity: .6; }
+/* sheets (template, attach, team file) above the composer */
+.xl-rchat-sheet { max-height: 60%; overflow-y: auto; padding: .6rem .7rem; background: var(--tblr-bg-surface); border-top: 1px solid var(--tblr-border-color);
+    box-shadow: 0 -.25rem .75rem color-mix(in srgb, var(--tblr-dark) 8%, transparent); }
+/* @mention picker */
+.xl-rchat-mentions { position: absolute; left: .5rem; right: .5rem; z-index: 2; max-height: 14rem; overflow-y: auto; padding: .25rem; border-radius: .6rem;
+    background: var(--tblr-bg-surface); box-shadow: var(--tblr-box-shadow-dropdown, 0 .5rem 1.5rem rgba(0, 0, 0, .15)); }
+.xl-rchat-mention { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .35rem .45rem; border: 0; border-radius: .45rem; background: transparent; color: inherit; }
+.xl-rchat-mention.active, .xl-rchat-mention:hover { background: color-mix(in srgb, var(--tblr-teal) 12%, transparent); }
+.xl-rchat-mention small { font-size: .7rem; }
+.xl-rchat-error { padding: 0 .6rem; font-size: .75rem; color: var(--tblr-danger); }
+.xl-rchat-error:empty { display: none; }
 @media (max-width: 575.98px) { .xl-rchat-window { width: calc(100vw - .5rem); height: calc(100vh - 6rem); } }
+@media (pointer: coarse) { .xl-rchat-icon { width: 2.5rem; height: 2.5rem; } }
 
 /* Owner 28-11: every profile avatar is a perfect circle, whatever its initials or the row it sits in. Tabler's .avatar
    is a rounded square and, as a flex item, shrinks when a long name sits beside it (an oval in the WhatsApp inbox list).
