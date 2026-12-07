@@ -39,6 +39,7 @@ return [
         'make_primary' => ['label' => 'Make primary', 'tip' => 'Make primary — use this one as the main one'],
         'receipt' => ['label' => 'Issue receipt', 'tip' => 'Issue receipt — collect the outstanding booking amount'],
         'feedback' => ['label' => 'Take feedback', 'tip' => 'Take feedback — call the customer and record the survey'],
+        'call' => ['label' => 'Call', 'tip' => 'Call — open the phone dialer with the customer\'s number'],
         'process' => ['label' => 'Process', 'tip' => 'Process — open this step and fill in its details'],
         'quote' => ['label' => 'Quotation', 'tip' => 'Quotation — make (or open) the quotation for this enquiry'],
         'book' => ['label' => 'Book', 'tip' => 'Book — convert to a booking'],

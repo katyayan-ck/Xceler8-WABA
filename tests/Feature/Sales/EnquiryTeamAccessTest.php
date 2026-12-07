@@ -7,10 +7,12 @@ namespace Tests\Feature\Sales;
 use App\Models\Admin\Employee;
 use App\Models\CRM\Enquiry;
 use App\Models\User;
+use App\Models\Utilities\Noty\Notification;
 use App\Models\Waba\WabaAccount;
 use App\Models\Waba\WabaConversation;
 use App\Models\Waba\WabaMessage;
 use App\Services\OrgService;
+use App\Services\Platform\Chat\ChatService;
 use App\Services\Platform\Settings\SettingsService;
 use App\Services\Sales\Chat\RecordChatService;
 use App\Services\Sales\Enquiry\EnquiryService;
@@ -202,8 +204,11 @@ class EnquiryTeamAccessTest extends TestCase
         $this->assertStringContainsString('@nobody-zq', $html);
     }
 
-    /** DEC-357: a team note on the WhatsApp chat shows in the Chat tab between the messages, with the mention as a name. */
-    public function test_a_team_note_on_the_whatsapp_chat_shows_in_the_chat_tab(): void
+    /**
+     * DEC-357 / DEC-363: an internal note on the WhatsApp chat shows in the Chat tab between the messages; @mentions belong
+     * to the Internal Chat only — on the WhatsApp chat the text stays as typed and nobody is notified as mentioned.
+     */
+    public function test_an_internal_note_on_the_whatsapp_chat_shows_in_the_chat_tab_without_mentions(): void
     {
         $enquiry = $this->enquiry($this->consultant);
         $this->manager->givePermissionTo(['sls.enqr.vw', 'waba.winb.mg']);
@@ -212,13 +217,18 @@ class EnquiryTeamAccessTest extends TestCase
         $conversation = WabaConversation::create(['code' => 'WV9'.random_int(1000000, 9999999), 'account_code' => $account->code, 'phone' => '91'.$enquiry->mobile,
             'enquiry_ref' => 'XENQ-'.$enquiry->id, 'link_status' => 'LINKED', 'last_inbound_at' => now(), 'last_message_at' => now()]);
         Chat::remark($conversation, 'ZQ please call @'.$this->consultant->username, null, null, false, $this->manager->id);
+        $mentionedOn = fn (string $type) => Notification::query()->where('user_id', $this->consultant->id)->where('reference_type', $type)
+            ->where('title', 'like', '%mentioned you%')->count();
+        $this->assertSame(0, $mentionedOn('WA_CHAT'), 'no @mention on a WhatsApp chat');
+        Chat::remark($enquiry, 'ZQ internal @'.$this->consultant->username, null, null, false, $this->manager->id);
+        $this->assertSame(1, $mentionedOn((string) app(ChatService::class)->refType($enquiry)), 'the Internal Chat keeps @mentions');
 
         DataScope::off(function () use ($enquiry) {
             $this->flushSession();
             $this->app['auth']->guard('backpack')->setUser($this->manager->fresh());
             $this->get(route('sales.chat.panel', ['ENQUIRY', $enquiry->id]))->assertOk()
-                ->assertSee('Team note')->assertSee('ZQ please call')
-                ->assertSee('@'.($this->consultant->display_name ?: $this->consultant->username), false)
+                ->assertSee('Internal note')->assertSee('Internal Chat')->assertDontSee('>Team<', false)
+                ->assertSee('ZQ please call @'.$this->consultant->username, false)
                 ->assertSee('data-note-type="WA_CHAT"', false);
         }, 'test: the team rule alone');
     }

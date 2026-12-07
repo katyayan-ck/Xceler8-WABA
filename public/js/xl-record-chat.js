@@ -4,10 +4,11 @@
  * sales.chat.panel (resources/views/admin/sales/chat/_panel.blade.php).
  * - The bubble and the window are draggable (pointer events); positions and the last tab are remembered (localStorage).
  * - Forms marked data-rchat-form are posted with fetch (JSON answers) and the body is reloaded.
- * - The Chat composer sends plain text to WhatsApp; a text with an @mention, the Team-note switch or a closed window
- *   makes it a team note on the WhatsApp chat (WA_CHAT) — mentions never reach the customer (DEC-357).
- * - Typing @ opens a picker of the record's team (upline, downline, owners); the name shows in the text and
- *   @username is what is sent (ChatService notifies the mentioned user).
+ * - The Chat composer sends plain text to WhatsApp; the Internal-note switch or a closed window makes it an internal
+ *   note on the WhatsApp chat (WA_CHAT), never sent to the customer (DEC-357). No @mentions on the WhatsApp side
+ *   (DEC-363: WhatsApp / WABA has no group messaging).
+ * - Internal Chat tab: typing @ opens a picker of the record's team (upline, downline, owners); the name shows in the
+ *   text and @username is what is sent (ChatService notifies the mentioned user).
  * - While the window is open, new WhatsApp messages are polled every few seconds; while it is closed the bubble's unread
  *   count is refreshed every 45 s (paused when the browser tab is hidden).
  */
@@ -414,10 +415,10 @@
         picked.sort((a, b) => b.name.length - a.name.length).forEach((m) => {
             text = text.split('@' + m.name).join('@' + m.username);
         });
-        return { text, mentioned: picked.some((m) => area.value.includes('@' + m.name)) || /(^|\s)@[A-Za-z0-9._-]+/.test(area.value) };
+        return text;
     }
 
-    /** Chat composer: WhatsApp reply, or a team note on the WhatsApp chat (mention / switch / closed window). */
+    /** Chat composer: WhatsApp reply, or an internal note on the WhatsApp chat (switch / closed window; no @mentions, DEC-363). */
     function bindCompose(form) {
         const area = form.querySelector('textarea');
         const toggleBtn = form.querySelector('[data-rchat-note-toggle]');
@@ -425,7 +426,7 @@
         const noteOnly = area.hasAttribute('data-rchat-note-only');
         let forced = noteOnly;
         const refresh = () => {
-            const note = forced || withUsernames(area).mentioned;
+            const note = forced;
             chip?.classList.toggle('d-none', !note);
             form.classList.toggle('is-note', note);
             toggleBtn?.classList.toggle('active', forced);
@@ -439,11 +440,10 @@
                 area.focus();
             }
         });
-        area.addEventListener('input', refresh);
         refresh();
         form.addEventListener('submit', (e) => {
             e.preventDefault();
-            const { text } = withUsernames(area);
+            const text = area.value;
             if (!text.trim()) {
                 return;
             }
@@ -469,7 +469,7 @@
             box.querySelector('[data-rchat-tpl]')?.addEventListener('change', () => renderTemplate(box));
             renderTemplate(box);
         });
-        // sheets (template, attach, team file) slide over the composer
+        // sheets (template, attach, internal-chat file) slide over the composer
         body.querySelectorAll('[data-rchat-open-sheet]').forEach((b) => b.addEventListener('click', () => {
             const pane = b.closest('[data-rchat-pane]');
             const sheet = pane?.querySelector('[data-rchat-sheet="' + b.dataset.rchatOpenSheet + '"]');
@@ -477,7 +477,7 @@
             sheet?.classList.toggle('d-none');
         }));
         body.querySelectorAll('[data-rchat-sheet-close]').forEach((b) => b.addEventListener('click', () => b.closest('[data-rchat-sheet]')?.classList.add('d-none')));
-        // Team tab: the Internal switch (lock)
+        // Internal Chat tab: the Managers-only switch (lock)
         body.querySelectorAll('[data-rchat-internal-toggle]').forEach((b) => b.addEventListener('click', () => {
             const value = b.closest('form').querySelector('[data-rchat-internal-value]');
             const on = value.value !== '1';
@@ -493,7 +493,7 @@
                 const data = new FormData(form);
                 const area = form.querySelector('textarea[data-rchat-mention]');
                 if (area) {
-                    data.set(area.name, withUsernames(area).text);
+                    data.set(area.name, withUsernames(area));
                 }
                 send(form.action, data, form.querySelector('[type="submit"]'));
             });

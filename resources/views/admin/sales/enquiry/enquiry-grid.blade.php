@@ -9,6 +9,11 @@
                     <h2 class="card-title mb-0 fw-bold text-body text-nowrap">
                         {{ isset($title) ? trim(explode('(', $title)[0]) : 'Enquiry Grid' }}
                     </h2>
+                    {{-- DEC-361 (meeting 05-12, to-do 1.130): add an enquiry straight from Xceler8 Fresh Enquiries --}}
+                    @if (($listType ?? null) === 'xceler8' && backpack_user()->can('sls.enqr.cr'))
+                        <a href="{{ route('sales.enquiry.create') }}" class="btn btn-sm btn-outline-primary text-nowrap"
+                           data-xl-tip="Add a new enquiry (DMS number and consultant on the form)"><i class="la la-plus-circle" aria-hidden="true"></i><span>Add enquiry</span></a>
+                    @endif
                 </div>
 
                 <div class="card-body p-0 xl-grid-host">
@@ -92,7 +97,7 @@
             ...ALL_COLUMNS.filter(col => col.field !== 'action'),
             ...ALL_COLUMNS.filter(col => col.field === 'action').map(col => {
                 col.pinned = 'right';
-                col.width = 140;
+                col.width = LIST_TYPE === 'xceler8' ? 175 : 140;   // DEC-361: room for the Call button
                 col.sortable = false;
                 col.filter = false;
                 col.cellRenderer = 'htmlRenderer';

@@ -83,7 +83,7 @@
                                     data-xl-tip="Open an enquiry for this number and link the chat to it"><i class="la la-plus-circle me-1"></i><span>Add enquiry</span></button>
                         @endif
                         <button type="button" class="btn btn-sm btn-outline-warning text-nowrap" data-bs-toggle="collapse" data-bs-target="#wabaInternal" aria-expanded="false"
-                                data-xl-tip="Internal notes about this chat (team only, never sent to WhatsApp); @username mentions notify"><i class="la la-comments me-1"></i><span>Internal notes</span></button>
+                                data-xl-tip="Internal notes about this chat (team only, never sent to WhatsApp; no @mentions — use the Internal Chat of the record)"><i class="la la-comments me-1"></i><span>Internal notes</span></button>
                         <span id="wabaWindow">
                             @if ($conversation->windowOpen())
                                 <span class="badge bg-green-lt" title="You can reply with free text until then">Reply window open until {{ site_datetime($conversation->windowEndsAt()) }}</span>
@@ -131,7 +131,7 @@
                         </div>
                     @endif
 
-                    {{-- DEC-291: internal notes are the chat's platform Chat thread (entity WA_CHAT): remarks, files, @mentions → Notify --}}
+                    {{-- DEC-291: internal notes are the chat's platform Chat thread (entity WA_CHAT): remarks and files → Notify (no @mentions on a WhatsApp chat, DEC-363) --}}
                     <div class="collapse border-bottom p-2" id="wabaInternal">
                         <x-chat.thread :model="$conversation" title="Internal notes" />
                     </div>

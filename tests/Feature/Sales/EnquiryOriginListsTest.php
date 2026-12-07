@@ -46,4 +46,18 @@ class EnquiryOriginListsTest extends TestCase
 
         $this->assertSame([$active->id], $ids);
     }
+
+    /** DEC-361 (to-do 1.130): rows of the Xceler8 Fresh list carry a Call button to the phone dialer; other lists do not. */
+    public function test_the_xceler8_fresh_list_rows_offer_a_call_button(): void
+    {
+        $list = app(EnquiryListService::class);
+        $enquiry = app(EnquiryService::class)->create(['mobile' => '9800000124', 'origin' => 'Xceler8', 'current_origin' => 'Xceler8']);
+        $lookups = $list->getEnquiryLookupMaps();
+
+        $xceler8 = $list->mapData($enquiry, 0, $list->resolveMapType('xceler8'), $lookups + ['listType' => 'xceler8']);
+        $master = $list->mapData($enquiry, 0, $list->resolveMapType('all'), $lookups + ['listType' => 'all']);
+
+        $this->assertStringContainsString('href="tel:+919800000124"', $xceler8['action']);
+        $this->assertStringNotContainsString('tel:', $master['action']);
+    }
 }

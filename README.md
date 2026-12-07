@@ -41,13 +41,18 @@ included in this module.
 - **Open enquiry of a mobile** (meeting 05-12): `app(WhatsappEnquiryService::class)->openForMobile('+91 98765 43210')`
   returns `has_open`, the open enquiry of each segment (active, not Lost / Dropped / Delivered — a booked one is open)
   and the number's newest conversation with `window_open`. Also on `WabaEnquiryLinkService::openForMobile()`.
+- **One open enquiry per number:** a reply, a campaign push or a quick enquiry is attached to the number's open enquiry;
+  a customer who comes back after a lost, dropped or delivered enquiry gets a fresh one (`existingForMobile()`,
+  `isOpen()`).
+- **Xceler8 Fresh Enquiries:** an *Add enquiry* button and a *Call* button on each row (opens the phone's dialer).
 - Conversations follow the enquiry's team: the owner (consultant / CRE / CRM), everyone above them, and the creator.
 - A floating chat window on the enquiry pages, laid out like WhatsApp: *Chat* tab (the conversation, with the chat's
-  team notes in yellow) and *Team* tab (the enquiry's team chat). @mentions of the upline, downline and the enquiry's
-  owners in both tabs — a mention is always a team note, never sent to the customer. The first template (also with an
+  internal notes in yellow) and *Internal Chat* tab (the enquiry's internal group chat). @mentions of the upline,
+  downline and the enquiry's owners only in the Internal Chat — WhatsApp has no group messaging, so the Chat tab and
+  the inbox's chat notes have none. The first template (also with an
   image / video / document) and attachments are sent from the window; the default first template comes from the setting
   `whatsapp.first_templates` (screen / segment).
-- The chat bubble shows what the signed-in user has not seen on that enquiry (customer messages + colleagues' notes;
+- The chat bubble shows what the signed-in user has not seen on that enquiry (customer messages + colleagues' Internal Chat messages;
   orange `@` when mentioned), cleared per user.
 
 ### Notifications and utilities (new)

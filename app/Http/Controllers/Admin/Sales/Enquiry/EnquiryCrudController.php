@@ -221,6 +221,7 @@ class EnquiryCrudController extends CrudController
         $total = (clone $query)->count();
         $mapType = $this->listService->resolveMapType($listType);
         $lookups = $this->listService->getEnquiryLookupMaps();
+        $lookups['listType'] = $listType;   // DEC-361: the Xceler8 Fresh list adds a Call button to its rows
 
         // NEW: If no pagination limits are sent (Client-Side Model), fetch everything
         if ($hasPagination) {

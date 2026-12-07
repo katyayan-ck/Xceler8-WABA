@@ -34,6 +34,12 @@ final class ChatService
 
     public const REMARK = 'REMARK';
 
+    /**
+     * DEC-363 (owner 07-12): chats whose notes never read @mentions — notes on a WhatsApp chat (WhatsApp / WABA has no
+     * group messaging); @mentions belong to the record's Internal Chat.
+     */
+    public const NO_MENTION_TYPES = ['WA_CHAT'];
+
     /** Inject the notify and settings services chat events and remarks use. */
     public function __construct(
         private readonly NotifyService $notify,
@@ -341,8 +347,8 @@ final class ChatService
         $refType = $this->refType($model) ?? 'CHAT';
         $refId = (int) $model->getKey();
 
-        // @mentions → a message to each mentioned user (FRS CHAT-08)
-        preg_match_all('/@([A-Za-z0-9._\-]+)/', $body, $m);
+        // @mentions → a message to each mentioned user (FRS CHAT-08); never on a WhatsApp chat (DEC-363)
+        preg_match_all('/@([A-Za-z0-9._\-]+)/', in_array($refType, self::NO_MENTION_TYPES, true) ? '' : $body, $m);
         $mentioned = $m[1] === [] ? [] : User::query()->whereIn('username', array_map('strtolower', $m[1]))->pluck('id')->all();
         if ($mentioned !== []) {
             $this->notify->toMany($mentioned)->kind('M')->about($refType, $refId)->actor($actorId)

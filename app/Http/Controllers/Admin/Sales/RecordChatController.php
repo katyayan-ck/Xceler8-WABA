@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 
 /**
  * DEC-319: the floating chat window of the sales record pages (enquiry, OTF, quotation, booking). The layout mounts the
- * WhatsApp bubble (`admin.partials.record-chat`); opening it loads this window body (WhatsApp + Team tabs) and
+ * WhatsApp bubble (`admin.partials.record-chat`); opening it loads this window body (WhatsApp + Internal Chat tabs) and
  * reloads it after each send. Access: the record's own rule and its enquiry team (`RecordChatService::canOpen()`).
  * DEC-357: the first template is sent from the window (`start`), and the bubble's unread count refreshes (`unread`).
  */

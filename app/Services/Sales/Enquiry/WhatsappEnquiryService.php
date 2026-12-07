@@ -130,8 +130,8 @@ class WhatsappEnquiryService
      * `pincode` …). Defaults: Lead Date & Time and campaign date = now; campaign name = the campaign id. The mobile
      * may carry +91 / 0 / spaces (stored as 10 digits). Then exactly create(): same validation, timeline and notification.
      *
-     * Duplicate-aware (WhatsApp MOM point 4, DEC-291 phase 2): when the mobile already has an enquiry — any source or
-     * state — that enquiry is returned instead of opening a second one, and the reply is put on its timeline
+     * Duplicate-aware (WhatsApp MOM point 4, DEC-291 phase 2): when the mobile already has an **open** enquiry — any
+     * source; a lost / dropped / delivered one does not count (DEC-362) — that enquiry is returned instead of opening a second one, and the reply is put on its timeline
      * (`WHATSAPP_INBOUND`, with the campaign). `$reuseExisting = false` opens a new one regardless (data loads, tests).
      *
      *   $e = app(WhatsappEnquiryService::class)->createCampaignEnquiry('CMP-2026-118', '+91 98765 43210', 'Ravi Kumar',
@@ -175,9 +175,11 @@ class WhatsappEnquiryService
     }
 
     /**
-     * The newest enquiry of a mobile, whatever its source or state (virtual, master, quick / long, live, lost …), or null —
-     * the one rule behind "one enquiry per customer number" (WhatsApp MOM point 4). Outside the user's data scope on
-     * purpose: a duplicate check must see every enquiry.
+     * The newest **open** enquiry of a mobile, whatever its source (virtual, master, quick / long, WhatsApp …), or null —
+     * the one rule behind "one enquiry per customer number" (WhatsApp MOM point 4). Open = active and the stage not
+     * Lost / Dropped / Delivered (DEC-356): a customer who comes back after a lost, dropped or delivered enquiry gets a
+     * fresh one, never the old one (DEC-362, meeting 05-12). Outside the user's data scope on purpose: a duplicate
+     * check must see every enquiry.
      *
      *   $existing = app(WhatsappEnquiryService::class)->existingForMobile('+91 98765 43210');
      */
@@ -185,7 +187,31 @@ class WhatsappEnquiryService
     {
         $mobile = self::normaliseMobile($mobile);
 
-        return $mobile === '' ? null : Enquiry::withoutGlobalScopes()->whereNull('deleted_at')->where('mobile', $mobile)->orderByDesc('id')->first();
+        return $mobile === '' ? null : $this->openQuery($mobile)->orderByDesc('id')->first();
+    }
+
+    /**
+     * Whether an enquiry is still open — active and not Lost / Dropped / Delivered (DEC-356 / DEC-362); a booked one is open.
+     *
+     *   if (! app(WhatsappEnquiryService::class)->isOpen($enquiry)) { … open a fresh one … }
+     */
+    public function isOpen(Enquiry $enquiry): bool
+    {
+        return (int) $enquiry->getAttribute('is_active') === 1 && $enquiry->getAttribute('deleted_at') === null
+            && ! in_array(strtolower(trim((string) $enquiry->getAttribute('stage'))), array_map('strtolower', self::OPEN_EXCLUDED_STAGES), true);
+    }
+
+    /**
+     * Open enquiries of a 10-digit mobile, outside every scope (the DEC-356 rule in one place).
+     *
+     * @return Builder<Enquiry>
+     */
+    private function openQuery(string $mobile): Builder
+    {
+        $excluded = array_map('strtolower', self::OPEN_EXCLUDED_STAGES);
+
+        return Enquiry::withoutGlobalScopes()->whereNull('deleted_at')->where('mobile', $mobile)->where('is_active', 1)
+            ->where(fn (Builder $q) => $q->whereNull('stage')->orWhereRaw('LOWER(stage) NOT IN ('.implode(',', array_fill(0, count($excluded), '?')).')', $excluded));
     }
 
     /**
@@ -213,9 +239,7 @@ class WhatsappEnquiryService
             return ['mobile' => '', 'has_open' => false, 'enquiries' => [], 'conversation' => null];
         }
 
-        $excluded = array_map('strtolower', self::OPEN_EXCLUDED_STAGES);
-        $enquiries = Enquiry::withoutGlobalScopes()->whereNull('deleted_at')->where('mobile', $mobile)->where('is_active', 1)
-            ->where(fn (Builder $q) => $q->whereNull('stage')->orWhereRaw('LOWER(stage) NOT IN ('.implode(',', array_fill(0, count($excluded), '?')).')', $excluded))
+        $enquiries = $this->openQuery($mobile)
             ->orderByDesc('id')
             ->get(['id', 'segment_code', 'stage', 'x8_sc_code', 'assigned_cre_code', 'assigned_crm_code', 'created_at'])
             ->unique(fn (Enquiry $e) => (string) $e->getAttribute('segment_code'))

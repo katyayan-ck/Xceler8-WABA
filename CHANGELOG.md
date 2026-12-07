@@ -8,6 +8,40 @@ After pulling a sync: `composer install`, `npm ci && npm run build`, `php artisa
 
 ---
 
+## 07-12-2026 — @mentions only in the Internal Chat, returning customers get a fresh enquiry, Call button
+
+**@mentions only in the Internal Chat; "Team" is now "Internal Chat" (DEC-363).** WhatsApp (WABA) has no group
+messaging, so @mentions are taken off the WhatsApp side:
+- The chat window's *Chat* tab has no mention list any more, and a text with `@` is an ordinary WhatsApp message. Notes
+  on the WhatsApp chat are made with the **Internal note** switch (or when the 24-hour window is closed) and are never
+  sent to the customer.
+- `ChatService::NO_MENTION_TYPES` (`WA_CHAT`): notes on a WhatsApp chat — in the window and in the inbox's *Internal
+  notes* — no longer notify anyone as mentioned (watchers are still told). The inbox note box no longer suggests `@`.
+- The second tab is renamed **Internal Chat** (was *Team*). It keeps the @mention list (upline, downline, the enquiry's
+  owners), the notification and the bubble's orange `@`. Its lock switch is now labelled **Managers only** (the writer,
+  their managers and moderators).
+- Files: `app/Services/Platform/Chat/ChatService.php`, `app/Services/Sales/Chat/RecordChatService.php`,
+  `resources/views/admin/sales/chat/_panel.blade.php`, `resources/views/admin/partials/record-chat.blade.php`,
+  `resources/views/components/chat/composer.blade.php`, `resources/views/admin/waba/inbox/index.blade.php`,
+  `public/js/xl-record-chat.js`; test `tests/Feature/Sales/EnquiryTeamAccessTest.php`.
+
+**A returning lost / dropped / delivered customer gets a fresh enquiry (DEC-362).** "One enquiry per number" now
+counts only **open** enquiries (active, not Lost / Dropped / Delivered; a booked one is open):
+- `WhatsappEnquiryService::existingForMobile()` returns the newest open enquiry; new `isOpen(Enquiry): bool`. Campaign
+  pushes (`createCampaignEnquiry()`), incoming replies and the Replies quick enquiry all follow it.
+- A chat linked to an enquiry that has closed since is re-linked on the customer's next message (to an open enquiry of
+  the number, else a fresh one); the link note names the closed enquiry, which is never changed.
+- Files: `app/Services/Sales/Enquiry/WhatsappEnquiryService.php`, `app/Services/Waba/WabaEnquiryLinkService.php`; test
+  `tests/Feature/Waba/ReturningCustomerTest.php`.
+
+**Xceler8 Fresh Enquiries: Add enquiry and Call (DEC-361).** The list has an **Add enquiry** button (the standard form,
+right `sls.enqr.cr`) and a **Call** button on each row with a valid mobile, which opens the phone's dialer (`tel:`).
+New row action `call` in `App\Support\Ui\RowAction`.
+
+No migration in this sync.
+
+---
+
 ## 06-12-2026 — WhatsApp-style chat window, team @mentions, WhatsApp Replies, per-user unread count
 
 ### Floating chat window on the enquiry page (DEC-357)

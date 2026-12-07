@@ -761,6 +761,11 @@ class EnquiryListService
                 'data-color' => $colorVal,
             ]);
             $actionBtns .= RowAction::link('book', $bookUrl);
+            // DEC-361 (meeting 05-12, to-do 1.130): Xceler8 Fresh Enquiries call the customer from the row (phone dialer)
+            $callMobile = WhatsappEnquiryService::normaliseMobile((string) ($e->mobile ?? ''));
+            if (($lookups['listType'] ?? null) === 'xceler8' && preg_match('/^[6-9]\d{9}$/', $callMobile) === 1) {
+                $actionBtns .= RowAction::link('call', 'tel:+91'.$callMobile);
+            }
         }
 
         $row = [

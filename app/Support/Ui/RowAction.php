@@ -59,6 +59,7 @@ final class RowAction
         'make_primary' => ['la-star', 'primary'],
         'receipt' => ['la-file-invoice-dollar', 'teal'],   // DEC-131
         'feedback' => ['la-headset', 'purple'],   // DEC-148: take a CRM feedback survey
+        'call' => ['la-phone', 'purple'],   // DEC-361: call the customer (opens the phone's dialer)
         'process' => ['la-tasks', 'indigo'],   // to-do 1.17: work the pending step of a row (sales / booking lists)
         'quote' => ['la-file-signature', 'indigo'],   // to-do 1.17: make a quotation from an enquiry
         'book' => ['la-book-medical', 'indigo'],   // to-do 1.17: convert to a booking

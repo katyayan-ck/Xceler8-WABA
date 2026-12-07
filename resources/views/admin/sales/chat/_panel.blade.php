@@ -1,11 +1,12 @@
 {{--
     DEC-319 / DEC-357: body of the floating chat window (loaded into admin.partials.record-chat by xl-record-chat.js),
     laid out like WhatsApp. $panel = RecordChatService::panel():
-    - WhatsApp tab: the customer's conversation (bubbles, date chips, sender names) with the chat's team notes between
-      the messages (yellow); composer = template · attach · text · send. A text with an @mention — or the "Team note"
-      switch, or a closed 24-hour window — is saved as a team note on the WhatsApp chat (WA_CHAT), never sent to the
-      customer. No chat yet → pick the account and the first template here (sales.chat.start).
-    - Team tab: the record's team chat as a group chat; @mentions notify (ChatService, CHAT-08).
+    - WhatsApp tab: the customer's conversation (bubbles, date chips, sender names) with the chat's internal notes between
+      the messages (yellow); composer = template · attach · text · send. The "Internal note" switch — or a closed
+      24-hour window — saves the text as an internal note on the WhatsApp chat (WA_CHAT), never sent to the customer.
+      No @mentions here (DEC-363: WhatsApp / WABA has no group messaging). No chat yet → pick the account and the first
+      template here (sales.chat.start).
+    - Internal Chat tab (DEC-363, was "Team"): the record's internal group chat; @mentions notify (ChatService, CHAT-08).
     Forms carry data-rchat-form: the script posts them as JSON and reloads this body.
 --}}
 @php
@@ -21,7 +22,7 @@
     $subtitle = collect([$wa['phone'] ? '+'.$wa['phone'] : null, $panel['title']])->filter()->implode(' · ');
     $windowText = ! $conv ? 'No WhatsApp chat yet' : ($wa['window_open'] ? 'Reply window open till '.site_datetime($conv->windowEndsAt()) : 'Window closed · template only');
 
-    // the WhatsApp thread: messages and team notes in time order (runs of messages rendered by the inbox partial)
+    // the WhatsApp thread: messages and internal notes in time order (runs of messages rendered by the inbox partial)
     $items = collect($wa['messages'])->map(fn ($m) => ['t' => $m->created_at?->getTimestamp() ?? 0, 'msg' => $m])
         ->concat(collect($wa['notes'])->filter(fn ($n) => ! $n['removed'])->map(fn ($n) => ['t' => $n['time_iso'] ? strtotime($n['time_iso']) : 0, 'note' => $n]))
         ->sortBy('t')->values();
@@ -44,8 +45,8 @@
      data-mentions="{{ json_encode($panel['mentionables']) }}">
     <div class="xl-rchat-tabs" role="tablist">
         <button type="button" class="xl-rchat-tab active" data-rchat-tab="whatsapp" role="tab" aria-selected="true"><i class="la la-whatsapp" aria-hidden="true"></i><span>Chat</span></button>
-        <button type="button" class="xl-rchat-tab" data-rchat-tab="internal" role="tab" aria-selected="false"><i class="la la-users" aria-hidden="true"></i><span>Team</span>
-            {{-- DEC-360: the team notes this user has not seen yet --}}
+        <button type="button" class="xl-rchat-tab" data-rchat-tab="internal" role="tab" aria-selected="false"><i class="la la-users" aria-hidden="true"></i><span>Internal Chat</span>
+            {{-- DEC-360: the Internal Chat messages this user has not seen yet --}}
             @if ($panel['unread']['team'] > 0)<span class="xl-rchat-tab-count" data-rchat-tab-unread>{{ $panel['unread']['mentions'] > 0 ? '@' : '' }}{{ $panel['unread']['team'] }}</span>@endif
         </button>
     </div>
@@ -53,7 +54,7 @@
     {{-- WhatsApp --}}
     <div class="xl-rchat-pane" data-rchat-pane="whatsapp">
         <div class="xl-rchat-wall xl-rchat-thread" data-rchat-thread @if ($conv) data-messages-url="{{ route('waba.inbox.messages', $conv->code) }}" @endif>
-            <div class="xl-rchat-system"><i class="la la-lock" aria-hidden="true"></i> {{ $windowText }}. Team notes and @mentions are never sent to the customer.</div>
+            <div class="xl-rchat-system"><i class="la la-lock" aria-hidden="true"></i> {{ $windowText }}. Internal notes are never sent to the customer.</div>
 
             @if (! $wa['allowed'] || ($wa['reason'] && ! $conv))
                 <div class="xl-rchat-system">{{ $wa['reason'] }}</div>
@@ -86,8 +87,8 @@
                         @php $n = $run['note']; @endphp
                         <div class="waba-msg {{ (int) $n['actor_id'] === $me ? 'waba-msg-out' : 'waba-msg-in' }} xl-rchat-note" data-day="{{ $n['time_iso'] ? substr($n['time_iso'], 0, 10) : '' }}">
                             <div class="waba-bubble">
-                                <div class="waba-msg-sender"><i class="la la-sticky-note" aria-hidden="true"></i> Team note · {{ $n['actor_name'] }}</div>
-                                <div class="waba-bubble-body">{!! RecordChatService::mentionHtml($n['body'], $names) !!}</div>
+                                <div class="waba-msg-sender"><i class="la la-sticky-note" aria-hidden="true"></i> Internal note · {{ $n['actor_name'] }}</div>
+                                <div class="waba-bubble-body">{!! RecordChatService::mentionHtml($n['body'], []) !!}</div>
                                 <div class="waba-msg-meta">{{ $n['time_iso'] ? \Illuminate\Support\Carbon::parse($n['time_iso'])->format('H:i') : '' }}</div>
                             </div>
                         </div>
@@ -124,7 +125,7 @@
                 </form>
             @endif
 
-            {{-- composer: plain text → WhatsApp (window open); @mention / Team note / closed window → team note on the chat --}}
+            {{-- composer: plain text → WhatsApp (window open); Internal note switch / closed window → internal note on the chat (no @mentions, DEC-363) --}}
             <form method="POST" action="{{ $wa['window_open'] ? route('waba.inbox.reply', $conv->code) : route('utils.chat.remark') }}"
                   class="xl-rchat-compose" data-rchat-compose
                   data-reply-url="{{ $wa['window_open'] ? route('waba.inbox.reply', $conv->code) : '' }}" data-note-url="{{ route('utils.chat.remark') }}"
@@ -135,23 +136,23 @@
                     <button type="button" class="xl-rchat-icon" data-rchat-open-sheet="attach" aria-label="Attach a picture or document" data-xl-tip="Attach a picture or document"><i class="la la-paperclip" aria-hidden="true"></i></button>
                 @endif
                 <div class="xl-rchat-input">
-                    <span class="xl-rchat-mode d-none" data-rchat-mode><i class="la la-sticky-note" aria-hidden="true"></i> Team note</span>
+                    <span class="xl-rchat-mode d-none" data-rchat-mode><i class="la la-sticky-note" aria-hidden="true"></i> Internal note</span>
                     <label class="visually-hidden" for="xlRchatReply">Message</label>
-                    <textarea id="xlRchatReply" rows="1" maxlength="4096" required data-rchat-enter data-rchat-mention data-rchat-autosize
-                              placeholder="{{ $wa['window_open'] ? 'Message · @ to mention the team' : 'Team note · @ to mention (window closed: send a template)' }}"
+                    <textarea id="xlRchatReply" rows="1" maxlength="4096" required data-rchat-enter data-rchat-autosize
+                              placeholder="{{ $wa['window_open'] ? 'Message' : 'Internal note (window closed: send a template)' }}"
                               @if (! $wa['window_open']) data-rchat-note-only @endif></textarea>
                 </div>
                 <button type="button" class="xl-rchat-icon {{ $wa['window_open'] ? '' : 'active' }}" data-rchat-note-toggle aria-pressed="{{ $wa['window_open'] ? 'false' : 'true' }}"
-                        aria-label="Team note (not sent to the customer)" data-xl-tip="Team note: seen by the team only, never sent to the customer" @disabled(! $wa['window_open'])><i class="la la-sticky-note" aria-hidden="true"></i></button>
+                        aria-label="Internal note (not sent to the customer)" data-xl-tip="Internal note: seen by the team only, never sent to the customer" @disabled(! $wa['window_open'])><i class="la la-sticky-note" aria-hidden="true"></i></button>
                 <button type="submit" class="xl-rchat-send" aria-label="Send"><i class="la la-paper-plane" aria-hidden="true"></i></button>
             </form>
         @endif
     </div>
 
-    {{-- Team (the record's team chat; never sent to the customer) --}}
+    {{-- Internal Chat (the record's internal group chat; never sent to the customer; DEC-363) --}}
     <div class="xl-rchat-pane d-none" data-rchat-pane="internal">
         <div class="xl-rchat-wall xl-rchat-thread" data-rchat-team-thread>
-            <div class="xl-rchat-system"><i class="la la-users" aria-hidden="true"></i> Team chat about this record. Internal notes are seen by you, your managers and moderators. @ to mention a colleague.</div>
+            <div class="xl-rchat-system"><i class="la la-users" aria-hidden="true"></i> Internal chat about this record — never sent to the customer. @ to mention a colleague; a locked message is seen only by you, your managers and moderators.</div>
             @foreach ($remarks as $r)
                 @php $mine = (int) $r['actor_id'] === $me; @endphp
                 <div class="waba-msg {{ $mine ? 'waba-msg-out' : 'waba-msg-in' }}" data-day="{{ $r['time_iso'] ? substr($r['time_iso'], 0, 10) : '' }}">
@@ -168,7 +169,7 @@
                             @endforeach
                         @endif
                         <div class="waba-msg-meta">
-                            @if ($r['is_internal'])<i class="la la-lock" aria-hidden="true" title="Internal"></i>@endif
+                            @if ($r['is_internal'])<i class="la la-lock" aria-hidden="true" title="Managers only"></i>@endif
                             {{ $r['time_iso'] ? \Illuminate\Support\Carbon::parse($r['time_iso'])->format('H:i') : '' }}
                         </div>
                     </div>
@@ -180,7 +181,7 @@
                 @csrf
                 <input type="hidden" name="ref_type" value="{{ $panel['internal']['ref_type'] }}">
                 <input type="hidden" name="ref_id" value="{{ $panel['id'] }}">
-                <div class="d-flex align-items-center mb-1"><strong class="flex-grow-1">Share a file with the team</strong>
+                <div class="d-flex align-items-center mb-1"><strong class="flex-grow-1">Share a file in the internal chat</strong>
                     <button type="button" class="btn-close" data-rchat-sheet-close aria-label="Close"></button></div>
                 <x-ui.upload name="file" id="xlRchatTeamFile" class="form-control-sm" required aria-label="File" />
                 <label class="visually-hidden" for="xlRchatTeamCaption">Note</label>
@@ -192,13 +193,13 @@
                 <input type="hidden" name="ref_type" value="{{ $panel['internal']['ref_type'] }}">
                 <input type="hidden" name="ref_id" value="{{ $panel['id'] }}">
                 <input type="hidden" name="internal" value="0" data-rchat-internal-value>
-                <button type="button" class="xl-rchat-icon" data-rchat-open-sheet="team-file" aria-label="Share a file" data-xl-tip="Share a file with the team"><i class="la la-paperclip" aria-hidden="true"></i></button>
+                <button type="button" class="xl-rchat-icon" data-rchat-open-sheet="team-file" aria-label="Share a file" data-xl-tip="Share a file in the internal chat"><i class="la la-paperclip" aria-hidden="true"></i></button>
                 <div class="xl-rchat-input">
-                    <label class="visually-hidden" for="xlRchatNote">Team message</label>
-                    <textarea name="body" id="xlRchatNote" rows="1" maxlength="5000" required data-rchat-enter data-rchat-mention data-rchat-autosize placeholder="Message the team · @ to mention"></textarea>
+                    <label class="visually-hidden" for="xlRchatNote">Internal chat message</label>
+                    <textarea name="body" id="xlRchatNote" rows="1" maxlength="5000" required data-rchat-enter data-rchat-mention data-rchat-autosize placeholder="Internal message · @ to mention"></textarea>
                 </div>
                 <button type="button" class="xl-rchat-icon" data-rchat-internal-toggle aria-pressed="false"
-                        aria-label="Internal: you, your managers and moderators only" data-xl-tip="Internal: only you, your managers and moderators see it"><i class="la la-lock-open" aria-hidden="true"></i></button>
+                        aria-label="Managers only: you, your managers and moderators" data-xl-tip="Managers only: only you, your managers and moderators see it"><i class="la la-lock-open" aria-hidden="true"></i></button>
                 <button type="submit" class="xl-rchat-send xl-rchat-send-team" aria-label="Send"><i class="la la-paper-plane" aria-hidden="true"></i></button>
             </form>
         @endif

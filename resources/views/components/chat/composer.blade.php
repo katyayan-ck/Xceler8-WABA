@@ -8,7 +8,7 @@
         @if ($parentId)
             <input type="hidden" name="parent_id" value="{{ $parentId }}">
         @endif
-        <textarea name="body" rows="2" maxlength="5000" class="form-control mb-2" placeholder="{{ $parentId ? 'Write a reply…' : 'Write a remark… (@username to mention)' }}"></textarea>
+        <textarea name="body" rows="2" maxlength="5000" class="form-control mb-2" placeholder="{{ $parentId ? 'Write a reply…' : (in_array($refType, \App\Services\Platform\Chat\ChatService::NO_MENTION_TYPES, true) ? 'Write a note…' : 'Write a remark… (@username to mention)') }}"></textarea>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <div class="flex-grow-1"><x-ui.upload name="file" /></div>
             @if ($allowInternal)

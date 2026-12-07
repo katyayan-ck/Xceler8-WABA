@@ -150,7 +150,7 @@ class RecordChatService
 
     /**
      * DEC-360: what this user has not seen in the record's chat — customer WhatsApp messages (inbound, visible
-     * conversations, `waba.winb.mg`) after the user's WA marker, and team notes of others the user may see (DEC-317)
+     * conversations, `waba.winb.mg`) after the user's WA marker, and Internal Chat messages of others the user may see (DEC-317)
      * after the TEAM marker, with the ones that @mention the user.
      *
      * @return array{whatsapp: int, team: int, mentions: int, total: int}
@@ -195,7 +195,7 @@ class RecordChatService
     }
 
     /**
-     * DEC-357: who the user may @mention in the record's chat — their upline and downline, and the record's owners
+     * DEC-357: who the user may @mention in the record's Internal Chat (DEC-363: not in the WhatsApp tab) — their upline and downline, and the record's owners
      * (consultant, CRE, CRM) with their upline; active users only, the user left out, sorted by name. `username` is what
      * the text stores (`@username`, read by `ChatService` to notify, FRS CHAT-08).
      *
@@ -367,11 +367,11 @@ class RecordChatService
         $whatsapp['start_templates'] = array_map(fn (array $list) => $this->defaultFirst($list, $default), $whatsapp['start_templates']);
         if ($whatsapp['conversation'] !== null) {
             $this->inbox->markRead($whatsapp['conversation']);   // DEC-333: opening the window reads the chat (as the inbox does)
-            // DEC-357: the WhatsApp chat's team notes (WA_CHAT, as the inbox) are shown in the thread between the messages
+            // DEC-357: the WhatsApp chat's internal notes (WA_CHAT, as the inbox) are shown in the thread between the messages
             $whatsapp['notes'] = $this->chat->timeline($whatsapp['conversation'], (int) $user->id)['remarks'];
         }
         $remarks = $this->chat->timeline($record, (int) $user->id)['remarks'];
-        // DEC-360: what this user had not seen (the Team tab's badge); opening the window shows the Chat tab → seen
+        // DEC-360: what this user had not seen (the Internal Chat tab's badge); opening the window shows the Chat tab → seen
         $unread = $this->unreadOf($user, $record);
         $this->touchRead($user, strtoupper($type), $id, 'WA');
 
@@ -387,7 +387,8 @@ class RecordChatService
             ],
             'whatsapp' => $whatsapp,
             'mentionables' => $this->mentionables($user, $record),
-            'mention_names' => $this->mentionNames(array_merge(array_column($remarks, 'body'), array_column($whatsapp['notes'], 'body'))),
+            // DEC-363: @mentions live only in the Internal Chat (the WhatsApp chat's notes are shown as typed)
+            'mention_names' => $this->mentionNames(array_column($remarks, 'body')),
         ];
     }
 

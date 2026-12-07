@@ -27,8 +27,9 @@ use Illuminate\Validation\ValidationException;
  *    review (link_status UNMATCHED) unless the number already has an enquiry, which it is then linked to.
  * 2. The enquiry, in this order:
  *    - the campaign contact already carries one (contacts from a saved enquiry filter, or linked earlier);
- *    - **any enquiry of this mobile, whatever its source or state** (virtual, master, quick / long, live, lost …),
- *      newest first → EXISTING (the reply is attached to it; no duplicate);
+ *    - **the open enquiry of this mobile, whatever its source** (virtual, master, quick / long, live …), newest
+ *      first → EXISTING (the reply is attached to it; no duplicate). A lost / dropped / delivered enquiry is never
+ *      reused: the returning customer gets a fresh one (DEC-362, meeting 05-12);
  *    - otherwise a fresh WhatsApp enquiry through `WhatsappEnquiryService::createCampaignEnquiry()` → FRESH.
  * The conversation keeps `enquiry_ref` (XENQ-{id}), `link_kind` FRESH / EXISTING and a note; the screens show the
  * enquiry's own source and link to it. Writes go through the owners: the conversation through `WabaInboxService`, the
@@ -56,7 +57,7 @@ class WabaEnquiryLinkService
         });
     }
 
-    /** The newest enquiry of a mobile number, any source or state (MOM 4), or null — `WhatsappEnquiryService::existingForMobile()`. */
+    /** The newest open enquiry of a mobile number, any source (MOM 4, DEC-362), or null — `WhatsappEnquiryService::existingForMobile()`. */
     public function existingEnquiry(string $phone): ?Enquiry
     {
         return $this->enquiries->existingForMobile($phone);
@@ -92,7 +93,8 @@ class WabaEnquiryLinkService
     {
         return Cache::lock('waba-enquiry-link-'.$conversation->code, 60)->block(20, function () use ($conversation, $data, $actor) {
             $conversation->refresh();
-            if (filled($conversation->enquiry_ref) && $this->enquiry((string) $conversation->enquiry_ref) !== null) {
+            $linked = filled($conversation->enquiry_ref) ? $this->enquiry((string) $conversation->enquiry_ref) : null;
+            if ($linked !== null && $this->enquiries->isOpen($linked)) {   // DEC-362: a closed link may get a fresh enquiry
                 throw ValidationException::withMessages(['name' => 'This chat is already linked to '.$conversation->enquiry_ref.'.']);
             }
 
@@ -131,13 +133,20 @@ class WabaEnquiryLinkService
         $recipient = $campaign
             ? WabaCampaignRecipient::query()->where('campaign_code', $campaign->code)->where('phone', $conversation->phone)->first()
             : null;
-        if ($conversation->enquiry_ref && (! $campaign || $conversation->campaign_code === $campaign->code) && $this->enquiry($conversation->enquiry_ref)) {
-            return $conversation;   // already linked (for this campaign)
+        $linked = $conversation->enquiry_ref ? $this->enquiry($conversation->enquiry_ref) : null;
+        if ($linked !== null && (! $campaign || $conversation->campaign_code === $campaign->code) && $this->enquiries->isOpen($linked)) {
+            return $conversation;   // already linked (for this campaign) to an open enquiry
         }
+        // DEC-362: a linked enquiry that has closed since (lost / dropped / delivered) is left as it is — re-link
+        $closed = $linked !== null && ! $this->enquiries->isOpen($linked) ? (string) $conversation->enquiry_ref : null;
 
-        $enquiry = ($recipient?->enquiry_ref ? $this->enquiry($recipient->enquiry_ref) : null) ?? $this->existingEnquiry($conversation->phone);
+        $stored = $recipient?->enquiry_ref ? $this->enquiry($recipient->enquiry_ref) : null;
+        $enquiry = ($stored !== null && $this->enquiries->isOpen($stored) ? $stored : null) ?? $this->existingEnquiry($conversation->phone);
         $kind = $enquiry ? 'EXISTING' : null;
         $note = $enquiry ? 'The number already had this enquiry: the WhatsApp chat is attached to it.' : null;
+        if ($closed !== null) {
+            $note = trim(($note ?? '').' The customer came back after '.$closed.' closed.');
+        }
 
         if (! $enquiry && ! $campaign) {
             return $this->inbox->setLink($conversation, ['link_status' => 'UNMATCHED', 'link_kind' => null,
@@ -154,7 +163,7 @@ class WabaEnquiryLinkService
                         'remarks' => $recipient ? null : 'Opened from a WhatsApp reply by a number that was not a contact of the campaign.',
                     ]), $campaign->created_by ? User::query()->find($campaign->created_by) : null, false);
                 $kind = 'FRESH';
-                $note = 'Enquiry opened from the WhatsApp reply ('.$how.').';
+                $note = 'Enquiry opened from the WhatsApp reply ('.$how.').'.($closed !== null ? ' The earlier enquiry '.$closed.' is closed.' : '');
             } catch (ValidationException $e) {
                 return $this->inbox->setLink($conversation, ['campaign_code' => $campaign->code, 'link_status' => 'ERROR', 'link_kind' => null,
                     'link_note' => mb_substr('The enquiry could not be opened: '.collect($e->errors())->flatten()->implode(' '), 0, 255)]);
