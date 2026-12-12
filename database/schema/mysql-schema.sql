@@ -3559,6 +3559,137 @@ CREATE TABLE `xlr8_oem_svc_bills` (
   KEY `xlr8_oem_svc_bills_sa_code_index` (`sa_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `xlr8_oem_svc_claim_lines`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `xlr8_oem_svc_claim_lines` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `dealer_location` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dealer_location_code` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ro_date` date DEFAULT NULL,
+  `ro_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ro_closed_date` date DEFAULT NULL,
+  `ro_bill_date` date DEFAULT NULL,
+  `service_category` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `service_type` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `registration_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `chassis_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sales_segment_code` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `vehicle_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `customer_name` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `customer_type` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `service_advisor` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `odometer_reading` int DEFAULT NULL,
+  `ro_status` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `part_or_labour` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `product_name` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `product_code` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `quantity` decimal(15,3) DEFAULT NULL,
+  `billable_type` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `verbatim_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `service_action_attended` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_indicator` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `part_labour_amount` decimal(15,2) DEFAULT NULL,
+  `claim_amount` decimal(15,2) DEFAULT NULL,
+  `claim_status` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_name` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `branch_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dealer_channel` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `location_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `import_log_id` bigint unsigned DEFAULT NULL,
+  `source_row` int unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `xlr8_oem_svc_claim_lines_import_log_id_index` (`import_log_id`),
+  KEY `xlr8_oem_svc_claim_lines_branch_code_location_code_index` (`branch_code`,`location_code`),
+  KEY `xlr8_oem_svc_claim_lines_ro_number_index` (`ro_number`),
+  KEY `xlr8_oem_svc_claim_lines_product_code_index` (`product_code`),
+  KEY `xlr8_oem_svc_claim_lines_ro_date_index` (`ro_date`),
+  KEY `xlr8_oem_svc_claim_lines_claim_name_index` (`claim_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `xlr8_oem_svc_claim_rules`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `xlr8_oem_svc_claim_rules` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `service_category` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `billable_type` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_type` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `model` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sb_combination` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sbc_combination` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `warranty_part` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `warranty_labour` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `pdi_labour` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fs_labour` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fs_consumable_part` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `fs_consumable_labour` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sd_part` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sd_labour` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `amc_part` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `amc_labour` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ao_capitalize` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `compensation` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `branch_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dealer_channel` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `location_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `import_log_id` bigint unsigned DEFAULT NULL,
+  `source_row` int unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `xlr8_oem_svc_claim_rules_import_log_id_index` (`import_log_id`),
+  KEY `xlr8_oem_svc_claim_rules_branch_code_location_code_index` (`branch_code`,`location_code`),
+  KEY `xlr8_oem_svc_claim_rules_service_category_index` (`service_category`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `xlr8_oem_svc_claim_statuses`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `xlr8_oem_svc_claim_statuses` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `claim_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_status` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_amount` decimal(15,2) DEFAULT NULL,
+  `dealer_location_code` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `record_type` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_type` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `rejection_reason` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `rejection_description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `rejection_code` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ro_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `mfg_ack_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tds_amount` decimal(15,2) DEFAULT NULL,
+  `approval_amount` decimal(15,2) DEFAULT NULL,
+  `total_without_tax` decimal(15,2) DEFAULT NULL,
+  `branch_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dealer_channel` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `location_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `import_log_id` bigint unsigned DEFAULT NULL,
+  `source_row` int unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `xlr8_oem_svc_claim_statuses_import_log_id_index` (`import_log_id`),
+  KEY `xlr8_oem_svc_claim_statuses_branch_code_location_code_index` (`branch_code`,`location_code`),
+  KEY `xlr8_oem_svc_claim_statuses_claim_number_index` (`claim_number`),
+  KEY `xlr8_oem_svc_claim_statuses_ro_number_index` (`ro_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `xlr8_oem_svc_compensation_claims`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -3697,6 +3828,53 @@ CREATE TABLE `xlr8_oem_svc_concerns` (
   KEY `xlr8_oem_svc_concerns_import_log_id_index` (`import_log_id`),
   KEY `xlr8_oem_svc_concerns_ro_number_index` (`ro_number`),
   KEY `xlr8_oem_svc_concerns_cccf_code_index` (`cccf_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `xlr8_oem_svc_fsc_claims`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `xlr8_oem_svc_fsc_claims` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `claim_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_amount` decimal(15,2) DEFAULT NULL,
+  `dealer_location_code` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_date` date DEFAULT NULL,
+  `ro_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ro_intake_date` date DEFAULT NULL,
+  `ro_closed_date` date DEFAULT NULL,
+  `sgst_rate` decimal(7,3) DEFAULT NULL,
+  `sgst_amount` decimal(15,2) DEFAULT NULL,
+  `cgst_rate` decimal(7,3) DEFAULT NULL,
+  `cgst_amount` decimal(15,2) DEFAULT NULL,
+  `igst_rate` decimal(7,3) DEFAULT NULL,
+  `igst_amount` decimal(15,2) DEFAULT NULL,
+  `tax_amount` decimal(15,2) DEFAULT NULL,
+  `credit_note_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `credit_note_date` date DEFAULT NULL,
+  `credited_amount` decimal(15,2) DEFAULT NULL,
+  `debit_note_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `debit_date` date DEFAULT NULL,
+  `debited_amount` decimal(15,2) DEFAULT NULL,
+  `mfg_ack_date` date DEFAULT NULL,
+  `party_type` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `branch_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dealer_channel` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `location_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `import_log_id` bigint unsigned DEFAULT NULL,
+  `source_row` int unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `xlr8_oem_svc_fsc_claims_import_log_id_index` (`import_log_id`),
+  KEY `xlr8_oem_svc_fsc_claims_branch_code_location_code_index` (`branch_code`,`location_code`),
+  KEY `xlr8_oem_svc_fsc_claims_ro_number_index` (`ro_number`),
+  KEY `xlr8_oem_svc_fsc_claims_claim_number_index` (`claim_number`),
+  KEY `xlr8_oem_svc_fsc_claims_claim_date_index` (`claim_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `xlr8_oem_svc_fsc_matrix`;
@@ -4014,6 +4192,68 @@ CREATE TABLE `xlr8_oem_svc_wap_feedback` (
   KEY `xlr8_oem_svc_wap_feedback_location_code_index` (`location_code`),
   KEY `xlr8_oem_svc_wap_feedback_import_log_id_index` (`import_log_id`),
   KEY `xlr8_oem_svc_wap_feedback_feedback_date_index` (`feedback_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `xlr8_oem_svc_warranty_claims`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `xlr8_oem_svc_warranty_claims` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `dealer_code` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dealer_location_code` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dealer_location` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ro_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `invoice_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_date` date DEFAULT NULL,
+  `preapproval_request_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `preapproval_number` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ack_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ack_date` date DEFAULT NULL,
+  `status` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_type` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `claim_sub_type` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `part_labour_code` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `part_description` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `quantity` decimal(15,3) DEFAULT NULL,
+  `rate` decimal(15,2) DEFAULT NULL,
+  `part_tax_amount` decimal(15,2) DEFAULT NULL,
+  `part_sgst_amount` decimal(15,2) DEFAULT NULL,
+  `part_cgst_amount` decimal(15,2) DEFAULT NULL,
+  `part_igst_amount` decimal(15,2) DEFAULT NULL,
+  `part_amount` decimal(15,2) DEFAULT NULL,
+  `labour_amount` decimal(15,2) DEFAULT NULL,
+  `standard_hours` decimal(15,3) DEFAULT NULL,
+  `labour_assessable_value` decimal(15,2) DEFAULT NULL,
+  `labour_cgst_amount` decimal(15,2) DEFAULT NULL,
+  `labour_sgst_amount` decimal(15,2) DEFAULT NULL,
+  `labour_igst_amount` decimal(15,2) DEFAULT NULL,
+  `tax_amount` decimal(15,2) DEFAULT NULL,
+  `total_amount` decimal(15,2) DEFAULT NULL,
+  `rejection_reason` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `credit_note_amount` decimal(15,2) DEFAULT NULL,
+  `credit_note_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `credit_note_date` date DEFAULT NULL,
+  `debit_note_amount` decimal(15,2) DEFAULT NULL,
+  `debit_note_number` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `debit_note_date` date DEFAULT NULL,
+  `branch_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dealer_channel` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `location_code` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `import_log_id` bigint unsigned DEFAULT NULL,
+  `source_row` int unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `deleted_by` bigint unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `xlr8_oem_svc_warranty_claims_import_log_id_index` (`import_log_id`),
+  KEY `xlr8_oem_svc_warranty_claims_branch_code_location_code_index` (`branch_code`,`location_code`),
+  KEY `xlr8_oem_svc_warranty_claims_invoice_number_index` (`invoice_number`),
+  KEY `xlr8_oem_svc_warranty_claims_part_labour_code_index` (`part_labour_code`),
+  KEY `xlr8_oem_svc_warranty_claims_ro_number_index` (`ro_number`),
+  KEY `xlr8_oem_svc_warranty_claims_claim_date_index` (`claim_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `xlr8_pricing_master_imports`;
@@ -6342,6 +6582,8 @@ CREATE TABLE `xlr8_waba_campaigns` (
   `account_code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `template_code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `name` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `purpose_code` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `event_code` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT / SCHEDULED / RUNNING / COMPLETED / CANCELLED / FAILED',
   `contact_source` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'EXCEL / PASTE / ENQUIRY (a saved enquiry filter)',
   `enquiry_filter_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'xlr8_crm_enquiry_filters.name when contact_source = ENQUIRY',
@@ -6370,7 +6612,9 @@ CREATE TABLE `xlr8_waba_campaigns` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `xlr8_waba_campaigns_code_unique` (`code`),
-  KEY `xlr8_waba_campaigns_status_scheduled_at_index` (`status`,`scheduled_at`)
+  KEY `xlr8_waba_campaigns_status_scheduled_at_index` (`status`,`scheduled_at`),
+  KEY `xlr8_waba_campaigns_purpose_code_index` (`purpose_code`),
+  KEY `xlr8_waba_campaigns_event_account_index` (`event_code`,`account_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `xlr8_waba_conversations`;
@@ -6755,3 +6999,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (309,'2026_12_04_12
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (310,'2026_12_04_130000_service_ro_detail_permission_dec350',152);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (311,'2026_12_04_140000_svc_labour_bill_extra_columns_dec351',152);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (312,'2026_12_06_100000_create_sales_chat_reads_dec360',153);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (313,'2026_12_07_100000_waba_campaign_purpose_dec368',154);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (314,'2026_12_07_110000_waba_campaign_event_code_dec370',155);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (315,'2026_12_08_100000_svc_claim_tables_dec364',156);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (316,'2026_12_08_110000_service_claim_data_rights_dec364',156);

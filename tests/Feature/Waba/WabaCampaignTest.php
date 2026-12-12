@@ -45,19 +45,19 @@ class WabaCampaignTest extends TestCase
         $csv = UploadedFile::fake()->createWithContent('contacts.csv', "Phone,Name,Model\n9876543210,Amit,Thar\n+91 98765-43210,Amit again,Thar\n12345,Bad,X\n09812345678,Neha,XUV\n");
         $base = ['name' => 'ZQ CSV', 'account_code' => $account->code, 'template_code' => $template->code];
 
-        $preview = $this->post(route('waba.campaigns.preview'), $base + ['contact_source' => 'EXCEL', 'contacts_file' => $csv], ['Accept' => 'application/json'])->assertOk()->json();
+        $preview = $this->post(route('waba.campaigns.preview'), $base + ['purpose_code' => 'NEW_ENQUIRY', 'contact_source' => 'EXCEL', 'contacts_file' => $csv], ['Accept' => 'application/json'])->assertOk()->json();
         $this->assertSame([2, 1, 1], [$preview['recipients'], $preview['invalid'], $preview['duplicates']]);
         $this->assertSame(['Model'], $preview['columns']);
         $this->assertSame(['Body {{1}}'], $preview['variables']);
         $this->assertSame(0, WabaCampaign::query()->where('name', 'ZQ CSV')->count(), 'the preview saves nothing');
 
-        $this->post(route('waba.campaigns.store'), $base + ['contact_source' => 'EXCEL', 'contacts_file' => $csv])->assertRedirect();
+        $this->post(route('waba.campaigns.store'), $base + ['purpose_code' => 'NEW_ENQUIRY', 'contact_source' => 'EXCEL', 'contacts_file' => $csv])->assertRedirect();
         $campaign = WabaCampaign::query()->where('name', 'ZQ CSV')->firstOrFail();
         $this->assertSame(['919812345678', '919876543210'], WabaCampaignRecipient::query()->where('campaign_code', $campaign->code)->orderBy('phone')->pluck('phone')->all());
         $this->assertSame(2, $campaign->invalid_count);
 
         // pasted numbers in other spellings end up the same
-        $this->post(route('waba.campaigns.store'), ['name' => 'ZQ Paste'] + $base + ['contact_source' => 'PASTE', 'contacts_text' => "98765 43210, Amit\n0981-234-5678\n919876543210"])->assertRedirect();
+        $this->post(route('waba.campaigns.store'), ['name' => 'ZQ Paste'] + $base + ['purpose_code' => 'NEW_ENQUIRY', 'contact_source' => 'PASTE', 'contacts_text' => "98765 43210, Amit\n0981-234-5678\n919876543210"])->assertRedirect();
         $paste = WabaCampaign::query()->where('name', 'ZQ Paste')->firstOrFail();
         $this->assertSame(['919812345678', '919876543210'], WabaCampaignRecipient::query()->where('campaign_code', $paste->code)->orderBy('phone')->pluck('phone')->all());
     }
@@ -71,7 +71,7 @@ class WabaCampaignTest extends TestCase
         $newer = $wa->createCampaignEnquiry('ZQ-SRC', '9876500011', 'New Name', ['lead_datetime' => '2031-01-03 10:00'], null, false);   // a second one on purpose
         $other = $wa->createCampaignEnquiry('ZQ-SRC', '+91 98765 00012', 'Other', ['lead_datetime' => '2031-01-04 10:00']);
         $filter = EnquiryFilter::create(['name' => 'ZQ 2031 audience', 'filters' => ['enquiry_date' => ['from' => '2031-01-01', 'to' => '2031-01-31']], 'is_active' => true]);
-        $data = ['name' => 'ZQ Filter', 'account_code' => $account->code, 'template_code' => $template->code, 'contact_source' => 'ENQUIRY', 'enquiry_filter_name' => $filter->name];
+        $data = ['name' => 'ZQ Filter', 'account_code' => $account->code, 'template_code' => $template->code, 'purpose_code' => 'NEW_ENQUIRY', 'contact_source' => 'ENQUIRY', 'enquiry_filter_name' => $filter->name];
 
         $preview = $this->post(route('waba.campaigns.preview'), $data, ['Accept' => 'application/json'])->assertOk()->json();
         $this->assertSame([2, 1], [$preview['recipients'], $preview['duplicates']]);
@@ -121,7 +121,7 @@ class WabaCampaignTest extends TestCase
         $template = $this->template($account);
         app(ContactService::class)->suppress('WHATSAPP', '+919876500003', 'STOP');
         $this->post(route('waba.campaigns.store'), ['name' => 'ZQ Sched', 'account_code' => $account->code, 'template_code' => $template->code,
-            'contact_source' => 'PASTE', 'contacts_text' => "9876500001, Amit\n9876500002, Neha\n9876500003, Opted"])->assertRedirect();
+            'purpose_code' => 'NEW_ENQUIRY', 'contact_source' => 'PASTE', 'contacts_text' => "9876500001, Amit\n9876500002, Neha\n9876500003, Opted"])->assertRedirect();
         $campaign = WabaCampaign::query()->where('name', 'ZQ Sched')->firstOrFail();
 
         $at = now()->addHour()->format('Y-m-d H:i');
@@ -156,7 +156,7 @@ class WabaCampaignTest extends TestCase
         $account = $this->account();
         $template = $this->template($account);
         $this->post(route('waba.campaigns.store'), ['name' => 'ZQ Claim', 'account_code' => $account->code, 'template_code' => $template->code,
-            'contact_source' => 'PASTE', 'contacts_text' => "9876500001, A\n9876500002, B"])->assertRedirect();
+            'purpose_code' => 'NEW_ENQUIRY', 'contact_source' => 'PASTE', 'contacts_text' => "9876500001, A\n9876500002, B"])->assertRedirect();
         $campaign = WabaCampaign::query()->where('name', 'ZQ Claim')->firstOrFail();
         $campaign->update(['status' => 'RUNNING']);
         // another worker holds the first row
@@ -214,7 +214,7 @@ class WabaCampaignTest extends TestCase
             return Http::response(['messages' => [['id' => 'wamid.ZQRETRY']]]);
         });
         $this->post(route('waba.campaigns.store'), ['name' => 'ZQ Retry', 'account_code' => $account->code, 'template_code' => $template->code,
-            'contact_source' => 'PASTE', 'contacts_text' => '9876500001, Amit'])->assertRedirect();
+            'purpose_code' => 'NEW_ENQUIRY', 'contact_source' => 'PASTE', 'contacts_text' => '9876500001, Amit'])->assertRedirect();
         $campaign = WabaCampaign::query()->where('name', 'ZQ Retry')->firstOrFail();
         $campaign->update(['status' => 'RUNNING']);
         $this->assertSame('retry', app(WabaCampaignService::class)->sendNextBatch($campaign->code));

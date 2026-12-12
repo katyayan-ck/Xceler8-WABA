@@ -67,6 +67,10 @@ return [
             'total_return_quantity' => 'Total Return Quantity', 'rsa_expiry_date' => 'RSA Expiry date',
             'shield_expiry_date' => 'Shield Expiry date', 'compensation_amount' => 'COMPENSATION AMOUNT',
             'compensation_remarks' => 'COMPENSATION REMARKS',
+            // DEC-365: Service Claim Data
+            'warranty_claim_amount' => 'Warranty Claim Amount', 'warranty_credited' => 'Warranty Credited',
+            'fsc_claim_amount' => 'FSC Claim Amount', 'fsc_claim_status' => 'FSC Claim Status', 'fsc_credited' => 'FSC Credited',
+            'claim_status' => 'Claim Status', 'unclaimed_amount' => 'Unclaimed Amount',
         ],
     ],
     // DEC-352: Service → Labour Wise / Bill Wise Detail — the labels of the owner's screen sheets (row 3)
@@ -100,6 +104,30 @@ return [
             'maximile_total' => 'Maximile Total Amount', 'labour_total' => 'Labour Total Amount',
             'total_tax_amount' => 'Total Tax Amount', 'total_amount' => 'Total Amount (Without Tax)',
             'round_off_amount' => 'Round Off Amount', 'bill_amount' => 'Bill Amount',
+        ],
+    ],
+    // DEC-365: the claim lists (column titles = the Sarathi sheet titles of the catalogue) and Claimed vs Unclaimed
+    'claims' => [
+        'claimed_unclaimed' => ['title' => 'Claimed Unclaimed Lines', 'from' => 'RO Date from'],
+        'warranty' => ['title' => 'Warranty Claim Detail', 'from' => 'Claim Date from'],
+        'fsc' => ['title' => 'FSC Claim Status', 'from' => 'Claim Date from'],
+        'status' => ['title' => 'Claim Status', 'from' => 'Claim Date from'],
+        'derived' => [
+            'claim_type' => 'Claim Type (worked out)', 'claimable' => 'Claimable (Index)',
+            'worked_amount' => 'Worked-out Amount', 'claim_state' => 'Claim State',
+        ],
+        'state' => [
+            'claimed' => 'Claimed', 'unclaimed' => 'Unclaimed', 'not_claimable' => 'Not claimable', 'not_checked' => 'Not checked (no Billable Type)',
+        ],
+        'summary' => [
+            'title' => 'Claimed vs Unclaimed',
+            'fields' => [
+                'ro_number' => 'Repair Order Number', 'ro_date' => 'RO Date', 'dealer_location' => 'Dealer Location',
+                'service_category' => 'Service Category', 'service_type' => 'Service Type', 'chassis_number' => 'Chassis Number',
+                'registration_number' => 'Registration Number', 'lines' => 'Lines', 'claimable_lines' => 'Claimable Lines',
+                'claimable_amount' => 'Claimable Amount', 'claimed_lines' => 'Claimed Lines', 'claimed_amount' => 'Claimed Amount',
+                'unclaimed_lines' => 'Unclaimed Lines', 'unclaimed_amount' => 'Unclaimed Amount', 'credited_amount' => 'Credited Amount',
+            ],
         ],
     ],
     // a "By Formula" column without its look-up rule yet (BUG-345)

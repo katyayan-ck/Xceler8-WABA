@@ -281,6 +281,14 @@ return [
         ['link' => 'RO Wise Detail', 'icon' => 'la-tools', 'route' => 'service.ro-detail.index', 'can' => 'srv.rord.vw'],   // DEC-350
         ['link' => 'Labour Wise Detail', 'icon' => 'la-user-cog', 'route' => 'service.labour-detail.index', 'can' => 'srv.rord.vw'],   // DEC-352
         ['link' => 'Bill Wise Detail', 'icon' => 'la-file-invoice-dollar', 'route' => 'service.bill-detail.index', 'can' => 'srv.rord.vw'],   // DEC-352
+        // DEC-367 (owner 08-12): the screens stay above; the claim reports (DEC-365) sit in one Reports section
+        ['head' => 'Reports', 'icon' => 'la-chart-bar', 'children' => [
+            ['link' => 'Claimed vs Unclaimed', 'icon' => 'la-balance-scale', 'route' => 'service.claim-summary.index', 'can' => 'srv.rord.vw'],
+            ['link' => 'Claimed Unclaimed Lines', 'icon' => 'la-list', 'route' => 'service.claims.index', 'params' => ['list' => 'claimed-unclaimed'], 'can' => 'srv.rord.vw'],
+            ['link' => 'Warranty Claim Detail', 'icon' => 'la-shield-alt', 'route' => 'service.claims.index', 'params' => ['list' => 'warranty'], 'can' => 'srv.rord.vw'],
+            ['link' => 'FSC Claim Status', 'icon' => 'la-clipboard-check', 'route' => 'service.claims.index', 'params' => ['list' => 'fsc'], 'can' => 'srv.rord.vw'],
+            ['link' => 'Claim Status', 'icon' => 'la-tasks', 'route' => 'service.claims.index', 'params' => ['list' => 'status'], 'can' => 'srv.rord.vw'],
+        ]],
     ]],
 
     // Hidden for UAT: Spares — every operation fails (BUG-030 / 031 / 032 / 116); rebuilt in Track B (DEC-037).

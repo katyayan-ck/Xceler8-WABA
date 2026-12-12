@@ -28,7 +28,7 @@ return [
             'CRM' => 19, 'SLS_EXCH' => 20, 'FIN' => 21, 'TRXN' => 22, 'RFND' => 23, 'MIS' => 24,
             'MXCR' => 27, 'SSHD' => 28, 'SRSA' => 29,   // MXCR / SSHD / SRSA: service add-on Google sheets, DEC-295
             'RBST' => 30, 'CLMD' => 31, 'CNCD' => 32, 'SBDT' => 33, 'SCND' => 34,   // DEC-296: one process per OEM workbook (25 DMSR / 26 SRVR retired, never reused)
-            'OCNC' => 35],   // OCNC: Sales → Concern screens, DEC-298
+            'OCNC' => 35, 'SCLD' => 36],   // OCNC: Sales → Concern screens, DEC-298; SCLD: service Claim Data workbook, DEC-364
         // MIS / DMSR: OEM report workbooks, DEC-265; SRVR: OEM service workbook, DEC-267   // CRM … RFND: menu processes, DEC-222   // DEC-151; PEND / ACCOUNT: DEC-210   // WCMP: WhatsApp campaigns (DEC-123)
         'ACC' => ['RCPT' => 1, 'JRVCH' => 2, 'CSHR' => 3, 'EXEC' => 4, 'MGR' => 5],   // MGR: DEC-222   // CSHR / EXEC: DEC-151 (process codes are unique project-wide; SLS has CASH)
         'FIN' => ['FIN_GEN' => 1],

@@ -204,6 +204,15 @@ class EnquiryTeamAccessTest extends TestCase
         $this->assertStringContainsString('@nobody-zq', $html);
     }
 
+    /** BUG-348: a display name is free text — HTML in it is shown as text, never run. */
+    public function test_a_mentioned_display_name_is_escaped(): void
+    {
+        $html = RecordChatService::mentionHtml('Ask @zq.user', ['zq.user' => '<img src=x onerror=alert(1)>']);
+
+        $this->assertStringContainsString('@&lt;img src=x onerror=alert(1)&gt;</span>', $html);
+        $this->assertStringNotContainsString('<img', $html);
+    }
+
     /**
      * DEC-357 / DEC-363: an internal note on the WhatsApp chat shows in the Chat tab between the messages; @mentions belong
      * to the Internal Chat only — on the WhatsApp chat the text stays as typed and nobody is notified as mentioned.

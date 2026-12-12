@@ -134,7 +134,7 @@ trait WabaFixtures
     protected function sentCampaign(WabaAccount $account, WabaTemplate $template, string $contacts, string $name = 'ZQ Campaign'): WabaCampaign
     {
         $this->post(route('waba.campaigns.store'), ['name' => $name, 'account_code' => $account->code, 'template_code' => $template->code,
-            'contact_source' => 'PASTE', 'contacts_text' => $contacts])->assertRedirect();
+            'purpose_code' => 'NEW_ENQUIRY', 'contact_source' => 'PASTE', 'contacts_text' => $contacts])->assertRedirect();
         $campaign = WabaCampaign::query()->latest('id')->firstOrFail();
         $this->post(route('waba.campaigns.launch', $campaign->code), ['mode' => 'now'])->assertRedirect();
 

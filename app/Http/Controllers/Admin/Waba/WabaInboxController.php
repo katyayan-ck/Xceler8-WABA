@@ -294,7 +294,11 @@ class WabaInboxController extends Controller
     /** @return Builder<WabaConversation> */
     private function listQuery(Request $request): Builder
     {
-        return $this->inbox->applyTab($this->filteredQuery($request)->with('account:id,code,name'), $this->tab($request))
-            ->orderByDesc('last_message_at')->orderByDesc('id');
+        $query = $this->inbox->applyTab($this->filteredQuery($request)->with('account:id,code,name'), $this->tab($request));
+        if ($request->input('sort') === 'expiry' && $this->tab($request) === 'open') {
+            return $query->orderBy('last_inbound_at')->orderBy('id');   // DEC-371: the reply window closing soonest first
+        }
+
+        return $query->orderByDesc('last_message_at')->orderByDesc('id');
     }
 }

@@ -40,6 +40,12 @@
                                    value="{{ old('name') }}" placeholder="e.g. Diwali offer">
                             @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                        {{-- DEC-368: what the campaign is for (WhatsApp meeting 05-12) --}}
+                        <div class="mb-3">
+                            <label class="form-label required" for="wabaPurpose">Purpose</label>
+                            <x-ui.select name="purpose_code" id="wabaPurpose" :options="$purposes" :selected="old('purpose_code')" placeholder="Pick the purpose" required />
+                            @error('purpose_code')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        </div>
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label required" for="wabaAccount">WABA account</label>

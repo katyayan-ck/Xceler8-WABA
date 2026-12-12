@@ -8,6 +8,53 @@ After pulling a sync: `composer install`, `npm ci && npm run build`, `php artisa
 
 ---
 
+## 12-12-2026 — campaign Purpose, "Interested" replies, event messages (off), expiring chats, security patches
+
+After pulling: `composer install` (the lock file changed) and `php artisan migrate --force` (4 new migrations).
+
+**Campaign Purpose (DEC-368).** Every new campaign needs a Purpose from the keyword list `WABA_CAMPAIGN_PURPOSE`: New
+Enquiry Generation, Follow-up, Service Reminder, Insurance Renewal, Offer / Event.
+- Column `xlr8_waba_campaigns.purpose_code` (migration `2026_12_07_100000_waba_campaign_purpose_dec368`, which also adds
+  the keyword and its values). `WabaCampaign::purposes()`, `purposeLabel()`; `WabaCampaignService` refuses a new
+  campaign without a known purpose.
+- Shown and filtered on the campaign list, the campaign page and the dashboard (`WabaDashboardService::campaigns()` takes
+  a purpose filter and returns `purpose` per row).
+
+**Only an "Interested" reply opens a campaign enquiry (DEC-369).** A campaign reply from a number with no open enquiry
+opens one only when `WabaEnquiryLinkService::isInterested()` is true: the reply's text (a button's text or a typed
+reply) equals one of the setting `whatsapp.interested_replies` (default `["Interested"]`), ignoring case and extra spaces. Other replies stay on the inbox's **Replies** tab with
+their campaign. Switch the rule off with `whatsapp.interested_only` = false. The reply-button master is yours: send us the
+button texts that mean "interested" and we add them to the setting.
+
+**Event messages to the customer, built switched off (DEC-370).** New `WabaEventMessageService`: booking confirmation,
+vehicle received, RC information and delivery congratulations (the delivery photo as the image header).
+- Sent from the segment's Sales number (else the default account) with an APPROVED template, once per booking and event,
+  and grouped as one date-wise campaign per event, account, template and day (`WabaCampaignService::eventRecipient()`,
+  contact source `EVENT`, column `event_code`, migration `2026_12_07_110000_waba_campaign_event_code_dec370`).
+- Every event is off: setting `whatsapp.event_messages` (`{on: false, template: ""}` per event). Turn one on only after
+  its template is approved by Meta.
+- RC information waits until the booking's registration number is filled in (BUG-347). A message added while that
+  day's campaign is finishing is still sent (BUG-346).
+
+**Chats expiring within 24 hours (DEC-371).** A dashboard tile (inbox users only, for the chats they may see) lists the
+open reply windows waiting for our reply that close soonest; it opens the inbox at `?tab=open&sort=expiry`, and each
+open chat shows "closes in N h". `WabaDashboardService::expiringChats()`, `CLOSING_SOON_HOURS`.
+
+**Fixes and patches.**
+- The display name in an Internal Chat @mention is now escaped (BUG-348).
+- Security patches (lock file only): laravel/framework 12.76.0, guzzlehttp/guzzle 7.17.5, nesbot/carbon 3.15.2.
+- The Service claim tables of BMPL's Service work come with their migrations (`2026_12_08_*`) and the models; the claim
+  screens are not part of this branch. `database/schema/mysql-schema.sql` is refreshed.
+
+Files: `app/Services/Waba/{WabaCampaignService,WabaEnquiryLinkService,WabaDashboardService,WabaEventMessageService}.php`,
+`app/Models/Waba/WabaCampaign.php`, `app/Http/Controllers/Admin/Waba/{WabaCampaign,WabaDashboard,WabaInbox}Controller.php`,
+`app/Services/Platform/Notify/BusinessNotifier.php`, `app/Services/Sales/Chat/RecordChatService.php`,
+`resources/views/admin/waba/{campaigns,dashboard,inbox}/*`, `config/platform.php`, `config/keyvalue_references.php`;
+tests `tests/Feature/Waba/{WabaCampaignPurpose,InterestedReply,WabaEventMessage,WabaExpiringChats}Test.php` (new) and
+the campaign, inbox and returning-customer tests.
+
+---
+
 ## 07-12-2026 — @mentions only in the Internal Chat, returning customers get a fresh enquiry, Call button
 
 **@mentions only in the Internal Chat; "Team" is now "Internal Chat" (DEC-363).** WhatsApp (WABA) has no group

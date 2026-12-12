@@ -158,6 +158,20 @@ final class ImportRegistry
                 'date' => 'On upload',
                 'time' => 'On upload',
             ],
+            // DEC-364 (owner 08-12): a separate import for the Sarathi claim reports and the Index claim rules
+            'oem_svc_claims_workbook' => [
+                'name' => 'Claim Data',
+                'source' => 'excel',
+                'permission' => 'sls.scld.im',
+                'upload_route' => 'sales.oem.svc-claims.import',
+                'export_route' => 'sales.oem.svc-claims.template',
+                'export_permission' => 'sls.scld.ex',
+                'export_tip' => 'Export the blank service Claim Data workbook (Claimed Unclaimed, Warranty Claim Detailed, FSC Claim Status, Claim Status, Index)',
+                'max_kb' => 65536,
+                'frequency' => 'On demand',
+                'date' => 'On upload',
+                'time' => 'On upload',
+            ],
             // DEC-295: the service add-on sheets (one tab each; the name links to the tab); DEC-301: on the Service page
             'maxicare_sheet' => [
                 'name' => 'Maxicare',   // DEC-301

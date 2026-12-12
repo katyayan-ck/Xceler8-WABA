@@ -21,12 +21,13 @@ sync changed is in [`CHANGELOG.md`](CHANGELOG.md).
 |---|---|
 | WhatsApp → Accounts | WhatsApp Business numbers with their provider (Meta Cloud API or JS Coretech) and API key; Check button tests the key |
 | WhatsApp → Templates | create, edit, submit and sync message templates with the provider (text, media headers, buttons) |
-| WhatsApp → Campaigns | audience from a saved enquiry filter or an uploaded file; schedule, test, launch; per-minute send limit; delivery / read / reply counts |
+| WhatsApp → Campaigns | audience from a saved enquiry filter or an uploaded file; a **Purpose** on every new campaign (New Enquiry Generation, Follow-up, Service Reminder, Insurance Renewal, Offer / Event); schedule, test, launch; per-minute send limit; delivery / read / reply counts |
 | WhatsApp → Inbox | conversations with the 24-hour reply window, text / media replies, templates outside the window, internal notes, Fresh / Existing enquiry tabs; tab **Replies** = chats without an enquiry, with **Add enquiry** (quick enquiry pop-up) |
 | Sales → WhatsApp Replies | menu link above Enquiries that opens the inbox's Replies tab |
-| WhatsApp → Dashboard | messages, delivery and replies by account, campaign and day |
+| WhatsApp → Dashboard | messages, delivery and replies by account, campaign, purpose and day; tile **Chats expiring within 24 hours** (opens the inbox soonest-closing first, `?tab=open&sort=expiry`) |
 | Webhook | `POST /api/waba/webhook` (Meta messages and delivery statuses; `GET` = subscription check) |
-| Enquiry linking | a reply joins the newest enquiry of that mobile, or opens a new WhatsApp enquiry |
+| Enquiry linking | a reply joins the open enquiry of that mobile; a campaign reply from a number without one opens a WhatsApp enquiry only when it is **Interested** (settings `whatsapp.interested_only`, `whatsapp.interested_replies`), other replies wait on the Replies tab |
+| Event messages | booking confirmation, vehicle received, RC information and delivery congratulations (with the delivery photo) to the customer, sent as date-wise campaigns from the segment's Sales number — **all switched off** until each template is approved (setting `whatsapp.event_messages`) |
 | Sending | every part of the application sends through `WhatsApp::send()`; provider code sits only in `app/Services/Platform/Comms/Drivers/WhatsApp` |
 | Safe mode | `WABA_MODE=testing` sends every message only to `WABA_TEST_NUMBER` |
 | Rights | `waba.wacc.mg` (accounts), `waba.wtpl.mg` (templates), `waba.wcam.mg` (campaigns), `waba.winb.mg` (inbox), `waba.wdsh.vw` (dashboard) |

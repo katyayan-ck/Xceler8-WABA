@@ -63,7 +63,7 @@ return [
             'MIS' => 'Daily OEM MIS',
             'MXCR' => 'Maxicare (service)', 'SSHD' => 'Service Shield', 'SRSA' => 'Service RSA',   // DEC-295
             'RBST' => 'Retail, Billing & Stock', 'CLMD' => 'Claim Data', 'CNCD' => 'Concern Data (sales)', 'SBDT' => 'Service Business Data', 'SCND' => 'Service Concern Data',   // DEC-296
-            'OCNC' => 'OEM concerns'],   // DEC-298
+            'OCNC' => 'OEM concerns', 'SCLD' => 'Service Claim Data'],   // DEC-298; SCLD DEC-364
         // DEC-265 / DEC-267
         'ACC' => ['RCPT' => 'Receipt', 'JRVCH' => 'Journal voucher', 'CSHR' => 'Accounts cashier', 'EXEC' => 'Accounts executive', 'MGR' => 'Accounts manager'],
         'FIN' => ['FIN_GEN' => 'Finance'],

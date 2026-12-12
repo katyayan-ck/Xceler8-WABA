@@ -86,6 +86,9 @@ gscreds.json
 # working-copy table dumps (real users / enquiry customers) — kept locally, never committed (DEC-155)
 /docs/sample-data/*.sql
 /docs/sample-data/*.sql.zip
+# database dumps dropped into docs/ (a 4 MB crm.sql.zip found untracked in the 10-12 scan) — never committed
+/docs/*.sql
+/docs/*.sql.zip
 # editor / office temp files (14-10) — the PHP language server's scratch file and Excel lock files (~$Book.xlsx)
 /storage/framework/lsp-*.php
 ~$*

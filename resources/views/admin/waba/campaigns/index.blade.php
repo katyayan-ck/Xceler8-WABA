@@ -14,6 +14,7 @@
         <div class="card-header">
             <form method="GET" class="xl-toolbar w-100">
                 <x-ui.select name="status" :options="array_combine(\App\Models\Waba\WabaCampaign::STATUSES, \App\Models\Waba\WabaCampaign::STATUSES)" :selected="request('status')" placeholder="All statuses" />
+                <x-ui.select name="purpose" :options="$purposes" :selected="request('purpose')" placeholder="All purposes" />
                 <input type="search" name="q" value="{{ request('q') }}" class="form-control" placeholder="Campaign name…">
                 <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="la la-filter me-1"></i>Filter</button>
             </form>
@@ -23,6 +24,7 @@
                 <thead>
                     <tr>
                         <th>Campaign</th>
+                        <th>Purpose</th>
                         <th>Account</th>
                         <th>Template</th>
                         <th>Status</th>
@@ -41,6 +43,7 @@
                         <tr>
                             <td class="fw-semibold"><a href="{{ route('waba.campaigns.show', $c->code) }}">{{ $c->name }}</a>
                                 <div class="small text-body-secondary">{{ $c->contact_source === 'EXCEL' ? 'Excel upload' : 'Pasted list' }}</div></td>
+                            <td>{{ $c->purposeLabel() ?? '—' }}</td>
                             <td>{{ $c->account?->name ?? '—' }}</td>
                             <td class="waba-mono">{{ $c->template?->name ?? '—' }}</td>
                             <td>
@@ -67,7 +70,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="12" class="text-center text-body-secondary py-5">
+                            <td colspan="13" class="text-center text-body-secondary py-5">
                                 <i class="la la-bullhorn fs-1 d-block mb-2"></i>No campaigns yet. <a href="{{ route('waba.campaigns.create') }}">Create the first one</a>.
                             </td>
                         </tr>

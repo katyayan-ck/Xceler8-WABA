@@ -2,7 +2,7 @@
      $tabCounts (DEC-333: the tab badges, read by the page script after each refresh) --}}
 @isset($tabCounts)<div hidden data-tab-counts="{{ json_encode($tabCounts) }}"></div>@endisset
 @forelse ($conversations as $c)
-    <a href="{{ route('waba.inbox.show', [$c->code] + request()->only('q', 'account', 'tab')) }}" class="waba-conv {{ (string) $activeCode === $c->code ? 'active' : '' }}" data-conv-id="{{ $c->code }}">
+    <a href="{{ route('waba.inbox.show', [$c->code] + request()->only('q', 'account', 'tab', 'sort')) }}" class="waba-conv {{ (string) $activeCode === $c->code ? 'active' : '' }}" data-conv-id="{{ $c->code }}">
         <span class="avatar avatar-sm rounded-circle bg-green-lt">{{ $c->initials() }}</span>
         <span class="waba-conv-main">
             <span class="d-flex justify-content-between gap-2">
@@ -14,6 +14,10 @@
                     @if ($c->last_direction === 'OUT')<i class="la la-reply"></i>@endif
                     {{ $c->last_message_preview ?? 'No messages yet' }}
                 </span>
+                @if ($ends = $c->windowEndsAt())
+                    {{-- DEC-371: how long a free-text reply is still allowed --}}
+                    <span class="badge {{ $ends->lte(now()->addHours(\App\Services\Waba\WabaDashboardService::CLOSING_SOON_HOURS)) ? 'bg-red-lt' : 'bg-orange-lt' }} text-nowrap" data-xl-tip="Reply window closes {{ $ends->format('d-m H:i') }}">closes in {{ max(1, (int) ceil(now()->diffInMinutes($ends) / 60)) }} h</span>
+                @endif
                 @if ($c->unread_count)
                     <span class="badge bg-green text-green-fg">{{ $c->unread_count }}</span>
                 @endif

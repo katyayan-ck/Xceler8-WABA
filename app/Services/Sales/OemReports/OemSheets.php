@@ -44,6 +44,9 @@ final class OemSheets
     /** The service Concern Data workbook from Sarathi (WAO, WAC, Concerns — DEC-296). */
     public const SVC_CONCERN = 'svc_concern';
 
+    /** The service Claim Data workbook from Sarathi (the four claim reports and the Index claim rules — DEC-364). */
+    public const SVC_CLAIMS = 'svc_claims';
+
     /** Workbook => its title (file name of the blank export; DEC-296 names). */
     public const WORKBOOKS = [
         self::MIS => 'Daily OEM MIS',
@@ -52,6 +55,7 @@ final class OemSheets
         self::CONCERN => 'Concern Data',
         self::SVC => 'Business Data',
         self::SVC_CONCERN => 'Service Concern Data',
+        self::SVC_CLAIMS => 'Service Claim Data',
     ];
 
     /** Table key => entity service class. */
@@ -78,6 +82,12 @@ final class OemSheets
         'svc_udo_claims' => Records\Service\SvcUdoClaimService::class,
         'svc_compensation_claims' => Records\Service\SvcCompensationClaimService::class,
         'svc_concerns' => Records\Service\SvcConcernService::class,   // DEC-294
+        // DEC-364: the Service Claim Data workbook
+        'svc_claim_lines' => Records\Service\SvcClaimLineService::class,
+        'svc_warranty_claims' => Records\Service\SvcWarrantyClaimService::class,
+        'svc_fsc_claims' => Records\Service\SvcFscClaimService::class,
+        'svc_claim_statuses' => Records\Service\SvcClaimStatusService::class,
+        'svc_claim_rules' => Records\Service\SvcClaimRuleService::class,
         // DEC-296: the Concern Data workbook of the Sales page
         'sls_pre_concerns' => Records\Concern\PreSalesConcernService::class,
         'sls_post_concerns' => Records\Concern\PostSalesConcernService::class,
@@ -913,6 +923,162 @@ final class OemSheets
                     'ro_service_type' => ['Repair Order: Service Type', 'text:60'],
                     'ro_invoice_no' => ['Repair Order: Invoice No', 'text:255'],
                     'ro_invoice_date' => ['Repair Order: Invoice Date', 'datetime'],
+                ],
+            ],
+
+            // ── Service Claim Data — DEC-364 (owner 08-12): the highlighted columns of the four Sarathi claim reports, plus
+            // each report's Location Code (owner 08-12, for the data scope) and the FSC report's Repair Order Number (its
+            // key); a row is matched on its key and updated, else added; the Index claim rules are replaced on every import
+            'OEM_SVC_CLAIM_LINES' => [
+                'workbook' => self::SVC_CLAIMS, 'tabs' => ['Claimed Unclaimed Report', 'Claimed Unclaimed'], 'table' => 'svc_claim_lines', 'source' => null,
+                'key' => ['ro_number', 'product_code'], 'mode' => 'upsert',
+                'columns' => [
+                    'dealer_location' => ['Dealer Location', 'text:100'],
+                    'dealer_location_code' => ['Dealer Location Code', 'id:20'],
+                    'ro_date' => ['RO Date', 'date'],
+                    'ro_number' => ['Repair Order Number', 'id:30'],
+                    'ro_closed_date' => ['RO Closed Date', 'date'],
+                    'ro_bill_date' => ['RO Bill Date', 'date'],
+                    'service_category' => ['Service Category', 'text:60'],
+                    'service_type' => ['Service Type', 'text:60'],
+                    'registration_number' => ['Registration Number', 'id:30'],
+                    'chassis_number' => ['Chassis Number', 'id:30'],
+                    'sales_segment_code' => ['Sales Segment Code', 'text:30'],
+                    'vehicle_name' => ['Vehicle Name', 'text:100'],
+                    'customer_name' => ['Customer Name', 'text:150'],
+                    'customer_type' => ['Customer Type', 'text:30'],
+                    'service_advisor' => ['RO Service Advisor', 'text:100'],
+                    'odometer_reading' => ['Odometer Reading', 'int'],
+                    'ro_status' => ['Status', 'text:30'],
+                    'part_or_labour' => ['Warranty Parts/Labours', 'text:20'],
+                    'product_name' => ['Product Name', 'text:150'],
+                    'product_code' => ['Product Code', 'id:40'],
+                    'quantity' => ['Quantity', 'qty'],
+                    'billable_type' => ['Billable Type', 'text:30'],
+                    'verbatim_name' => ['RO Verbatim Name', 'text:100'],
+                    'service_action_attended' => ['Service Action Attended', 'text:10'],
+                    'claim_indicator' => ['Claim Indicator', 'text:10'],
+                    'part_labour_amount' => ['Part/Labour Amount', 'amount'],
+                    'claim_amount' => ['Claim Amount', 'amount'],
+                    'claim_status' => ['Claim Status', 'text:60'],
+                    'claim_name' => ['Claim Name', 'id:40'],
+                ],
+            ],
+            'OEM_SVC_WARRANTY_CLAIMS' => [
+                'workbook' => self::SVC_CLAIMS, 'tabs' => ['Warranty Claim Detailed Report', 'Warranty Claim Detailed'], 'table' => 'svc_warranty_claims', 'source' => null,
+                'key' => ['invoice_number', 'part_labour_code'], 'mode' => 'upsert',
+                'columns' => [
+                    'dealer_code' => ['Dealer Code', 'id:20'],
+                    'dealer_location_code' => ['Location Code', 'id:20'],   // not highlighted — the data scope (owner 08-12)
+                    'dealer_location' => ['Dealer Location', 'text:100'],   // not highlighted — the data scope (owner 08-12)
+                    'ro_number' => ['RO Number', 'id:30'],
+                    'invoice_number' => ['Invoice Number', 'id:30'],
+                    'claim_date' => ['Claim Date', 'date'],
+                    'preapproval_request_number' => ['PreApproval Request Number', 'id:30'],
+                    'preapproval_number' => ['PreApproval Number', 'id:40'],
+                    'ack_number' => ['Ack. Number', 'id:30'],
+                    'ack_date' => ['Ack. Date', 'date'],
+                    'status' => ['Status', 'text:40'],
+                    'claim_type' => ['ClaimType', 'text:40'],
+                    'claim_sub_type' => ['Claim SubType', 'text:40'],
+                    'part_labour_code' => ['Part/Labour Code', 'id:40'],
+                    'part_description' => ['Part Description', 'text:150'],
+                    'quantity' => ['Qty/Labour Hrs', 'qty'],
+                    'rate' => ['Part/Labour Rate', 'amount'],
+                    'part_tax_amount' => ['Part Tax Amt', 'amount'],
+                    'part_sgst_amount' => ['Part SGST Amount', 'amount'],
+                    'part_cgst_amount' => ['Part CGST Amount', 'amount'],
+                    'part_igst_amount' => ['Part IGST Amount', 'amount'],
+                    'part_amount' => ['Part Amount', 'amount'],
+                    'labour_amount' => ['Labour Amount', 'amount'],
+                    'standard_hours' => ['Standard Hours (Labour)', 'qty'],
+                    'labour_assessable_value' => ['Labour Accessible value', 'amount'],
+                    'labour_cgst_amount' => ['Labour CGST Amount', 'amount'],
+                    'labour_sgst_amount' => ['Labour SGST Amount', 'amount'],
+                    'labour_igst_amount' => ['Labour IGST Amount Formula', 'amount'],
+                    'tax_amount' => ['Tax Amount', 'amount'],
+                    'total_amount' => ['Total Amount', 'amount'],
+                    'rejection_reason' => ['Claim Rejection Reason', 'text:255'],
+                    'credit_note_amount' => ['Credit Note Amount', 'amount'],
+                    'credit_note_number' => ['Credit Note Number', 'id:30'],
+                    'credit_note_date' => ['Credit Note Date', 'date'],
+                    'debit_note_amount' => ['Debit Note Amount', 'amount'],
+                    'debit_note_number' => ['Debit Note Number', 'id:30'],
+                    'debit_note_date' => ['Debit Note Date', 'date'],
+                ],
+            ],
+            'OEM_SVC_FSC_CLAIMS' => [
+                'workbook' => self::SVC_CLAIMS, 'tabs' => ['FSC Claim Status Report', 'FSC Claim Status'], 'table' => 'svc_fsc_claims', 'source' => null,
+                'key' => ['ro_number'], 'mode' => 'upsert',
+                'columns' => [
+                    'claim_number' => ['Claim Number', 'id:30'],
+                    'status' => ['Status', 'text:40'],
+                    'claim_amount' => ['Claim Amount', 'amount'],
+                    'dealer_location_code' => ['Location Code', 'id:20'],   // not highlighted — the data scope (owner 08-12)
+                    'claim_date' => ['Claim Date', 'date'],
+                    'ro_number' => ['Repair Order Number', 'id:30'],   // not highlighted — the key
+                    'ro_intake_date' => ['RO Intake Date', 'date'],
+                    'ro_closed_date' => ['RO Closed Date', 'date'],
+                    'sgst_rate' => ['SGST Charge Rate', 'rate'],
+                    'sgst_amount' => ['SGST Charge Amount', 'amount'],
+                    'cgst_rate' => ['CGST Charge Rate', 'rate'],
+                    'cgst_amount' => ['CGST Charge Amount', 'amount'],
+                    'igst_rate' => ['IGST Charge Rate', 'rate'],
+                    'igst_amount' => ['IGST Charge Amount', 'amount'],
+                    'tax_amount' => ['Tax Amount', 'amount'],
+                    'credit_note_number' => ['Credit Note No.', 'id:30'],
+                    'credit_note_date' => ['Credit Note date', 'date'],
+                    'credited_amount' => ['Credited Amount', 'amount'],
+                    'debit_note_number' => ['Debit Note No', 'id:30'],
+                    'debit_date' => ['Debit Date', 'date'],
+                    'debited_amount' => ['Debited Amount', 'amount'],
+                    'mfg_ack_date' => ['Mfg. Ack. Date', 'date'],
+                    'party_type' => ['Party Type', 'text:100'],
+                ],
+            ],
+            'OEM_SVC_CLAIM_STATUS' => [
+                'workbook' => self::SVC_CLAIMS, 'tabs' => ['Claim Status Report', 'Claim Status'], 'table' => 'svc_claim_statuses', 'source' => null,
+                'key' => ['claim_number'], 'mode' => 'upsert',
+                'columns' => [
+                    'claim_number' => ['Claim Number/Tax Invoice Number', 'id:30'],
+                    'claim_status' => ['Claim Status', 'text:60'],
+                    'claim_amount' => ['Claim Amount', 'amount'],
+                    'dealer_location_code' => ['Location Code', 'id:20'],   // not highlighted — the data scope (owner 08-12)
+                    'record_type' => ['Record Type Name', 'text:60'],
+                    'claim_type' => ['Claim/PreApproval Type', 'text:60'],
+                    'rejection_reason' => ['Claim/Rejection Reason', 'text:255'],
+                    'rejection_description' => ['Rejection Description', 'text:255'],
+                    'rejection_code' => ['Rejection Code', 'text:60'],
+                    'ro_number' => ['RO Number', 'id:30'],
+                    'mfg_ack_number' => ['Manufacture Ack Number', 'id:30'],
+                    'tds_amount' => ['TDS Amount', 'amount'],
+                    'approval_amount' => ['Approval Amount', 'amount'],
+                    'total_without_tax' => ['Total Price Without Tax', 'amount'],
+                ],
+            ],
+            // owner 08-12: the Index sheet = which claim items a Service Category + Billable Type + Claim Type + Model may claim
+            'OEM_SVC_CLAIM_RULES' => [
+                'workbook' => self::SVC_CLAIMS, 'tabs' => ['Index', 'Claim Rules'], 'table' => 'svc_claim_rules', 'source' => null,
+                'key' => [], 'mode' => 'replace',
+                'columns' => [
+                    'service_category' => ['Service Category', 'text:60'],
+                    'billable_type' => ['Billable Type', 'text:60'],
+                    'claim_type' => ['Claim Type', 'text:60'],
+                    'model' => ['MODEL', 'text:60'],
+                    'sb_combination' => ['SB Combination', 'text:10'],
+                    'sbc_combination' => ['SBC Combination', 'text:10'],
+                    'warranty_part' => ['Warranty Part', 'text:10'],
+                    'warranty_labour' => ['Warranty Labour', 'text:10'],
+                    'pdi_labour' => ['PDI Labour', 'text:10'],
+                    'fs_labour' => ['Free Service Labour', 'text:10'],
+                    'fs_consumable_part' => ['Free Service Consumable Part', 'text:10'],
+                    'fs_consumable_labour' => ['Free Service Consumable Labour', 'text:10'],
+                    'sd_part' => ['S&D Part', 'text:10'],
+                    'sd_labour' => ['S&D Labour', 'text:10'],
+                    'amc_part' => ['AMC Part', 'text:10'],
+                    'amc_labour' => ['AMC Labour', 'text:10'],
+                    'ao_capitalize' => ['AO Capitalize', 'text:10'],
+                    'compensation' => ['Compensation', 'text:10'],
                 ],
             ],
 

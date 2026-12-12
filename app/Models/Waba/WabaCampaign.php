@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Waba;
 
 use App\Models\BaseModel;
+use App\Services\KeywordValueService;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -19,8 +20,10 @@ use Illuminate\Support\Carbon;
  * @property string $account_code
  * @property string $template_code
  * @property string $name
+ * @property string|null $purpose_code keyword WABA_CAMPAIGN_PURPOSE (DEC-368; blank on older campaigns)
  * @property string $status
- * @property string $contact_source EXCEL / PASTE / ENQUIRY
+ * @property string|null $event_code DEC-370: the event of a date-wise event campaign (BOOKING_CONFIRMATION …), else null
+ * @property string $contact_source EXCEL / PASTE / ENQUIRY / EVENT (DEC-370)
  * @property string|null $enquiry_filter_name
  * @property array<int, string>|null $columns
  * @property array<string, array<string, mixed>>|null $variable_map
@@ -46,13 +49,23 @@ class WabaCampaign extends BaseModel
 {
     public const STATUSES = ['DRAFT', 'SCHEDULED', 'RUNNING', 'COMPLETED', 'CANCELLED', 'FAILED'];
 
+    /** Contact sources a user picks on the form; `EVENT` (DEC-370) is only written by the event messages. */
     public const SOURCES = ['EXCEL', 'PASTE', 'ENQUIRY'];
+
+    /** DEC-370: the contact source of the date-wise event campaigns (booking confirmation, RC information …). */
+    public const SOURCE_EVENT = 'EVENT';
+
+    /** DEC-368: the keyword master of the campaign purposes (New Enquiry Generation, Follow-up, …). */
+    public const PURPOSE_KEYWORD = 'WABA_CAMPAIGN_PURPOSE';
+
+    /** DEC-368: the owner's order of the purposes in the lists; values added later follow, by name. */
+    private const PURPOSE_ORDER = ['NEW_ENQUIRY', 'FOLLOW_UP', 'SERVICE_REMINDER', 'INSURANCE_RENEWAL', 'OFFER_EVENT'];
 
     protected $table = 'xlr8_waba_campaigns';
 
     /** @var list<string> */
     protected $fillable = [
-        'code', 'account_code', 'template_code', 'name', 'status', 'contact_source', 'enquiry_filter_name', 'columns',
+        'code', 'account_code', 'template_code', 'name', 'purpose_code', 'event_code', 'status', 'contact_source', 'enquiry_filter_name', 'columns',
         'variable_map', 'header_media_url', 'header_media_id', 'header_media_name', 'scheduled_at', 'started_at',
         'completed_at', 'total_count', 'sent_count', 'delivered_count', 'read_count', 'replied_count', 'failed_count',
         'skipped_count', 'invalid_count', 'last_error',
@@ -120,6 +133,33 @@ class WabaCampaign extends BaseModel
     public function rate(int $count): int
     {
         return $this->sent_count > 0 ? (int) round($count * 100 / $this->sent_count) : 0;
+    }
+
+    /**
+     * DEC-368: the campaign purposes, code => label (active keyword values, cached), in the owner's order.
+     *
+     *   WabaCampaign::purposes();   // ['NEW_ENQUIRY' => 'New Enquiry Generation', 'FOLLOW_UP' => 'Follow-up', …]
+     *
+     * @return array<string, string>
+     */
+    public static function purposes(): array
+    {
+        $all = KeywordValueService::getEnum(self::PURPOSE_KEYWORD);
+        $first = array_intersect_key(array_flip(self::PURPOSE_ORDER), $all);
+        $rest = array_diff_key($all, $first);
+        asort($rest);
+
+        return array_replace($first, $all, $rest);
+    }
+
+    /** DEC-368: the purpose's label, the stored code when the value is gone, or null when not set. */
+    public function purposeLabel(): ?string
+    {
+        if (blank($this->purpose_code)) {
+            return null;
+        }
+
+        return KeywordValueService::getEnum(self::PURPOSE_KEYWORD, false)[$this->purpose_code] ?? $this->purpose_code;
     }
 
     /** Tabler badge colour of the status. */

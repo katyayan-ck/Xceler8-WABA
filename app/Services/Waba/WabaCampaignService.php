@@ -8,6 +8,7 @@ use App\Exceptions\Waba\MissingValueException;
 use App\Exceptions\Waba\WabaApiException;
 use App\Jobs\Waba\WabaSendCampaignJob;
 use App\Models\User;
+use App\Models\Waba\WabaAccount;
 use App\Models\Waba\WabaCampaign;
 use App\Models\Waba\WabaCampaignRecipient;
 use App\Models\Waba\WabaTemplate;
@@ -17,6 +18,7 @@ use App\Services\Sales\Enquiry\EnquiryAudienceService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -65,6 +67,7 @@ class WabaCampaignService
                 'account_code' => (string) $data['account_code'],
                 'template_code' => $template->code,
                 'name' => trim((string) $data['name']),
+                'purpose_code' => (string) $data['purpose_code'],   // DEC-368
                 'status' => 'DRAFT',
                 'contact_source' => $data['contact_source'],
                 'enquiry_filter_name' => $data['contact_source'] === 'ENQUIRY' ? (string) $data['enquiry_filter_name'] : null,
@@ -133,6 +136,7 @@ class WabaCampaignService
     {
         $data = Validator::make($data + ['contacts_file' => $file], [
             'name' => ['required', 'string', 'max:150'],
+            'purpose_code' => ['required', 'string', Rule::in(array_keys(WabaCampaign::purposes()))],   // DEC-368
             'account_code' => ['required', 'string', Rule::exists('xlr8_waba_accounts', 'code')->whereNull('deleted_at')->where('is_active', true)],
             'template_code' => ['required', 'string'],
             'contact_source' => ['required', Rule::in(WabaCampaign::SOURCES)],
@@ -664,7 +668,8 @@ class WabaCampaignService
 
         if ($template->hasMediaHeader()) {
             $type = strtolower($template->header_type);
-            $media = $campaign->header_media_id ? ['id' => $campaign->header_media_id] : ['link' => (string) $campaign->header_media_url];
+            $own = (string) (((array) $recipient->data)['_header_media_id'] ?? '');   // DEC-370: an event message's own photo
+            $media = $own !== '' ? ['id' => $own] : ($campaign->header_media_id ? ['id' => $campaign->header_media_id] : ['link' => (string) $campaign->header_media_url]);
             if ($type === 'document') {
                 $media['filename'] = $campaign->header_media_name ?: basename(parse_url((string) $campaign->header_media_url, PHP_URL_PATH) ?: 'document.pdf');
             }
@@ -729,6 +734,67 @@ class WabaCampaignService
         return $map;
     }
 
+    /**
+     * DEC-370: add one event message (booking confirmation, RC information …) to today's campaign of that event, account
+     * and template — made on the first message of the day ("{label} · dd-mm-YYYY", source EVENT, the system user as
+     * creator) — and send it now through the campaign engine (tracking, inbox thread and the per-minute limit apply).
+     * `$data` holds the placeholder values by name; keys starting with `_` are internal: `_ref` (one message per ref and
+     * event — a repeat returns null) and `_header_media_id` (this message's image header, uploaded to Meta).
+     *
+     *   app(WabaCampaignService::class)->eventRecipient('RC_INFORMATION', 'RC information', $account, $template,
+     *       '919876543210', 'Ravi Kumar', ['_ref' => 'BOOKING:1042', 'registration' => 'RJ07 AB 1234']);
+     *
+     * @param  array<string, string>  $data
+     */
+    public function eventRecipient(string $event, string $label, WabaAccount $account, WabaTemplate $template, string $phone, string $name, array $data): ?WabaCampaignRecipient
+    {
+        $recipient = Cache::lock('waba-event-'.$event.'-'.$account->code, 30)->block(10, function () use ($event, $label, $account, $template, $phone, $name, $data): ?WabaCampaignRecipient {
+            $ref = (string) ($data['_ref'] ?? '');
+            $codes = WabaCampaign::withTrashed()->where('event_code', $event)->select('code');
+            if ($ref !== '' && WabaCampaignRecipient::query()->whereIn('campaign_code', $codes)->where('data->_ref', $ref)->exists()) {
+                return null;   // this booking already got this event's message
+            }
+
+            return DB::transaction(function () use ($event, $label, $account, $template, $phone, $name, $data): WabaCampaignRecipient {
+                // today's campaign of the event; a customer with a second booking today goes into the next one
+                // (a campaign holds a phone once)
+                $today = WabaCampaign::query()->where('event_code', $event)->where('account_code', $account->code)
+                    ->where('template_code', $template->code)->whereDate('created_at', now()->toDateString())->orderBy('id')->get();
+                $campaign = $today->first(fn (WabaCampaign $c) => ! WabaCampaignRecipient::query()
+                    ->where('campaign_code', $c->code)->where('phone', $phone)->exists());
+                if ($campaign === null) {
+                    $columns = array_values(array_filter(array_keys($data), fn ($k) => ! str_starts_with((string) $k, '_')));
+                    $campaign = new WabaCampaign([
+                        'code' => $this->nextCode(), 'account_code' => $account->code, 'template_code' => $template->code,
+                        'name' => $label.' · '.now()->format('d-m-Y').($today->isEmpty() ? '' : ' ('.($today->count() + 1).')'),
+                        'event_code' => $event, 'status' => 'DRAFT',
+                        'contact_source' => WabaCampaign::SOURCE_EVENT, 'columns' => $columns,
+                        'variable_map' => $this->defaultMap($template, $columns), 'total_count' => 0, 'invalid_count' => 0,
+                    ]);
+                    $campaign->created_by = config('app.system_user_id');   // sent by the system user (meeting 05-12)
+                    $campaign->save();
+                }
+                $recipient = WabaCampaignRecipient::query()->create(['campaign_code' => $campaign->code, 'phone' => $phone,
+                    'name' => mb_substr($name, 0, 150), 'data' => $data, 'status' => 'PENDING']);
+                $campaign->increment('total_count');
+
+                return $recipient;
+            });
+        });
+        if ($recipient !== null) {
+            $campaign = WabaCampaign::query()->where('code', $recipient->campaign_code)->firstOrFail();
+            if ($campaign->status === 'RUNNING') {
+                // BUG-346: the running job may already be finishing and end without this row: queue one more (the claim
+                // tokens keep a row from going twice; finish() completes only when nothing is pending)
+                WabaSendCampaignJob::dispatch($campaign->code);
+            } else {
+                $this->start($campaign);   // a finished campaign of the day runs again for the new message
+            }
+        }
+
+        return $recipient;
+    }
+
     /** Close a RUNNING campaign: rows stuck in SENDING (a worker died mid-send) are failed, counts refreshed. */
     private function finish(WabaCampaign $campaign): void
     {
@@ -736,10 +802,12 @@ class WabaCampaignService
             ->where('updated_at', '<', now()->subMinutes(10))
             ->update(['status' => 'UNCONFIRMED', 'error_code' => 'INTERRUPTED', 'error_message' => 'Sending was interrupted; waiting for the delivery report before any re-send.']);
         $this->refreshCounts($campaign);
-        if (WabaCampaignRecipient::query()->where('campaign_code', $campaign->code)->whereIn('status', ['PENDING', 'SENDING'])->exists()) {
-            return;   // another worker is still sending
-        }
-        $campaign->fill(['status' => 'COMPLETED', 'completed_at' => now()])->save();
+        // one statement: COMPLETED only while no row is PENDING / SENDING — a row added meanwhile (an event message,
+        // BUG-346) keeps the campaign RUNNING for the job queued with it; otherwise another worker is still sending
+        WabaCampaign::query()->whereKey($campaign->getKey())->where('status', 'RUNNING')
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from((new WabaCampaignRecipient)->getTable())
+                ->where('campaign_code', $campaign->code)->whereIn('status', ['PENDING', 'SENDING']))
+            ->update(['status' => 'COMPLETED', 'completed_at' => now(), 'updated_at' => now()]);
     }
 
     /** One variable's text for a recipient: mapped value, else the fallback; Meta refuses empty values and line breaks. */

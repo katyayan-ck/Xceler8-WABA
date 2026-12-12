@@ -71,12 +71,17 @@ class ReturningCustomerTest extends TestCase
         app(WabaInboxService::class)->setLink($chat, ['enquiry_ref' => $refs->toReference((int) $lost->id), 'link_status' => 'LINKED', 'link_kind' => 'EXISTING']);
         $wamid = (string) WabaCampaignRecipient::query()->where('campaign_code', $campaign->code)->value('wa_message_id');
 
-        $this->webhook($account, [$this->inbound('91'.$this->mobile, 'wamid.ZQRC1', 'Interested again', $wamid)])->assertOk();
+        // DEC-369: a reply that is not "Interested" drops the closed link and waits on the Replies tab
+        $this->webhook($account, [$this->inbound('91'.$this->mobile, 'wamid.ZQRC0', 'What is this?', $wamid)])->assertOk();
+        $waiting = WabaConversation::query()->where('code', $chat->code)->firstOrFail();
+        $this->assertSame([null, 'UNMATCHED'], [$waiting->enquiry_ref, $waiting->link_status]);
+        $this->assertStringContainsString($refs->toReference((int) $lost->id), (string) $waiting->link_note);
+
+        $this->webhook($account, [$this->inbound('91'.$this->mobile, 'wamid.ZQRC1', 'Interested', $wamid)])->assertOk();
 
         $chat = WabaConversation::query()->where('code', $chat->code)->firstOrFail();
         $this->assertNotSame($refs->toReference((int) $lost->id), $chat->enquiry_ref);
         $this->assertSame('FRESH', $chat->link_kind);
-        $this->assertStringContainsString($refs->toReference((int) $lost->id), (string) $chat->link_note);
         $this->assertSame($this->mobile, Enquiry::withoutGlobalScopes()->findOrFail($refs->fromReference($chat->enquiry_ref))->mobile);
     }
 

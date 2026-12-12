@@ -115,9 +115,14 @@ class WabaInboxWebhookTest extends TestCase
         $this->assertSame([$refs->toReference((int) $linked->id), $campaign->code, 'LINKED', 'EXISTING'], [$c1->enquiry_ref, $c1->campaign_code, $c1->link_status, $c1->link_kind]);
         $this->assertSame($before, Enquiry::withoutGlobalScopes()->count());
 
-        // 2. a contact without an enquiry: one is opened through createCampaignEnquiry() (FRESH), then reused on retries / new messages
+        // 2. a contact without an enquiry: a reply that is not "Interested" waits on the Replies tab (DEC-369) …
         $this->webhook($account, [$this->inbound('919876500002', 'wamid.ZQR2', 'Price?')], contacts: [['wa_id' => '919876500002', 'profile' => ['name' => 'Profile Name']]])->assertOk();
-        $this->webhook($account, [$this->inbound('919876500002', 'wamid.ZQR2', 'Price?')])->assertOk();
+        $waiting = WabaConversation::query()->where('account_code', $account->code)->where('phone', '919876500002')->firstOrFail();
+        $this->assertSame([null, 'UNMATCHED', $campaign->code], [$waiting->enquiry_ref, $waiting->link_status, $waiting->campaign_code]);
+        $this->assertSame($before, Enquiry::withoutGlobalScopes()->count());
+        // … the "Interested" button opens one through createCampaignEnquiry() (FRESH), then reused on retries / new messages
+        $this->webhook($account, [$this->inbound('919876500002', 'wamid.ZQR2B', ' interested ')])->assertOk();
+        $this->webhook($account, [$this->inbound('919876500002', 'wamid.ZQR2B', ' interested ')])->assertOk();
         $this->webhook($account, [$this->inbound('919876500002', 'wamid.ZQR3', 'Hello?')])->assertOk();
         $c2 = WabaConversation::query()->where('account_code', $account->code)->where('phone', '919876500002')->firstOrFail();
         $opened = $enquiryOf($c2);
@@ -128,7 +133,7 @@ class WabaInboxWebhookTest extends TestCase
         $this->assertNotNull(WabaCampaignRecipient::query()->where('campaign_code', $campaign->code)->where('phone', '919876500002')->value('replied_at'), 'the reply is counted');
 
         // 3. a sender absent from the campaign (a forwarded campaign message): the enquiry is opened for the sender
-        $this->webhook($account, [$this->inbound('919876500003', 'wamid.ZQR4', 'My friend sent me this', $wamids['919876500001'])])->assertOk();
+        $this->webhook($account, [$this->inbound('919876500003', 'wamid.ZQR4', 'Interested', $wamids['919876500001'])])->assertOk();
         $c3 = WabaConversation::query()->where('account_code', $account->code)->where('phone', '919876500003')->firstOrFail();
         $this->assertSame(['9876500003', $campaign->code], [$enquiryOf($c3)->mobile, $enquiryOf($c3)->wapp_campaign_id]);
         $this->assertFalse(WabaCampaignRecipient::query()->where('campaign_code', $campaign->code)->where('phone', '919876500003')->exists());

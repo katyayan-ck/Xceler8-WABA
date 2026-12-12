@@ -177,6 +177,10 @@ return [
         Service\SvcPendingRo::class => ['branch' => 'branch_code', 'location' => 'location_code'],
         Service\SvcWapFeedback::class => ['branch' => 'branch_code', 'location' => 'location_code'],
         Service\SvcConcern::class => ['branch' => 'branch_code', 'location' => 'location_code'],   // DEC-294
+        Service\SvcClaimLine::class => ['branch' => 'branch_code', 'location' => 'location_code'],   // DEC-364
+        Service\SvcWarrantyClaim::class => ['branch' => 'branch_code', 'location' => 'location_code'],   // DEC-364
+        Service\SvcFscClaim::class => ['branch' => 'branch_code', 'location' => 'location_code'],   // DEC-364
+        Service\SvcClaimStatus::class => ['branch' => 'branch_code', 'location' => 'location_code'],   // DEC-364
         // DEC-296: the Concern Data workbook of the Sales page (ITC rows carry no location)
         Concern\PreSalesConcern::class => ['branch' => 'branch_code', 'location' => 'location_code'],
         Concern\PostSalesConcern::class => ['branch' => 'branch_code', 'location' => 'location_code'],

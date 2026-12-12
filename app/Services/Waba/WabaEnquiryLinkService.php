@@ -25,6 +25,8 @@ use Illuminate\Validation\ValidationException;
  * 1. The campaign answered: the message the customer replied to (Meta's `context.id`), else the latest campaign message
  *    sent to this number from the same account within `waba.attribution_days`. None → the chat stays in the inbox for
  *    review (link_status UNMATCHED) unless the number already has an enquiry, which it is then linked to.
+ *    DEC-369: with no open enquiry, only an "Interested" reply (`isInterested()`, Settings `whatsapp.interested_replies`)
+ *    opens one; other campaign replies stay UNMATCHED on the Replies tab (switch: `whatsapp.interested_only`).
  * 2. The enquiry, in this order:
  *    - the campaign contact already carries one (contacts from a saved enquiry filter, or linked earlier);
  *    - **the open enquiry of this mobile, whatever its source** (virtual, master, quick / long, live …), newest
@@ -153,6 +155,13 @@ class WabaEnquiryLinkService
                 'link_note' => 'No enquiry for this number and no campaign message to it in the last '.(int) config('waba.attribution_days', 30).' days: review and open an enquiry by hand.']);
         }
 
+        if (! $enquiry && ! $this->isInterested($message)) {
+            // DEC-369: only an "Interested" reply opens a campaign enquiry; others wait on the Replies tab (1.129)
+            // a link to a closed enquiry is dropped, so the chat shows on the Replies tab (DEC-362)
+            return $this->inbox->setLink($conversation, ($closed !== null ? ['enquiry_ref' => null] : []) + ['campaign_code' => $campaign->code, 'link_status' => 'UNMATCHED', 'link_kind' => null,
+                'link_note' => mb_substr('Campaign reply that is not "Interested"'.($closed !== null ? ' (earlier enquiry '.$closed.' is closed)' : '').': review it on the Replies tab and open an enquiry by hand if needed.', 0, 255)]);
+        }
+
         if (! $enquiry) {
             try {
                 // reuseExisting false: the check above already found none (and runs under this conversation's lock)
@@ -177,6 +186,24 @@ class WabaEnquiryLinkService
 
         return $this->inbox->setLink($conversation, ['enquiry_ref' => $ref, 'campaign_code' => $campaign !== null ? $campaign->code : $conversation->campaign_code,
             'link_status' => 'LINKED', 'link_kind' => $kind, 'link_note' => $note]);
+    }
+
+    /**
+     * DEC-369: whether an incoming message is an "Interested" reply — its text (the tapped button's, or typed) equals one
+     * of Settings `whatsapp.interested_replies` (case and spaces ignored). Always true when `whatsapp.interested_only`
+     * is off, or when there is no message (a re-check).
+     *
+     *   app(WabaEnquiryLinkService::class)->isInterested($message);   // true for the "Interested" button
+     */
+    public function isInterested(?WabaMessage $message): bool
+    {
+        if ($message === null || ! (bool) setting('whatsapp.interested_only', true)) {
+            return true;
+        }
+        $norm = fn (mixed $text): string => mb_strtolower((string) preg_replace('/\s+/u', ' ', trim((string) $text)));
+        $replies = array_map($norm, array_filter((array) setting('whatsapp.interested_replies', ['Interested']), 'is_scalar'));
+
+        return $norm($message->body) !== '' && in_array($norm($message->body), $replies, true);
     }
 
     /**

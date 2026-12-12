@@ -45,11 +45,15 @@ class WabaCampaignController extends Controller
         if ($request->filled('status')) {
             $query->where('status', (string) $request->input('status'));
         }
+        if ($request->filled('purpose')) {   // DEC-368
+            $query->where('purpose_code', (string) $request->input('purpose'));
+        }
         if ($request->filled('q')) {
             $query->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], (string) $request->input('q')).'%');
         }
 
-        return view('admin.waba.campaigns.index', ['title' => __('waba.titles.campaigns'), 'campaigns' => $query->paginate(25)->withQueryString()]);
+        return view('admin.waba.campaigns.index', ['title' => __('waba.titles.campaigns'), 'campaigns' => $query->paginate(25)->withQueryString(),
+            'purposes' => WabaCampaign::purposes()]);
     }
 
     /** The new-campaign form: account, approved template, contacts (Excel, paste or a saved enquiry filter). */
@@ -71,6 +75,7 @@ class WabaCampaignController extends Controller
                 'variables' => array_column($this->templates->placeholders($t), 'label'),
             ])->values()->all(),
             'maxKb' => (int) config('waba.max_upload_kb', 10240),
+            'purposes' => WabaCampaign::purposes(),   // DEC-368
             // saved filters of Sales → Enquiry Filter, by name: only for users who may read audiences
             'filters' => $audience->canSee($user) ? collect($audience->saved())->mapWithKeys(fn ($f) => [$f['name'] => $f['name']])->all() : null,
             // MOM 1: "Send WhatsApp" from the enquiry data filter opens this form with the filter chosen

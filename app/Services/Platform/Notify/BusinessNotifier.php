@@ -11,6 +11,7 @@ use App\Models\CRM\Quotation;
 use App\Models\Module\Booking\Booking;
 use App\Models\User;
 use App\Services\Platform\Settings\SettingsService;
+use App\Services\Waba\WabaEventMessageService;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -277,12 +278,23 @@ final class BusinessNotifier
     }
 
     /**
-     * The customer's copy of a booking step — prepared, switched off (D-30). Turn on per step when its template exists.
+     * The customer's copy of a booking step. SMS / e-mail stay switched off (D-30); WhatsApp event messages go through
+     * `WabaEventMessageService` when the event is switched on in Settings `whatsapp.event_messages` (DEC-370): booking
+     * created → booking confirmation, RTO done → RC information, delivered → congratulations with the delivery photo.
      *
      * @param  array<string, mixed>  $extra
      */
     private function customer(string $template, Booking $booking, array $extra = []): void
     {
+        $event = match ($template) {
+            'booking.created' => WabaEventMessageService::BOOKING_CONFIRMATION,
+            'booking.rto_done' => WabaEventMessageService::RC_INFORMATION,
+            'booking.delivered' => WabaEventMessageService::DELIVERY_CONGRATS,
+            default => null,
+        };
+        if ($event !== null) {
+            app(WabaEventMessageService::class)->send($event, $booking);   // never throws; off until switched on
+        }
         // $mobile = (string) ($booking->getAttribute('mobile') ?? Enquiry::query()->whereKey($booking->getAttribute('enquiry_id'))->value('mobile'));
         // $vars = $this->bookingVars($booking) + $extra;
         // $key = $template.':'.$booking->getKey().':'.($extra['key'] ?? 'once');

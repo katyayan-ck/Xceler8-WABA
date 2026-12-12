@@ -48,6 +48,7 @@
                     @endif
                     {{-- DEC-333: tabs by the 24-hour reply window, with counts (refreshed with the list) --}}
                     <input type="hidden" name="tab" value="{{ $tab }}">
+                    @if (request('sort') === 'expiry')<input type="hidden" name="sort" value="expiry">@endif {{-- DEC-371: soonest closing first --}}
                     <div class="nav nav-pills nav-fill small w-100 gap-1 waba-tabs" role="tablist" aria-label="Conversations">
                         @foreach (['all' => 'All', 'open' => 'Reply window', 'closed' => 'Template only', 'unread' => 'Unread', 'replies' => 'Replies'] as $key => $label)
                             <button type="submit" name="tab" value="{{ $key }}" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
@@ -67,7 +68,7 @@
             <div class="col-md-8 col-xl-9 waba-pane {{ $conversation ? '' : 'd-none d-md-flex' }}">
                 @if ($conversation)
                     <div class="d-flex align-items-center gap-2 p-2 border-bottom">
-                        <a href="{{ route('waba.inbox.index', request()->only('q', 'account', 'tab')) }}" class="btn btn-sm btn-ghost-secondary d-md-none" aria-label="Back to the list"><i class="la la-arrow-left"></i></a>
+                        <a href="{{ route('waba.inbox.index', request()->only('q', 'account', 'tab', 'sort')) }}" class="btn btn-sm btn-ghost-secondary d-md-none" aria-label="Back to the list"><i class="la la-arrow-left"></i></a>
                         <span class="avatar rounded-circle bg-green-lt">{{ $conversation->initials() }}</span>
                         <div class="flex-grow-1 min-w-0">
                             <div class="fw-semibold text-truncate">{{ $conversation->displayName() }}</div>

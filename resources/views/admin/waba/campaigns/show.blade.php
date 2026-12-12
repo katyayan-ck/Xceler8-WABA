@@ -54,7 +54,7 @@
             <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
                 <span class="badge bg-{{ $campaign->statusTone() }} text-{{ $campaign->statusTone() }}-fg fs-5">{{ $campaign->status }}</span>
                 <span class="text-body-secondary">
-                    {{ $campaign->account?->label() }} · template <span class="waba-mono">{{ $t?->name }}</span> ({{ $t?->language }})
+                    {{ $campaign->purposeLabel() ?? 'Purpose not set' }} · {{ $campaign->account?->label() }} · template <span class="waba-mono">{{ $t?->name }}</span> ({{ $t?->language }})
                     · {{ $campaign->contact_source === 'EXCEL' ? 'Excel upload' : 'pasted list' }}
                 </span>
                 <span class="ms-auto small text-body-secondary">

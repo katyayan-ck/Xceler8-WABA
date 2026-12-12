@@ -271,7 +271,7 @@ class RecordChatService
 
     /**
      * DEC-357: a chat text as safe HTML with each `@username` of a known user shown as a highlighted `@Name` (the stored
-     * text keeps `@username`); unknown words stay as typed.
+     * text keeps `@username`); unknown words stay as typed. The display name is escaped too: it is free text (BUG-348).
      *
      * @param  array<string, string>  $names  lower-case username => display name (`mentionNames()`)
      */
@@ -280,7 +280,7 @@ class RecordChatService
         return (string) preg_replace_callback('/@([A-Za-z0-9._\-]+)/', function (array $m) use ($names): string {
             $name = $names[strtolower($m[1])] ?? null;
 
-            return $name === null ? $m[0] : '<span class="xl-mention" title="@'.$m[1].'">@'.$name.'</span>';
+            return $name === null ? $m[0] : '<span class="xl-mention" title="@'.$m[1].'">@'.e($name).'</span>';
         }, e((string) $text));
     }
 

@@ -64,7 +64,7 @@ class WabaTestingModeTest extends TestCase
         $account = $this->account();
         $template = $this->template($account);
         $this->post(route('waba.campaigns.store'), ['name' => 'ZQ Blocked', 'account_code' => $account->code, 'template_code' => $template->code,
-            'contact_source' => 'PASTE', 'contacts_text' => '9876500001, Amit'])->assertRedirect();
+            'purpose_code' => 'NEW_ENQUIRY', 'contact_source' => 'PASTE', 'contacts_text' => '9876500001, Amit'])->assertRedirect();
         $campaign = WabaCampaign::query()->where('name', 'ZQ Blocked')->firstOrFail();
 
         $this->get(route('waba.campaigns.show', $campaign->code))->assertOk()->assertSee('WABA_TEST_NUMBER is missing');

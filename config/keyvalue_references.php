@@ -8,6 +8,7 @@ use App\Models\Utilities\CommHistory\CommThread;
 use App\Models\Utilities\Docs\Document;
 use App\Models\Vehicle\Pricing\Profile;
 use App\Models\Vehicle\Variant;
+use App\Models\Waba\WabaCampaign;
 
 /*
 |--------------------------------------------------------------------------
@@ -36,6 +37,10 @@ return [
         'LOST_SUBREASON' => [
             [Enquiry::class, 'lost_sub_reason'],
             [Enquiry::class, 'cre_lost_sub_reason'],
+        ],
+        // DEC-368: WhatsApp campaigns store their purpose code
+        'WABA_CAMPAIGN_PURPOSE' => [
+            [WabaCampaign::class, 'purpose_code'],
         ],
         // stored on vehicles and rules as the text label ("Manual", "FWD"), not as a code
         'TRANSMISSION' => [],

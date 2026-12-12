@@ -25,15 +25,36 @@
                 <label class="form-label" for="xl-to">To</label>
                 <x-ui.date name="to" id="xl-to" :value="$to->format('Y-m-d')" />
             </div>
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-md-2">
                 <label class="form-label" for="xl-account">WhatsApp account</label>
                 <x-ui.select name="account" id="xl-account" :options="$accounts" :selected="$account" placeholder="All accounts" />
+            </div>
+            <div class="col-12 col-md-2">
+                <label class="form-label" for="xl-purpose">Purpose</label>
+                <x-ui.select name="purpose" id="xl-purpose" :options="$purposes" :selected="$purpose" placeholder="All purposes" />
             </div>
             <div class="col-12 col-md-2">
                 <button type="submit" class="btn btn-sm btn-outline-primary w-100"><i class="la la-filter" aria-hidden="true"></i><span>Show</span></button>
             </div>
         </div>
     </form>
+
+    @if ($expiring !== null)
+        {{-- DEC-371 (meeting 05-12): chats whose 24-hour reply window is open — they expire within 24 hours --}}
+        <a href="{{ route('waba.inbox.index', ['tab' => 'open', 'sort' => 'expiry'] + ($account ? ['account' => $account] : [])) }}"
+           class="card card-sm card-link mb-3 text-reset text-decoration-none" data-xl-tip="Free-text replies are allowed only within 24 hours of the customer's last message; after that only an approved template can be sent">
+            <div class="card-body d-flex flex-wrap align-items-center gap-3">
+                <span class="avatar bg-orange-lt"><i class="la la-hourglass-half fs-2" aria-hidden="true"></i></span>
+                <div class="me-auto">
+                    <div class="h2 mb-0 text-orange">{{ number_format($expiring['open']) }}</div>
+                    <div class="small text-body-secondary">Chats expiring within 24 hours</div>
+                </div>
+                <div class="text-center"><div class="h3 mb-0">{{ number_format($expiring['waiting']) }}</div><div class="small text-body-secondary">waiting for our reply</div></div>
+                <div class="text-center"><div class="h3 mb-0 text-danger">{{ number_format($expiring['soon']) }}</div><div class="small text-body-secondary">closing within {{ \App\Services\Waba\WabaDashboardService::CLOSING_SOON_HOURS }} hours</div></div>
+                <span class="btn btn-sm btn-outline-primary"><i class="la la-comments" aria-hidden="true"></i><span>Open in the inbox</span></span>
+            </div>
+        </a>
+    @endif
 
     <div class="row g-2 mb-3 text-center">
         @foreach ([['Campaigns', $t['campaigns'], '', null], ['Contacts', $t['total_count'], '', null], ['Sent', $t['sent_count'], 'text-primary', null],
@@ -55,7 +76,7 @@
             <table class="table table-sm table-vcenter card-table">
                 <thead>
                     <tr>
-                        <th>Campaign</th><th>Account</th><th>Status</th><th>When</th>
+                        <th>Campaign</th><th>Purpose</th><th>Account</th><th>Status</th><th>When</th>
                         <th class="text-end">Contacts</th><th class="text-end">Sent</th><th class="text-end">Delivered</th>
                         <th class="text-end">Read</th><th class="text-end">Replied</th><th class="text-end">Failed</th><th class="text-end">Pending</th>
                     </tr>
@@ -65,6 +86,7 @@
                         <tr>
                             <td><a href="{{ route('waba.campaigns.show', $c['code']) }}">{{ $c['name'] }}</a>
                                 <progress class="waba-progress mt-1" max="100" value="{{ $c['progress'] }}" aria-label="{{ $c['progress'] }}% handled"></progress></td>
+                            <td>{{ $c['purpose'] ?? '—' }}</td>
                             <td>{{ $c['account'] }}</td>
                             <td><span class="badge bg-{{ $c['tone'] }}-lt">{{ $c['status'] }}</span></td>
                             <td class="small text-body-secondary">{{ site_datetime($c['when'], '—') }}</td>
@@ -77,7 +99,7 @@
                             <td class="text-end">{{ number_format($c['pending']) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="11" class="text-center text-body-secondary py-5">
+                        <tr><td colspan="12" class="text-center text-body-secondary py-5">
                             <i class="la la-chart-bar fs-1 d-block mb-2" aria-hidden="true"></i>
                             No campaign started in this period. <a href="{{ route('waba.campaigns.create') }}">Start a campaign</a>.
                         </td></tr>

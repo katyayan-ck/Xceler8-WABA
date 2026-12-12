@@ -143,6 +143,11 @@ return [
         'whatsapp.notify_template' => ['value' => 'notify_generic', 'type' => 'string', 'label' => 'WhatsApp template for notifications (approved WABA template name)'],
         // DEC-358 (to-do 1.128): the first-message template offered by default in the record chat window
         'whatsapp.first_templates' => ['value' => ['*' => ''], 'type' => 'json', 'label' => 'WhatsApp first-message template by screen / segment: keys ENQUIRY.PV, PV, ENQUIRY or * → approved template name or code (most specific wins)'],
+        // DEC-369 (to-do 1.133): only an "Interested" reply opens a campaign enquiry; the texts are the button master
+        'whatsapp.interested_only' => ['value' => true, 'type' => 'bool', 'label' => 'WhatsApp campaign replies: only an "Interested" reply opens an enquiry (others wait on the Replies tab)'],
+        'whatsapp.interested_replies' => ['value' => ['Interested'], 'type' => 'json', 'label' => 'WhatsApp "Interested" replies: button texts (or typed words) that open a campaign enquiry, e.g. ["Interested", "I am interested"]'],
+        // DEC-370 (to-do 1.134): customer event messages, each off until Meta approves its template and the owner switches it on
+        'whatsapp.event_messages' => ['value' => ['BOOKING_CONFIRMATION' => ['on' => false, 'template' => ''], 'VEHICLE_RECEIVED' => ['on' => false, 'template' => ''], 'RC_INFORMATION' => ['on' => false, 'template' => ''], 'DELIVERY_CONGRATS' => ['on' => false, 'template' => '']], 'type' => 'json', 'label' => 'WhatsApp event messages to the customer: per event {"on": true/false, "template": approved template name} — BOOKING_CONFIRMATION, VEHICLE_RECEIVED, RC_INFORMATION, DELIVERY_CONGRATS'],
         'telephony.driver' => ['value' => 'sandbox', 'type' => 'string', 'label' => 'Telephony driver'],
         'telephony.mask' => ['value' => true, 'type' => 'bool', 'label' => 'Mask customer numbers'],
         'telephony.recording_grace_minutes' => ['value' => 30, 'type' => 'int', 'label' => 'Recording grace period (minutes)'],
